@@ -1,5 +1,6 @@
 - id: omm
   title: "OMM | 오늘 뭐 먹지"
+  flow: [수집, Kafka, DB, 추천]
   period: "2026.11"
   type: "팀 프로젝트 · 데이터 분석 / 서비스 인프라"
   summary: "레시피, 재료 시세, 식사 기록과 냉장고 정보를 활용하는 메뉴 추천 서비스."
@@ -11,6 +12,7 @@
 
 - id: playlog
   title: "PLAYLOG | Steam 리뷰 분석"
+  flow: [HAProxy, Web, Kafka, DB]
   period: "2026.11"
   type: "팀 프로젝트 · 데이터 플랫폼 / 인프라"
   summary: "한국어 게임 리뷰를 수집하고 키워드 검색, 워드클라우드 및 추천 기능에 활용."
@@ -22,6 +24,7 @@
 
 - id: nat-haproxy
   title: "NAT · HAProxy · Nginx"
+  flow: [Client, NAT, LB, Web]
   period: "2026.10"
   type: "팀 실습 · 네트워크 / 서버 운영"
   summary: "하나의 외부 접점에서 3대의 내부 웹 서버로 요청을 분산하는 실습 환경."
