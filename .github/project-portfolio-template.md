@@ -8,6 +8,7 @@
 ~~~yaml
 - id: project-slug
   title: "프로젝트 제목"
+  flow: [Client, API, DB]
   period: "YYYY.MM"
   type: "팀/개인 프로젝트 · 분야"
   summary: "프로젝트 목표 한 문장"
