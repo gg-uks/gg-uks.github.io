@@ -1,0 +1,44 @@
+- id: Linux
+  title: "리눅스 서버 운영"
+  description: "서버 설치 · 파일 · 프로세스 · 권한 · 저장소"
+  url: "/study/linux/"
+
+- id: Network
+  title: "네트워크 및 보안"
+  description: "OSI · SSH · NAT · 방화벽 · 로드밸런싱"
+  url: "/study/network/"
+
+- id: Database
+  title: "데이터베이스"
+  description: "SQL · 인덱스 · 복제 · MongoDB · 백업"
+  url: "/study/database/"
+
+- id: Python
+  title: "Python 및 데이터 분석"
+  description: "문법 · 전처리 · 시각화 · Flask"
+  url: "/study/python/"
+
+- id: Docker
+  title: "Docker 및 컨테이너"
+  description: "1~3일차 · 이미지 · 런타임 · 네트워크"
+  url: "/study/docker/"
+
+- id: Monitoring
+  title: "관제 및 운영"
+  description: "Cacti · Prometheus · ELK · 백업"
+  url: "/study/monitoring/"
+
+- id: Troubleshooting
+  title: "장애 해결 및 면접"
+  description: "문제 해결 · 실습 복습"
+  url: "/study/troubleshooting/"
+
+- id: Projects
+  title: "프로젝트 학습 기록"
+  description: "프로젝트 관련 학습 및 정리"
+  url: "/study/projects/"
+
+- id: Study
+  title: "전체 학습 목차"
+  description: "교육 과정 개요"
+  url: "/study/study/"

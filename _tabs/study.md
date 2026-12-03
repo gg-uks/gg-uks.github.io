@@ -7,20 +7,24 @@ toc: false
 ---
 
 {% include portfolio-style.html %}
-
 <div class="pf-hero">
-  <div class="pf-eyebrow">Engineering notes</div>
-  <div class="pf-heading">기술 학습 기록</div>
-  <p>리눅스 운영부터 컨테이너까지, 기술별 실습과 문제 해결 기록을 모았습니다.</p>
+<div class="pf-eyebrow">Engineering notes · {{ site.posts | size }} posts</div>
+<div class="pf-heading">기술 학습 기록</div>
+<p>더비즈온 8기 수업 필기와 실습, 문제 해결 과정을 과목별로 정리합니다. 프로젝트 포트폴리오와 별도로 관리하며 각 과목을 선택하면 전체 단원 목록을 볼 수 있습니다.</p>
 </div>
 
 {% include study-categories.html %}
 
-{% assign study_groups = "Linux,Network,Database,Python,Docker,Monitoring,Troubleshooting,Projects,Study" | split: "," %}
-{% for name in study_groups %}
-<h2 id="{{ name | downcase }}">{{ name }}</h2>
-{% assign entries = site.categories[name] %}
+<div class="pf-section"><h2>과목별 전체 목차</h2></div>
+{% for group in site.data.study_groups %}
+{% assign entries = site.categories[group.id] | sort: 'study_order' %}
+<details class="pf-study-group" id="{{ group.id | downcase }}">
+<summary><strong>{{ group.title }}</strong> <span>{{ entries | size }}개</span></summary>
+<p>{{ group.description }} · <a href="{{ group.url | relative_url }}">과목 페이지 열기</a></p>
 {% for post in entries %}
-<div class="pf-study-row"><a href="{{ post.url | relative_url }}">{{ post.title }}</a><time>{{ post.date | date: "%Y.%m.%d" }}</time></div>
+<div class="pf-study-row"><a href="{{ post.url | relative_url }}">{{ post.title }}</a><time>{{ post.date | date: "%m.%d" }}</time></div>
 {% endfor %}
+</details>
 {% endfor %}
+
+<p class="pf-meta">공개용으로 정리한 학습 기록입니다. 개인 계정, 비밀번호, 실제 접속 정보는 제외했습니다. 명령어 예시와 실측 결과는 구분해 기록합니다.</p>

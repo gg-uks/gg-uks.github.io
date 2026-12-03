@@ -1,8 +1,8 @@
 <div class="pf-study-grid">
-{% assign study_groups = "Linux,Network,Database,Python,Docker,Monitoring,Troubleshooting" | split: "," %}
-{% for name in study_groups %}
-<a href="{{ '/study/' | relative_url }}#{{ name | downcase }}">
-<strong>{{ name }}</strong><small>{{ site.categories[name] | size }}개의 학습 기록</small>
+{% for group in site.data.study_groups %}
+{% assign count = site.categories[group.id] | size %}
+<a href="{{ group.url | relative_url }}">
+<strong>{{ group.title }}</strong><small>{{ count }}개 · {{ group.description }}</small>
 </a>
 {% endfor %}
 </div>

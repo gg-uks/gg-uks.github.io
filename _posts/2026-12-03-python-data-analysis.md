@@ -1,8 +1,9 @@
 ---
 title: "Python 기초와 데이터 분석 실습"
-date: 2026-12-03 16:05:00 +0900
+date: 2026-12-03 00:00:00 +0900
 categories: [Python]
 tags: [python, pandas, matplotlib]
+study_order: 0
 ---
 
 Python 수업에서는 반복문, 함수, 자료구조부터 시작해서 데이터를 정제하고 시각화하는 단계까지 진행했다. 실습 중 자주 사용했던 내용을 다시 볼 수 있도록 정리했다.

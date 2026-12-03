@@ -1,8 +1,9 @@
 ---
 title: "SQL과 NoSQL: 데이터 모델링부터 백업까지"
-date: 2026-12-03 16:03:00 +0900
+date: 2026-12-03 00:00:00 +0900
 categories: [Database]
 tags: [sql, mysql, postgresql, mongodb]
+study_order: 0
 ---
 
 DB 수업에서는 데이터를 저장하는 방법보다 어떤 구조로 저장하고 어떻게 조회할지가 중요했다. 관계형 DB와 문서형 DB를 함께 다루면서 데이터의 특성에 따라 선택하는 이유를 정리했다.

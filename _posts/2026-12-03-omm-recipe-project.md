@@ -1,8 +1,9 @@
 ---
 title: "프로젝트 기록: OMM 레시피 추천과 데이터 분석"
-date: 2026-12-03 16:06:00 +0900
+date: 2026-12-03 00:00:00 +0900
 categories: [Projects]
 tags: [postgresql, python, fastapi, data-analysis]
+study_order: 20
 ---
 
 OMM(오늘 뭐 먹지)은 먹기 싫은 음식, 식사 기록, 냉장고 재료 등을 활용해 메뉴를 추천하는 팀 프로젝트다. DB와 Elasticsearch, Python 데이터 분석 영역을 공동으로 맡았다.

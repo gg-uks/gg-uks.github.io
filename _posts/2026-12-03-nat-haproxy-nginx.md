@@ -1,8 +1,9 @@
 ---
 title: "NAT와 HAProxy, Nginx 로드밸런싱 실습"
-date: 2026-12-03 16:01:00 +0900
+date: 2026-12-03 00:00:00 +0900
 categories: [Network]
 tags: [nat, haproxy, nginx, iptables]
+study_order: 0
 ---
 
 외부에서는 하나의 주소로 접속하고 내부에서는 여러 웹 서버로 요청을 분산시키는 구조를 구성했다. NAT와 로드밸런서가 각각 무엇을 하는지 구분하는 것이 이번 실습의 핵심이었다.

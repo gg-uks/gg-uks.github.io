@@ -1,8 +1,9 @@
 ---
 title: "더비즈온 8기 — 학습 기록 목차"
-date: 2026-12-03 16:11:00 +0900
+date: 2026-12-03 00:00:00 +0900
 categories: [Study]
 tags: [cloud, devops, bootcamp]
+study_order: 0
 pin: true
 ---
 
@@ -29,6 +30,10 @@ pin: true
 | OMM | 레시피 데이터 분석, 추천 서비스 및 DB 설계 |
 
 ## 글 찾아보기
+
+[전체 과목 및 단원 목록](/study/) · [프로젝트 포트폴리오](/projects/)
+
+각 과목 페이지에서 전체 단원을 순서대로 확인할 수 있다.
 
 - [카테고리별 학습 기록](/categories/)
 - [기술별 태그](/tags/)

@@ -1,8 +1,9 @@
 ---
 title: "서버 모니터링, 로그 수집과 백업"
-date: 2026-12-03 16:02:00 +0900
+date: 2026-12-03 00:00:00 +0900
 categories: [Monitoring]
 tags: [cacti, prometheus, grafana, elk, backup]
+study_order: 0
 ---
 
 서버를 구축한 다음에는 장애가 발생했을 때 원인을 확인할 방법이 필요하다. Cacti 설치, 메트릭 수집, 로그 전달, 백업 자동화를 실습하면서 운영 도구의 역할을 나눠 정리했다.

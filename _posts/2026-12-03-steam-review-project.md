@@ -1,8 +1,9 @@
 ---
 title: "프로젝트 기록: Steam 게임 리뷰 추천 서비스"
-date: 2026-12-03 16:04:00 +0900
+date: 2026-12-03 00:00:00 +0900
 categories: [Projects]
 tags: [mysql, mongodb, kafka, elasticsearch, redis]
+study_order: 10
 ---
 
 정형 데이터와 비정형 데이터를 함께 활용하는 DB 프로젝트로 Steam 게임 리뷰 기반 추천 서비스를 구성했다. 게임 정보와 리뷰 본문을 같은 방식으로 저장하기보다는 용도에 따라 저장소를 나눴다.

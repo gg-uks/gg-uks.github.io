@@ -1,8 +1,9 @@
 ---
 title: "실습 중 만난 오류와 확인 순서"
-date: 2026-12-03 16:10:00 +0900
+date: 2026-12-03 00:00:00 +0900
 categories: [Troubleshooting]
 tags: [linux, docker, python, mongodb]
+study_order: 20
 ---
 
 실습하면서 발생한 오류를 다시 만났을 때 바로 확인할 수 있도록 정리했다. 명령어를 무작정 다시 실행하기보다 현재 상태와 설정을 먼저 확인한다.
