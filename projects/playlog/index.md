@@ -3,6 +3,7 @@ layout: page
 title: "PLAYLOG | Steam 한국어 리뷰 분석 플랫폼"
 permalink: /projects/playlog/
 mermaid: true
+toc: true
 ---
 
 [← 프로젝트 목록](/projects/) · [GitHub 원본](https://github.com/gg-uks/DB_PROJECT)
@@ -103,6 +104,109 @@ MySQL에는 게임, 장르, 회원, 즐겨찾기, 리뷰 메타데이터 등을 
 - Elasticsearch는 한국어 리뷰 검색과 형태소 분석에 활용한다.
 - 복제는 백업을 대체할 수 없어 전체 덤프와 binlog 기반 복구를 별도로 구성했다.
 
-## 7. 원본 자료
+## 7. 상세 기술 기록
+
+### 서비스 기능과 데이터 수집
+
+| 기능 | 데이터 및 처리 |
+| --- | --- |
+| 게임 정보 | Steam GetMostPlayedGames / appdetails |
+| 리뷰 수집 | GetAppReviews 한국어 리뷰 |
+| 키워드 | Elasticsearch nori 명사 추출, MySQL 집계 |
+| 검색 | Elasticsearch, 관련 쿼리 |
+| 워드클라우드 | terms / significant_text, 장애 시 SQL 집계 |
+| 회원 및 찜 | MySQL 회원, 세션, WISHLIST |
+
+2026-11-10 README 수집 결과: 게임 30개, 리뷰 7,493건(추천 3,750 / 비추천 3,743), GAME_KEYWORD 32,322행, Elasticsearch 문서 7,493건. Kafka 발행 7,495건과 최종 리뷰 저장 건수는 서로 다른 지표다.
+
+### 전체 인프라 역할 (13 VM)
+
+| 구분 | VM 수 | 구성 |
+| --- | ---: | --- |
+| 진입 | 2 | NAT, HAProxy |
+| 애플리케이션 | 2 | WEB1, WEB2 (nginx, React, Node.js API, Consumer; WEB1 Scheduler) |
+| MySQL | 2 | Source, Replica |
+| MongoDB | 3 | Primary + Secondary 2 |
+| 미들웨어 | 2 | Kafka + Valkey, Elasticsearch + Kibana |
+| 운영 | 2 | 백업 서버, 모니터링 서버 |
+
+원본 README 기준이며 일부 VM에 여러 서비스를 함께 배치했다.
+
+### MySQL 및 ERD
+
+| 영역 | 테이블 |
+| --- | --- |
+| 게임·분류 | GAME, GENRE, GAME_GENRE, CATEGORY, GAME_CATEGORY, COMPANY, GAME_COMPANY |
+| 리뷰·키워드 | REVIEW, KEYWORD, REVIEW_KEYWORD, GAME_KEYWORD |
+| 회원·수집 | MEMBER, MEMBER_SESSION, WISHLIST, API_SYNC_LOG |
+| 조회 뷰 | V_GAME_SUMMARY |
+
+설계는 요구사항 19문장, 엔티티 8개 및 관계 7개에서 출발해 정규화 및 물리 설계를 거쳤다. GAME_KEYWORD는 조회를 위한 반정규화이고, MEMBER_SESSION에는 세션 토큰 해시와 만료 정보를 보관한다.
+
+[ERD 전체 이미지 열기](https://github.com/gg-uks/DB_PROJECT/blob/main/docs/images/erd.png)
+
+MySQL Source는 쓰기, Replica는 읽기에 사용하며 GTID 기반 복제를 구성했다. MongoDB는 P+S+Arbiter 계획에서 P+S+S로 변경해 세 노드 모두 데이터 사본을 가지도록 했다. MongoDB 구성 및 장애 조치 시험은 팀원 담당 영역이다.
+
+### Kafka 처리 지연 개선
+
+인프라 문서에는 리뷰 한 건마다 Elasticsearch의 refresh=wait_for를 기다리면서 Consumer가 초당 약 한 건만 처리하는 문제가 기록되어 있다. 색인 요청에서 refresh=false로 변경한 패치 적용 후 남은 6,881건을 약 4분에 처리했다고 기록했다. 이 값은 당시 실습 기록이지 동일 환경의 반복 벤치마크를 의미하지 않는다. 재색인은 Consumer LAG가 0이 된 뒤 진행한다.
+
+### 백업 및 복원 전략 (팀)
+
+| 구분 | 정책 |
+| --- | --- |
+| 전체 | MySQL, MongoDB, Grafana 매일 백업 |
+| 증분 | MySQL binlog 실시간 전송 및 PITR |
+| 오프라인 | 매월 Secondary / Replica를 잠시 정지해 백업 |
+| 보관 | 일 7, 주 4, 월 12, 분기 4, 반기 2, 연 3 (GFS) |
+| 분리 보관 | 주 1회 호스트 PC 사본 |
+| 검증 | 월 1회 복원 및 PITR 검사 |
+
+팀 백업 문서의 복구 목표(RPO)는 회원·찜 데이터 거의 0, 재수집 가능한 게임·리뷰 데이터 1일이다. 이는 목표이지 모든 장애에서 달성된 SLA가 아니다. Elasticsearch는 재색인 가능한 데이터로 분류했다.
+
+오프라인 백업 실습에서는 MongoDB Secondary 17초, MySQL Replica 8초 정지 기록이 남아 있다. 각각 압축본 32MB, 34MB를 생성하고 복귀 상태를 확인했다.
+
+### 모니터링 및 알림 (팀)
+
+Prometheus는 node, MySQL, MongoDB, HAProxy, Valkey, Kafka, Elasticsearch 지표를 수집한다. Grafana 운영 대시보드 v5와 Alertmanager를 사용하며 최종 문서에는 알림 규칙 17개가 기록되어 있다.
+
+| 감시 | 예시 |
+| --- | --- |
+| DB | MongoDown, MongoNoPrimary, MySQLReplicationLag |
+| 백업 | BackupMissing, RestoreTestOverdue, BinlogStreamDown |
+| 웹·미들웨어 | WebBackendDown, RedisDown, KafkaConsumerLag |
+| 서버 | DiskUsageHigh |
+
+### 트러블슈팅 상세
+
+| 증상 | 확인 및 대응 |
+| --- | --- |
+| 502 Bad Gateway | pm2 상태와 Node API 로그 확인 |
+| 다른 사이트 응답 | nginx default_server 중복 확인 |
+| 정적 파일 403 / API 502 | SELinux 파일 문맥과 네트워크 정책 확인 |
+| Redis/Mongo Invalid URL | URI 예약 문자의 URL 인코딩 |
+| Kafka 처리 지연 | Elasticsearch refresh 대기 제거 |
+| 재색인 충돌 | Consumer LAG 0 확인 후 재색인 |
+| Replica 쓰기 실패 | super_read_only 정책 및 초기 동기화 절차 확인 |
+| 중복 스케줄러 | pm2 프로세스 개수 확인 |
+
+원본 INFRA.md에는 위 사례 외에도 캐시, DB 덤프, 서비스 이름, SQL 그룹화, 인증, pm2 재시작 등의 사례가 기록되어 있다.
+
+## 8. 전체 기술 문서
+
+| 자료 | 확인할 내용 |
+| --- | --- |
+| [README](https://github.com/gg-uks/DB_PROJECT) | 전체 아키텍처, 팀 역할, ERD, 수집 결과 |
+| [INFRA.md](https://github.com/gg-uks/DB_PROJECT/blob/main/docs/INFRA.md) | 설치 순서, 서비스별 상세 설정, 문제 해결 |
+| [QUERIES.md](https://github.com/gg-uks/DB_PROJECT/blob/main/docs/QUERIES.md) | SQL 34개 목록, 검색·캐시·Kafka, EXPLAIN |
+| [NAT.md](https://github.com/gg-uks/DB_PROJECT/blob/main/docs/NAT.md) | 네트워크 및 게이트웨이 |
+| [MONGODB.md](https://github.com/gg-uks/DB_PROJECT/blob/main/docs/MONGODB.md) | Replica Set 구성 |
+| [BACKUP.md](https://github.com/gg-uks/DB_PROJECT/blob/main/docs/BACKUP.md) | GFS, 증분·오프라인 백업, PITR |
+| [MONITORING.md](https://github.com/gg-uks/DB_PROJECT/blob/main/docs/MONITORING.md) | Exporter, 알림, Grafana |
+| [DB 스키마](https://github.com/gg-uks/DB_PROJECT/blob/main/backend/db/schema.sql) | 테이블, 인덱스, 뷰 |
+| [infra](https://github.com/gg-uks/DB_PROJECT/tree/main/infra) | HAProxy, nginx, DB, 검색, Kafka, Valkey 설정 |
+| [backend](https://github.com/gg-uks/DB_PROJECT/tree/main/backend) | 서비스 소스와 스크립트 |
+| [frontend](https://github.com/gg-uks/DB_PROJECT/tree/main/frontend) | React 소스 |
+
 
 [README / ERD](https://github.com/gg-uks/DB_PROJECT) · [인프라 설정](https://github.com/gg-uks/DB_PROJECT/tree/main/infra) · [모니터링](https://github.com/gg-uks/DB_PROJECT/blob/main/docs/MONITORING.md)
