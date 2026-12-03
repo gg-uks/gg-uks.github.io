@@ -1,0 +1,24 @@
+<div class="pf-grid">
+{% for project in site.data.projects %}
+<article class="pf-card">
+  <a class="pf-visual pf-{{ project.id }}" href="{{ project.url | relative_url }}" aria-label="{{ project.title | escape }} 상세 보기">
+    <span class="pf-visual-caption">{{ project.type | split: ' · ' | last }}</span>
+    <span class="pf-visual-flow">
+    {% for stage in project.flow %}<span>{{ stage }}</span>{% unless forloop.last %}<i aria-hidden="true">→</i>{% endunless %}{% endfor %}
+    </span>
+  </a>
+  <div class="pf-body">
+    <div class="pf-meta">{{ project.period }} · {{ project.type | split: ' · ' | first }}</div>
+    <h2 class="pf-name"><a href="{{ project.url | relative_url }}">{{ project.title }}</a></h2>
+    <p class="pf-summary">{{ project.summary }}</p>
+    <div class="pf-role"><span>담당 / 실습 범위</span>{{ project.role }}</div>
+    <div class="pf-tech">{% for tech in project.stack %}<span>{{ tech }}</span>{% endfor %}</div>
+    <div class="pf-proof">{{ project.evidence }}</div>
+    <div class="pf-links">
+      <a class="pf-primary" href="{{ project.url | relative_url }}">상세 보기 →</a>
+      <a class="pf-secondary" href="{{ project.repo }}"><i class="fab fa-github" aria-hidden="true"></i> 코드</a>
+    </div>
+  </div>
+</article>
+{% endfor %}
+</div>
