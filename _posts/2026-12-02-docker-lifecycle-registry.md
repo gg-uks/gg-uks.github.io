@@ -14,7 +14,7 @@ docker images
 docker image history nginx
 docker image inspect nginx
 docker ps -a
-docker inspect --format '{{.State.ExitCode}}' myweb1
+docker inspect --format '{% raw %}{{.State.ExitCode}}{% endraw %}' myweb1
 ~~~
 
 ## 종료 원인
@@ -22,7 +22,7 @@ MySQL 이미지를 /bin/bash로 실행한 실습에서는 셸이 종료되면 �
 
 ~~~bash
 docker logs mariadb
-docker inspect --format '{{json .Config.Entrypoint}} {{json .Config.Cmd}}' mariadb
+docker inspect --format '{% raw %}{{json .Config.Entrypoint}}{% endraw %} {% raw %}{{json .Config.Cmd}}{% endraw %}' mariadb
 ~~~
 
 ## Registry 배포

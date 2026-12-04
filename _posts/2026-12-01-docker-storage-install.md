@@ -24,8 +24,8 @@ Ubuntu 배포판에 맞는 Docker 공식 서명 키와 APT 저장소를 등록�
 
 ~~~bash
 sudo systemctl status docker
-docker info --format '{{.DockerRootDir}}'
-docker info --format '{{.Driver}}'
+docker info --format '{% raw %}{{.DockerRootDir}}{% endraw %}'
+docker info --format '{% raw %}{{.Driver}}{% endraw %}'
 ~~~
 
 실습에서 Docker Root Dir은 /var/lib/docker, storage driver는 overlayfs로 표시됐다. containerd 이미지 저장소를 사용할 경우 containerd의 데이터 경로도 별도 확인한다.

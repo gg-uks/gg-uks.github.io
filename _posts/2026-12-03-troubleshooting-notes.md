@@ -37,7 +37,7 @@ docker network inspect crawler_network
 ~~~bash
 docker ps -a
 docker logs <container>
-docker inspect --format '{{.State.ExitCode}}' <container>
+docker inspect --format '{% raw %}{{.State.ExitCode}}{% endraw %}' <container>
 ~~~
 
 주 프로세스가 정상 종료된 것인지, 설정 오류로 종료된 것인지 구분한다. bash를 실행한 DB 컨테이너에서는 셸 종료와 함께 컨테이너가 종료될 수 있다.
