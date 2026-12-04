@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "RAID10 실습"
+title: "RAID10 구성과 장애 복구"
 permalink: /library/notes/5efa36097999829195240122ee7983b6/
 render_with_liquid: false
 toc: true
@@ -8,26 +8,35 @@ library_group: linux
 library_order: 18
 library_archive: false
 library_empty: false
+library_summary: "mdadm, 4개 디스크, 복구 테스트"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/linux/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+mdadm, 4개 디스크, 복구 테스트.
 
-# 디스크 관리: RAID 구성 (Rocky Linux / mdadm)
+## 핵심 정리
+
+- 10GiB 가상 디스크 4개를 묶어 약 19.98GiB 배열 용량을 확인했다.
+- [UUUU]는 정상, [_UUU]는 디스크 한 곳의 누락을 나타낸다.
+- 장애 표시 → 제거 → 데이터 확인 → 추가 → recovery 확인 순으로 실습했다. RAID는 백업을 대신하지 않는다.
+
+## 세부 필기와 실습
+
+## 디스크 관리: RAID 구성 (Rocky Linux / mdadm)
 
 ## 1. RAID 개념
 
-<b>RAID (Redundant Array of Independent Disks)</b>: 여러 물리 디스크를 묶어 <b>성능·신뢰성·가용성</b>을 높이는 기술.
+**RAID (Redundant Array of Independent Disks)**: 여러 물리 디스크를 묶어 **성능·신뢰성·가용성**을 높이는 기술.
 
 | 구분 | 방식 | 장점 | 단점 |
 | --- | --- | --- | --- |
 | 하드웨어 RAID | RAID 컨트롤러 카드가 처리 | 성능 우수, CPU 부하 적음 | 카드 비용 발생, 카드 고장 시 같은 카드 필요 |
-| 소프트웨어 RAID | OS 커널(md 드라이버)이 처리, <code>mdadm</code>으로 관리 | 무료, 유연함 | CPU 사용, 상대적으로 성능 낮음 |
+| 소프트웨어 RAID | OS 커널(md 드라이버)이 처리, `mdadm`으로 관리 | 무료, 유연함 | CPU 사용, 상대적으로 성능 낮음 |
 
-- <b>DAS</b>: 서버에 직접 붙은 디스크 → RAID로 보호·성능 향상
-- <b>NAS</b>: 파일 공유 스토리지 → 내부적으로 RAID로 안정성 확보
-- <b>SAN</b>: 블록 스토리지 네트워크 → 대규모 환경에서 RAID로 고속·고신뢰 제공
+- **DAS**: 서버에 직접 붙은 디스크 → RAID로 보호·성능 향상
+- **NAS**: 파일 공유 스토리지 → 내부적으로 RAID로 안정성 확보
+- **SAN**: 블록 스토리지 네트워크 → 대규모 환경에서 RAID로 고속·고신뢰 제공
 
 ---
 
@@ -35,36 +44,36 @@ library_empty: false
 
 ### RAID 0 — 스트라이핑
 
-- 데이터를 블록(chunk) 단위로 쪼개 디스크에 <b>번갈아</b> 저장 (Block1→Disk1, Block2→Disk2 …)
+- 데이터를 블록(chunk) 단위로 쪼개 디스크에 **번갈아** 저장 (Block1→Disk1, Block2→Disk2 …)
 - 최소 2개, 용량 효율 100%, 여러 디스크가 동시에 읽고 써서 빠름
-- <b>중복 없음</b> → 디스크 1개만 고장 나도 전체 데이터 손실
+- **중복 없음** → 디스크 1개만 고장 나도 전체 데이터 손실
 
 ### RAID 1 — 미러링
 
-- 같은 데이터를 2개 이상 디스크에 <b>똑같이 복사</b>
+- 같은 데이터를 2개 이상 디스크에 **똑같이 복사**
 - 1개 고장 나도 나머지 디스크로 서비스 지속
 - 읽기는 양쪽에서 나눠 읽어 빠름, 쓰기는 모든 디스크에 써야 해서 RAID 0보다 느림
 - 용량 효율 50% (2개 기준)
 
 ### RAID 5 — 스트라이핑 + 분산 패리티
 
-- 최소 3개. 데이터 블록들 + <b>패리티(XOR 값)</b> 를 디스크마다 돌아가며 저장
-- 원리: <code>A1 XOR A2 XOR A3 = Ap</code> → 하나가 사라져도 나머지 XOR로 복원 가능
+- 최소 3개. 데이터 블록들 + **패리티(XOR 값)** 를 디스크마다 돌아가며 저장
+- 원리: `A1 XOR A2 XOR A3 = Ap` → 하나가 사라져도 나머지 XOR로 복원 가능
 - 1개 고장까지 허용, 용량 효율 (N-1)/N
 - 쓰기 시 패리티 계산 비용(write penalty) 있음
 
 ### RAID 01 (0+1) — 스트라이핑 후 미러링
 
-- 먼저 RAID 0 세트 2개를 만들고, 그 <b>두 세트를 통째로 미러링</b>
-- 한 세트 안의 디스크 1개만 고장 나도 <b>그 세트 전체가 죽음</b> → 남은 세트 하나에 의존
+- 먼저 RAID 0 세트 2개를 만들고, 그 **두 세트를 통째로 미러링**
+- 한 세트 안의 디스크 1개만 고장 나도 **그 세트 전체가 죽음** → 남은 세트 하나에 의존
 - 그 상태에서 반대편 세트의 디스크가 하나라도 더 고장 나면 데이터 손실
 - 재구축 시 세트 전체를 다시 복사해야 해서 느림
 
 ### RAID 10 (1+0) — 미러링 후 스트라이핑
 
-- 먼저 2개씩 RAID 1 미러 쌍을 만들고, 그 <b>미러 쌍들을 스트라이핑</b>
+- 먼저 2개씩 RAID 1 미러 쌍을 만들고, 그 **미러 쌍들을 스트라이핑**
 - 각 미러 쌍에서 1개씩은 고장 나도 OK (4개 중 최대 2개까지, 단 서로 다른 쌍일 때)
-- <b>같은 미러 쌍의 2개가 동시에 고장 날 때만</b> 데이터 손실
+- **같은 미러 쌍의 2개가 동시에 고장 날 때만** 데이터 손실
 - 재구축 시 고장 난 디스크의 짝만 복사하면 되므로 빠름
 - 용량 효율 50%, 읽기·쓰기 모두 우수
 
@@ -166,9 +175,9 @@ mdadm --detail --scan | tee -a /etc/mdadm.conf
 
 ⚠️ 실무 팁
 
-- fstab에는 <code>/dev/md0</code> 대신 <code>blkid</code>로 확인한 <b>UUID</b> 사용을 권장 (장치 이름이 md127 등으로 바뀌는 경우 대비)
-- RAID가 조립 안 될 때 부팅이 멈추지 않도록 <code>defaults,nofail</code> 옵션 고려
-- 루트/부팅 관련 RAID라면 <code>dracut -f</code>로 initramfs에도 mdadm.conf 반영
+- fstab에는 `/dev/md0` 대신 `blkid`로 확인한 **UUID** 사용을 권장 (장치 이름이 md127 등으로 바뀌는 경우 대비)
+- RAID가 조립 안 될 때 부팅이 멈추지 않도록 `defaults,nofail` 옵션 고려
+- 루트/부팅 관련 RAID라면 `dracut -f`로 initramfs에도 mdadm.conf 반영
 
 
 ### 3-6. 상세 정보 확인
@@ -229,7 +238,7 @@ mdadm --detail /dev/md0
 # 4  ... 0  spare rebuilding  /dev/sde  ← 완료되면 active sync로 바뀜
 ```
 
-<b>원리 정리</b>: RAID 10은 각 블록이 미러 쌍에 2벌씩 존재하므로, 한 디스크가 빠져도 짝꿍에서 읽어 서비스가 계속됩니다. 새 디스크를 넣으면 <b>짝꿍 디스크만 복사</b>해서 복구하므로 재구축이 빠릅니다.
+**원리 정리**: RAID 10은 각 블록이 미러 쌍에 2벌씩 존재하므로, 한 디스크가 빠져도 짝꿍에서 읽어 서비스가 계속됩니다. 새 디스크를 넣으면 **짝꿍 디스크만 복사**해서 복구하므로 재구축이 빠릅니다.
 
 ---
 
@@ -280,7 +289,7 @@ firewall-cmd --list-all                        # ports: ... 10000/tcp 확인
 # Hardware → Linux RAID → md0: 레벨, 레이아웃(near=2), 청크, 구성 디스크 확인/추가/제거
 ```
 
-<b>Webmin 웹 터미널 사용 설정</b>
+**Webmin 웹 터미널 사용 설정**
 
 ```bash
 # CRB(CodeReady Builder) 저장소 활성화 → 추가 개발용 패키지 제공
@@ -315,13 +324,13 @@ gnome-disks   # 디스크 모델, SMART, 파티션 레이아웃, UUID, 마운트
 
 | 명령어 | 용도 |
 | --- | --- |
-| <code>mdadm --create /dev/md0 --level=10 --raid-devices=4 ...</code> | RAID 생성 |
-| <code>cat /proc/mdstat</code> | 동기화/재구축 진행 상태 |
-| <code>mdadm --detail /dev/md0</code> | 배열 상세 정보 |
-| <code>mdadm --fail /dev/md0 /dev/sdX</code> | 디스크 고장 표시 |
-| <code>mdadm --remove /dev/md0 /dev/sdX</code> | 디스크 제거 |
-| <code>mdadm --add /dev/md0 /dev/sdX</code> | 디스크 추가(재구축) |
-| <code>mdadm --detail --scan >> /etc/mdadm.conf</code> | 부팅 시 재조립 정보 저장 |
+| `mdadm --create /dev/md0 --level=10 --raid-devices=4 ...` | RAID 생성 |
+| `cat /proc/mdstat` | 동기화/재구축 진행 상태 |
+| `mdadm --detail /dev/md0` | 배열 상세 정보 |
+| `mdadm --fail /dev/md0 /dev/sdX` | 디스크 고장 표시 |
+| `mdadm --remove /dev/md0 /dev/sdX` | 디스크 제거 |
+| `mdadm --add /dev/md0 /dev/sdX` | 디스크 추가(재구축) |
+| `mdadm --detail --scan >> /etc/mdadm.conf` | 부팅 시 재조립 정보 저장 |
 
 [공개 제외: 인증·접속 관련 내용]
 

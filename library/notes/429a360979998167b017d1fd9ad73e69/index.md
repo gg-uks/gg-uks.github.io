@@ -8,13 +8,21 @@ library_group: linux
 library_order: 90
 library_archive: true
 library_empty: false
+library_summary: "서버 설치부터 보안·스토리지까지"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/linux/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+서버 설치부터 보안·스토리지까지.
 
-# 01. Linux & Network
+## 핵심 정리
+
+- Linux 개별 단원의 통합 기록이다.
+- 명령어를 찾을 때는 과목 목차의 개별 단원부터 열고, 상세 실습 문맥은 아래 통합 기록을 확인한다.
+
+## 세부 필기와 실습
+
+## 01. Linux & Network
 
 
 PART A. Linux — 서버 구축, 운영체제, 시스템 관리
@@ -24,7 +32,7 @@ PART B. Network — OSI, NAT, HAProxy, 방화벽, IAM
 아래 목차에서 필요한 학습 내용을 선택한다.
 
 
-# PART A. Linux & System Administration
+## PART A. Linux & System Administration
 
 Linux 서버의 자원, 사용자 권한, 프로세스, 서비스와 저장소를 이해하고 운영한다.
 
@@ -63,7 +71,7 @@ systemctl list-units --type=service
 
 ---
 
-# Linux 상세 학습 자료
+## Linux 상세 학습 자료
 
 
 
@@ -78,14 +86,14 @@ DevSecOps  +보안
 FinOps  비용관리
 AIOps    AI 활용
 
-<p>
+
 자주 사용하는 데이터를 클라우드에 
 자주 안쓰는 데이터를 온프레스미스 
 TEST 는 컴퓨터로 
-</p>
 
 
-# Linux ADmin
+
+## Linux ADmin
 
 
 
@@ -168,7 +176,7 @@ KaFka → 데이터 파이프라인 구축
     → HP hp-ux
     → Oracle Solaris
 
-\[원본 이미지: 원본 페이지에서 확인\]
+
 
 1\) Oracle Virtualbox  - 설치 도구
  — [Downloads – Oracle VirtualBox](https://www.virtualbox.org/wiki/Downloads)
@@ -243,38 +251,14 @@ Backup (원본 하위 자료)
 
 1\.
 
-\[원본 이미지: 원본 페이지에서 확인\]
+
 
 2\.
 
-\[원본 이미지: 원본 페이지에서 확인\]
-
-
-\[원본 이미지: 원본 페이지에서 확인\]
-
-
-\[원본 이미지: 원본 페이지에서 확인\]
-
-
-\[원본 이미지: 원본 페이지에서 확인\]
-
-
-\[원본 이미지: 원본 페이지에서 확인\]
-
-
-\[원본 이미지: 원본 페이지에서 확인\]
-
-
-\[원본 이미지: 원본 페이지에서 확인\]
 
 영어로 설정후 next  
 서버시간대  → NTP server  → 시간동기화 서버
  Asia / Seoul → GMT +09:00
-
-
-\[원본 이미지: 원본 페이지에서 확인\]
-
-\[원본 이미지: 원본 페이지에서 확인\]
 
 
 Disk 구조 → 100GB \* Disk \* 1 →  /dev/sda1
@@ -290,34 +274,23 @@ swap  가상메모리 (물리메모리\*2 설정한 메모리가 4기가니까 �
 /BACKUP 백업영역    — 10Gi ext4
 biosboot — 1mb
 
-\[원본 이미지: 원본 페이지에서 확인\]
+
 
 시스템에 installation Destination 클릭후 커스텀 100기가 누른후 Done 누르면 아래처럼 나온다
 
-\[원본 이미지: 원본 페이지에서 확인\]
 
-<p>
 스탠다드 파티션 으로 한다음 추가를 눌러 아까 정리한 파일 시스템 명이랑 순서대로 하면된다 
-</p>
 
-\[원본 이미지: 원본 페이지에서 확인\]
-
-\[원본 이미지: 원본 페이지에서 확인\]
 
 네트워크 설정클릭후
 
-\[원본 이미지: 원본 페이지에서 확인\]
+
 
 IPV4클릭후 메뉴얼 로 바꾼뒤
 Adress 192.0.2.101  ip주소할당
 netmask : 255.255.255.0   c클래스
 GATEWAY : 192.0.2.2  외부로 통신하기위한 게이트웨이
 도메인 서버는  8.8.8.8
-
-
-\[원본 이미지: 원본 페이지에서 확인\]
-
-\[원본 이미지: 원본 페이지에서 확인\]
 
 
 </details>
@@ -332,19 +305,19 @@ VI 편집기 (원본 하위 자료)
 vi = Linux 에서 일반적으로 사용할 수 있는 화면 편집기 
 i = 인설트 해제 =  esc
 
-<p>
+
 :q  → 수정안됐으면 꺼지는데  되면 수정할거냐고 나옴
 :q! → 강제나가기
 :wa → 저장 나가기 
-</p>
+
 
 :w 파일명→  다른이름으로 저장하기
 10,20 w 10to20.txt  → 10부터 20까지 다른이름으로 저장
 
-<p>
+
 /  → 찾기 위에서 아래로 
 ?  → 아래에서 위로 찾기 
-</p>
+
 
 vi :set nu → 넘버링 하기 
    :100 100번대로 이동 
@@ -359,10 +332,10 @@ U → 통째 언도우
 dw - 단어 삭제 
 
 
-<p>
+
 yy → 복사 
 3yy → 3줄 복사 
-</p>
+
 
 :%s/tcp/korea → 전체 문자 TCP를 치환할거다 korea로 행의 첫번째로 발견되는 것만 치환 
 :%s/tcp/korea/g → 전체 문자 tcp를 전체다 치환할거다 korea로  -대소문자 가림-
@@ -377,9 +350,9 @@ yy → 복사
 ssh root@192.0.2.102  → ssh에서 다른 서버에 들어갈수 있음 exit 로 빠져 나올수 있음
 ssh root@server1   or  ssh `user@example.invalid` 으로 원격 접속이 가능함
 
-\[원본 이미지: 원본 페이지에서 확인\]
 
-# 모든 연결 방식 가능해짐!
+
+## 모든 연결 방식 가능해짐!
 
 \[root@server1 LABs\]# ssh root@server2
 \[root@server1 LABs\]# ssh `user@example.invalid`
@@ -409,36 +382,36 @@ jeff\:x\:1001:1001::/home/jeff:/bin/bash
 \[root@server1 LABs\]#
 
 
-# 리눅스 사용자 계정 생성 및 셸(Shell) 변경
+## 리눅스 사용자 계정 생성 및 셸(Shell) 변경
 
 ## 1. 명령어 정리
 
 | 명령어 | 설명 |
 | --- | --- |
-| <code>ls</code> | 현재 디렉터리에 있는 파일 및 폴더 목록 확인 |
+| `ls` | 현재 디렉터리에 있는 파일 및 폴더 목록 확인 |
 [공개 제외: 인증·접속 관련 내용]
-| <code>useradd jeff</code> | <code>jeff</code>라는 새로운 사용자 계정 생성 |
+| `useradd jeff` | `jeff`라는 새로운 사용자 계정 생성 |
 [공개 제외: 인증·접속 관련 내용]
-| <code>chsh jeff</code> | <code>jeff</code> 사용자의 기본 로그인 셸 변경 |
-| <code>/bin/bash</code> | Bash 셸로 설정 (다양한 편의 기능 지원) |
-| <code>/bin/sh</code> | sh 셸로 설정 (기본적인 셸 기능 및 호환성 중심) |
-| <code>su - jeff</code> | <code>jeff</code> 사용자로 로그인 환경 전환 |
-| <code>echo $SHELL</code> | 현재 로그인 환경에 설정된 기본 셸 확인 |
-| <code>exit</code> | 현재 셸 종료 및 이전 사용자 환경으로 복귀 |
+| `chsh jeff` | `jeff` 사용자의 기본 로그인 셸 변경 |
+| `/bin/bash` | Bash 셸로 설정 (다양한 편의 기능 지원) |
+| `/bin/sh` | sh 셸로 설정 (기본적인 셸 기능 및 호환성 중심) |
+| `su - jeff` | `jeff` 사용자로 로그인 환경 전환 |
+| `echo $SHELL` | 현재 로그인 환경에 설정된 기본 셸 확인 |
+| `exit` | 현재 셸 종료 및 이전 사용자 환경으로 복귀 |
 
 [공개 제외: 인증·접속 관련 내용]
 
-<code>jeff:x:1001:1001::/home/jeff:/bin/bash</code>
+`jeff:x:1001:1001::/home/jeff:/bin/bash`
 
 | 항목 | 설명 |
 | --- | --- |
-| <code>jeff</code> | 사용자 계정 이름 |
+| `jeff` | 사용자 계정 이름 |
 [공개 제외: 인증·접속 관련 내용]
-| <code>1001</code> (UID) | 사용자 고유 식별 번호 |
-| <code>1001</code> (GID) | 사용자의 기본 그룹 식별 번호 |
+| `1001` (UID) | 사용자 고유 식별 번호 |
+| `1001` (GID) | 사용자의 기본 그룹 식별 번호 |
 | 빈칸 | 사용자 설명 정보 (GECOS) |
-| <code>/home/jeff</code> | 사용자의 홈 디렉터리 경로 |
-| <code>/bin/bash</code> | 사용자가 로그인할 때 실행할 기본 셸 |
+| `/home/jeff` | 사용자의 홈 디렉터리 경로 |
+| `/bin/bash` | 사용자가 로그인할 때 실행할 기본 셸 |
 
 ## 3. 실습 과정
 
@@ -474,21 +447,21 @@ chsh jeff
 
 ## 4. 핵심 개념
 
-- <b>Shell(셸)</b> : 사용자가 입력한 명령어를 해석하고 실행을 요청하는 프로그램
-- <b>Bash</b> : 리눅스에서 많이 사용하는 셸
-- <b>sh</b> : 기본적인 셸 명령어와 스크립트 호환성을 제공하는 셸 인터페이스
-- <b>UID</b> : 사용자를 구분하기 위한 고유 번호
-- <b>GID</b> : 그룹을 구분하기 위한 고유 번호
-- <b>Home Directory</b> : 사용자별 작업 공간
-- <b>root</b> : 시스템 관리 권한을 가진 최고 관리자 계정
+- **Shell(셸)** : 사용자가 입력한 명령어를 해석하고 실행을 요청하는 프로그램
+- **Bash** : 리눅스에서 많이 사용하는 셸
+- **sh** : 기본적인 셸 명령어와 스크립트 호환성을 제공하는 셸 인터페이스
+- **UID** : 사용자를 구분하기 위한 고유 번호
+- **GID** : 그룹을 구분하기 위한 고유 번호
+- **Home Directory** : 사용자별 작업 공간
+- **root** : 시스템 관리 권한을 가진 최고 관리자 계정
 
 [공개 제외: 인증·접속 관련 내용]
 
 \> — 덮어쓰기
 
-<p>
+
 \>> — 추가하기 
-</p>
+
 
 date > today 
 date >> today
@@ -1065,11 +1038,11 @@ vi start-proc.sh
 ```bash
 #!/bin/bash
 
-# 서비스 이름 입력
+## 서비스 이름 입력
 echo 'input service(daemon): '
 read service_name
 
-# 입력한 서비스 상태 확인
+## 입력한 서비스 상태 확인
 systemctl status "$service_name"
 ```
 
@@ -1109,28 +1082,28 @@ vi fw_enavle.sh
 ```bash
 #!/bin/bash
 
-# 서비스 이름 입력
+## 서비스 이름 입력
 echo 'input service: '
 read serv
 
-# 포트 번호 입력
+## 포트 번호 입력
 echo 'input port: '
 read port
 
-# 프로토콜 입력
+## 프로토콜 입력
 echo 'input protocol[tcp|udp]: '
 read protocol
 
-# 서비스 허용
+## 서비스 허용
 firewall-cmd --permanent --zone=public --add-service="$serv"
 
-# 포트 허용
+## 포트 허용
 firewall-cmd --permanent --zone=public --add-port="$port/$protocol"
 
-# 방화벽 설정 적용
+## 방화벽 설정 적용
 firewall-cmd --reload
 
-# 현재 방화벽 상태 확인
+## 현재 방화벽 상태 확인
 firewall-cmd --zone=public --list-all
 ```
 
@@ -1197,28 +1170,28 @@ vi fw_disable.sh
 ```bash
 #!/bin/bash
 
-# 서비스 이름 입력
+## 서비스 이름 입력
 echo 'input service: '
 read serv
 
-# 포트 번호 입력
+## 포트 번호 입력
 echo 'input port: '
 read port
 
-# 프로토콜 입력
+## 프로토콜 입력
 echo 'input protocol[tcp|udp]: '
 read protocol
 
-# 서비스 허용 규칙 제거
+## 서비스 허용 규칙 제거
 firewall-cmd --permanent --zone=public --remove-service="$serv"
 
-# 포트 허용 규칙 제거
+## 포트 허용 규칙 제거
 firewall-cmd --permanent --zone=public --remove-port="$port/$protocol"
 
-# 방화벽 설정 적용
+## 방화벽 설정 적용
 firewall-cmd --reload
 
-# 현재 방화벽 상태 확인
+## 현재 방화벽 상태 확인
 firewall-cmd --zone=public --list-all
 ```
 
@@ -1347,19 +1320,19 @@ vi fw_iptables_enable.sh
 ```bash
 #!/bin/bash
 
-# 서비스 이름 입력
+## 서비스 이름 입력
 echo 'input service: '
 read -r serv
 
-# 포트 번호 입력
+## 포트 번호 입력
 echo 'input port: '
 read -r port
 
-# 프로토콜 입력
+## 프로토콜 입력
 echo 'input protocol[tcp|udp]: '
 read -r protocol
 
-# tcp 또는 udp인지 확인
+## tcp 또는 udp인지 확인
 if [ "$protocol" = "tcp" ] || [ "$protocol" = "udp" ]; then
 
     # 포트 번호가 1~65535인지 확인
@@ -1390,7 +1363,7 @@ else
     echo "tcp 또는 udp만 입력 가능합니다."
 fi
 
-# 현재 INPUT 체인 규칙 확인
+## 현재 INPUT 체인 규칙 확인
 iptables -L INPUT -n -v --line-numbers
 ```
 
@@ -1398,10 +1371,10 @@ iptables -L INPUT -n -v --line-numbers
 
 ```bash
 chmod 744 fw_iptables_enable.sh
-# 스크립트에 실행 권한 부여
+## 스크립트에 실행 권한 부여
 
 ./fw_iptables_enable.sh
-# 스크립트 실행
+## 스크립트 실행
 ```
 
 입력 예시:
@@ -1503,7 +1476,7 @@ read -r port
 echo 'input protocol[tcp|udp]: '
 read -r protocol
 
-# 프로토콜 및 포트 번호 확인
+## 프로토콜 및 포트 번호 확인
 if [[ "$protocol" = "tcp" || "$protocol" = "udp" ]] &&
    [[ "$port" =~ ^[0-9]+$ ]] &&
    (( 10#$port >= 1 && 10#$port <= 65535 )); then
@@ -1526,7 +1499,7 @@ else
     echo "프로토콜 또는 포트 번호가 올바르지 않습니다."
 fi
 
-# 현재 방화벽 규칙 확인
+## 현재 방화벽 규칙 확인
 iptables -L INPUT -n -v --line-numbers
 ```
 
@@ -1783,9 +1756,9 @@ etc/profile → 시스템 설정 값을 저장
 etc/bashrc → alias, functions 를 설정하는 파일 이다
 
 
-<p>
+
 사용자 환경 파일 
-</p>
+
 
 <ul>
 <li>
@@ -1954,13 +1927,13 @@ file → 파일 타입을 볼수 있는 명령어
 file 10to20.txt
 
 
-# 디스크
+## 디스크
 
 디스크를 포맷하는 이유는 파일 시스템을 생성하여 데이터를 체계적으로 저장하고 관리하기 위해서야.
 
 ## 1. 디스크를 포맷하는 이유
 
-- 파일 시스템 종류: <code>ext4</code>, <code>XFS</code>, <code>NTFS</code> 등
+- 파일 시스템 종류: `ext4`, `XFS`, `NTFS` 등
 - 파일 시스템은 데이터를 블록(Block) 단위로 관리
 - 리눅스에서는 파일 시스템 블록 크기로 4KB를 많이 사용
 - 단, 블록 크기는 파일 시스템과 설정에 따라 달라질 수 있음
@@ -2018,15 +1991,13 @@ OS의 커널에서 관리 한다
 파일은 관련있는 정보들의 집합
 디렉터리는 해당 디렉터리에 저장되는 파일이나 하위 디렉터리에 대한 주소(inode) 정보가 저장
 
-# 바이너리 파일과  텍스트파일
+## 바이너리 파일과  텍스트파일
 
 바이너리는 명령어가 실행되서 저장되는 파일 왜 바이너리파일로 하냐면 텍스트 보다 가볍기 때문이다.
 
 텍스트 파일은 VI 편집기로 언제든지 수정이 가능함
 파일 이동할때 는 각파일의 아이노드: 주소를 보고 이동한다 
 
-
-\[원본 이미지: 원본 페이지에서 확인\]
 
 ## 링크파일 (hard / soft link)
 
@@ -2038,13 +2009,13 @@ OS의 커널에서 관리 한다
 디렉터리 계층 구조  
 </h1>
 
-<p>
+
 / → root
 .. → 상위 디렉터리
 
 현재 경로를 기준으로 이동하는 방식 -?  상대경로 
 무조건  /로부터 출발  -? 절대경로 
-</p>
+
 
 자주 들어가는 파일위치
 >> home → 사용자 홈 디렉터리가 생성되는 디렉터리 
@@ -2056,12 +2027,12 @@ OS의 커널에서 관리 한다
 >> proc → 프로세스 정보 등 커널 관련 정보가 저장되는 디렉터리이다.
 >> var → 시스템 운영 중에 발생하는 데이터나 로그 등이 저장되는 디렉터리이다.
 
-# ls
+## ls
 
-<p>
+
 ls —help
 man ls   → q로 종료 
-</p>
+
 
 ```bash
 [root@server1 LABs]# ls -l
@@ -2094,10 +2065,10 @@ d              rwx         r-x      r-x
 ```
 
 
-<p>
+
 mkdir test1 test2 test3   → 이렇게 한칸뛰고 여러개 한번에 만들수 있다 
 예를 들어 한번에 10개 파일에 백업파일을 만드려고 한다 
-</p>
+
 
 mkdir backup\_\{01..10\}  >>이런식으로 만들면 된다.
 응용해서 보면 이렇게 만들수 있다
@@ -2332,7 +2303,7 @@ alias rm = rm -i   << 이렇게 자체적으로 붙어있어 파일을 삭제할
   디렉터리 삭제 하려면 rm -rf를 붙여 삭제 해야한다
 ```
 
-# 파일링크
+## 파일링크
 
 ```bash
 
@@ -2372,7 +2343,7 @@ lrwxrwxrwx. 1 root root 7 Feb 23  2026 /usr/sbin/adduser -> useradd
       
 ```
 
-# 하드링크
+## 하드링크
 
 ```bash
 [root@server1 ~]# touch hfile
@@ -2428,7 +2399,7 @@ ln: hdir: hard link not allowed for directory
 
 ```
 
-# grep
+## grep
 
 ```bash
 [root@server1 ~]# ps -ef | grep httpd
@@ -2545,7 +2516,7 @@ grep -i 'ERROR' test.txt
 grep -n 'error' test.txt
 ```
 
-# find 명령어
+## find 명령어
 
 ```bash
 find 경로 검색조건 [동작]
@@ -2630,7 +2601,7 @@ find: ‘/proc/163189/fdinfo/6’: No such file or directory
 
 ```
 
-# 퀴즈
+## 퀴즈
 
 ```bash
 1./etc 디렉토리에서 10k 파일이나 디렉토리의 모든 파일을 찾아 /tmp/findfiles 디렉토
@@ -2703,7 +2674,7 @@ total 216K
 ㄴ find /etc \( -type d -o -type f \) -user kevyin -exec cp {} /tmp/findfiles \;
 ```
 
-# \$PATH → 절대경로
+## \$PATH → 절대경로
 
 ```bash
 $PATH ($PATH 환경변수)
@@ -2754,7 +2725,7 @@ fw_disable.sh  fw_enavle.sh  perf_report.sh  start-proc.sh  time.sh
 ```
 
 
-# 오라클 설정방법
+## 오라클 설정방법
 
 ```bash
 설명 ->
@@ -2829,7 +2800,7 @@ SQL>
 [oracle@server1 ~]$
 ```
 
-# 권한-chmod 777
+## 권한-chmod 777
 
 ```bash
 directory 의 기본 권한은 755 = 777 -022(umask)
@@ -2838,7 +2809,7 @@ file 의 기본 권한은 644 = 666 -022(umask)
 umask 를 조절할수가 있다 umask 가 올라갈수록 보안이 올라간다
 ```
 
-# IP계산방법 - 2진수
+## IP계산방법 - 2진수
 
 ```bash
 192.0.2.101 -> IP 계산 방법이 2진수로 처리
@@ -2926,17 +2897,13 @@ cwd                 maps               patch_state    statm
 프로세스 간의 컨텍스트 전환은 비용이 더 많이 듭니다.
 스레드 간 통신은 스레드에서 더 빠릅니다.
 
-# 스레드를 쓰는이유
+## 스레드를 쓰는이유
 
-<p>
+
 쿠팡에서 결제처리를 할때 초당 1만건 정도 발생한다 그래서 결제가 실패되면 안되니 그 작업을 스레드에 맡겨서 작업을 한다 트랜젝션이 실패되면 안되서 
-</p>
 
-\[원본 이미지: 원본 페이지에서 확인\]
 
-\[원본 이미지: 원본 페이지에서 확인\]
-
-# 프로세스 관리 명령
+## 프로세스 관리 명령
 
 ```bash
 [root@server1 ~]# bash
@@ -3019,7 +2986,7 @@ top
 2.메모리 증설
 ```
 
-# awk
+## awk
 
 ```bash
 [root@server1 ~]# cd bin/
@@ -3100,11 +3067,7 @@ Memory          Disk            CPU
 
 ```
 
-# 실습
-
-\[원본 이미지: 원본 페이지에서 확인\]
-
-\[원본 이미지: 원본 페이지에서 확인\]
+## 실습
 
 
 <h1>
@@ -3341,26 +3304,24 @@ chrony-sync.sh                                100% 1011     2.5MB/s   00:00
 
 | 분 (Minute) | 시 (Hour) | 일 (Day) | 월 (Month) | 요일 (Week) | 명령어 |
 | --- | --- | --- | --- | --- | --- |
-| <code>0~59</code> | <code>0~23</code> | <code>1~31</code> | <code>1~12</code> | <code>0~7</code> | 실행할 명령어 |
-| <code>*</code> | <code>*</code> | <code>*</code> | <code>*</code> | <code>*</code> | <code>command</code> |
+| `0~59` | `0~23` | `1~31` | `1~12` | `0~7` | 실행할 명령어 |
+| `*` | `*` | `*` | `*` | `*` | `command` |
 | 분 설정 | 시간 설정 | 날짜 설정 | 월 설정 | 요일 설정 | 실행 작업 |
 
-요일: <code>0,7=일</code> / <code>1=월</code> / <code>2=화</code> / <code>3=수</code> / <code>4=목</code> / <code>5=금</code> / <code>6=토</code>
+요일: `0,7=일` / `1=월` / `2=화` / `3=수` / `4=목` / `5=금` / `6=토`
 
 ## Crontab 실행 예시
 
 | 분 | 시 | 일 | 월 | 요일 | 실행 시간 |
 | --- | --- | --- | --- | --- | --- |
-| <code>*</code> | <code>*</code> | <code>*</code> | <code>*</code> | <code>*</code> | 매분 |
-| <code>*/5</code> | <code>*</code> | <code>*</code> | <code>*</code> | <code>*</code> | 5분마다 |
-| <code>0</code> | <code>*</code> | <code>*</code> | <code>*</code> | <code>*</code> | 매시간 정각 |
-| <code>0</code> | <code>9</code> | <code>*</code> | <code>*</code> | <code>*</code> | 매일 오전 9시 |
-| <code>30</code> | <code>9</code> | <code>*</code> | <code>*</code> | <code>1-5</code> | 평일 오전 9시 30분 |
-| <code>0</code> | <code>0</code> | <code>1</code> | <code>*</code> | <code>*</code> | 매월 1일 자정 |
-| <code>0</code> | <code>0</code> | <code>*</code> | <code>*</code> | <code>0</code> | 매주 일요일 자정 |
+| `*` | `*` | `*` | `*` | `*` | 매분 |
+| `*/5` | `*` | `*` | `*` | `*` | 5분마다 |
+| `0` | `*` | `*` | `*` | `*` | 매시간 정각 |
+| `0` | `9` | `*` | `*` | `*` | 매일 오전 9시 |
+| `30` | `9` | `*` | `*` | `1-5` | 평일 오전 9시 30분 |
+| `0` | `0` | `1` | `*` | `*` | 매월 1일 자정 |
+| `0` | `0` | `*` | `*` | `0` | 매주 일요일 자정 |
 
-
-\[원본 이미지: 원본 페이지에서 확인\]
 
 ### HotSpot 현상이란?
 
@@ -3368,20 +3329,20 @@ HotSpot(핫스팟) 현상은 특정 디스크나 저장 영역에 I/O 요청이 
 
 ### 3. /var/log와 HotSpot의 관계
 
-리눅스의 <code>/var/log</code> 디렉터리에는 시스템과 서비스에서 발생하는 로그가 저장돼.
+리눅스의 `/var/log` 디렉터리에는 시스템과 서비스에서 발생하는 로그가 저장돼.
 
 | 로그 파일/디렉터리 | 역할 |
 | --- | --- |
-| <code>/var/log/messages</code> | 시스템 메시지 기록 |
-| <code>/var/log/secure</code> | SSH 로그인 및 인증 기록 |
-| <code>/var/log/cron</code> | Crontab 실행 기록 |
-| <code>/var/log/maillog</code> | 메일 서비스 기록 |
-| <code>/var/log/audit/</code> | 보안 감사 로그 |
+| `/var/log/messages` | 시스템 메시지 기록 |
+| `/var/log/secure` | SSH 로그인 및 인증 기록 |
+| `/var/log/cron` | Crontab 실행 기록 |
+| `/var/log/maillog` | 메일 서비스 기록 |
+| `/var/log/audit/` | 보안 감사 로그 |
 
 예를 들어 서버에서 오류가 반복적으로 발생하면:
 
 1. 오류가 계속 발생함
-2. <code>/var/log</code>에 로그가 지속적으로 기록됨
+2. `/var/log`에 로그가 지속적으로 기록됨
 3. 디스크 쓰기 I/O가 증가함
 4. 디스크 처리 한계를 초과하면 I/O 대기가 증가함
 5. 서버 성능이 저하될 수 있음
@@ -3392,20 +3353,20 @@ HotSpot(핫스팟) 현상은 특정 디스크나 저장 영역에 I/O 요청이 
 
 | 명령어 | 설명 |
 | --- | --- |
-| <code>iostat -x 2 5</code> | 디스크 I/O 사용량 및 대기시간 확인 |
-| <code>df -h</code> | 디스크 전체 사용률 확인 |
-| <code>du -sh /var/log</code> | 로그 디렉터리 용량 확인 |
-| <code>du -ah /var/log \| sort -rh \| head</code> | 용량이 큰 로그 파일 확인 |
-| <code>journalctl --disk-usage</code> | systemd 저널 로그 사용량 확인 |
+| `iostat -x 2 5` | 디스크 I/O 사용량 및 대기시간 확인 |
+| `df -h` | 디스크 전체 사용률 확인 |
+| `du -sh /var/log` | 로그 디렉터리 용량 확인 |
+| `du -ah /var/log \| sort -rh \| head` | 용량이 큰 로그 파일 확인 |
+| `journalctl --disk-usage` | systemd 저널 로그 사용량 확인 |
 
 ### 5. 해결 방법
 
 | 방법 | 설명 |
 | --- | --- |
-| <code>logrotate</code> | 오래된 로그를 순환·압축·삭제하여 용량 관리 |
+| `logrotate` | 오래된 로그를 순환·압축·삭제하여 용량 관리 |
 | 로그 레벨 조정 | 불필요한 로그 기록 감소 |
 | 디스크 분리 | 로그와 주요 데이터의 I/O 부하 분산 |
-| I/O 모니터링 | <code>iostat</code>으로 병목 확인 |
+| I/O 모니터링 | `iostat`으로 병목 확인 |
 | 저장장치 성능 개선 | 디스크 처리 성능 향상 |
 
 <h3>
@@ -3417,19 +3378,19 @@ HotSpot 현상
 
 특정 디스크에 I/O(Read/Write) 요청이 집중되어 병목현상이 발생하고 서버 성능이 저하되는 현상.
 
-리눅스에서는 <code>/var/log</code>에 로그가 과도하게 기록될 경우 디스크 쓰기 I/O가 증가할 수 있다.
+리눅스에서는 `/var/log`에 로그가 과도하게 기록될 경우 디스크 쓰기 I/O가 증가할 수 있다.
 
 - I/O 집중 → 요청 처리 지연 → 서버 성능 저하
 - 로그 누적 → 디스크 용량 부족 가능
-- 확인: <code>iostat</code>, <code>df</code>, <code>du</code>
-- 관리: <code>logrotate</code>, 로그 레벨 조정, 디스크 부하 분산
+- 확인: `iostat`, `df`, `du`
+- 관리: `logrotate`, 로그 레벨 조정, 디스크 부하 분산
 
 핵심: 디스크 용량이 꽉 차는 것과 HotSpot으로 I/O 성능이 저하되는 것은 구분해야 한다.
 
 
-# SSH\_Key 생성
+## SSH\_Key 생성
 
-\[원본 이미지: 원본 페이지에서 확인\]
+
 
 ```bash
 [공개 제외: 인증·접속 관련 내용]
@@ -3520,13 +3481,13 @@ authorized_keys                                                   100% 1012     
 | 2 | BIOS 작동 | BIOS, POST, MBR | 하드웨어 검사 및 부팅 장치 탐색 |
 | 3 | Boot Loader | LILO 등 | 운영체제의 커널을 메모리에 로드 |
 | 4 | Kernel 작동 | Linux Kernel | 하드웨어 초기화 및 루트 파일시스템 마운트 |
-| 5 | init 실행 | <code>/sbin/init</code> | 시스템 초기화 및 서비스 실행 관리 |
-| 6 | 시스템 초기화 | <code>/etc/rc.d/rc.sysinit</code> | 디스크 검사, 네트워크 초기화, 파일시스템 마운트 |
-| 7 | Run Level 설정 | <code>/etc/inittab</code> | 기본 실행 레벨 확인 |
-| 8 | 서비스 실행 | <code>/etc/rc.d/rc</code> | 실행 레벨에 맞는 서비스 시작 |
-| 9 | 로그인 화면 | <code>/sbin/mingetty</code> | 사용자 ID 입력 화면 출력 |
+| 5 | init 실행 | `/sbin/init` | 시스템 초기화 및 서비스 실행 관리 |
+| 6 | 시스템 초기화 | `/etc/rc.d/rc.sysinit` | 디스크 검사, 네트워크 초기화, 파일시스템 마운트 |
+| 7 | Run Level 설정 | `/etc/inittab` | 기본 실행 레벨 확인 |
+| 8 | 서비스 실행 | `/etc/rc.d/rc` | 실행 레벨에 맞는 서비스 시작 |
+| 9 | 로그인 화면 | `/sbin/mingetty` | 사용자 ID 입력 화면 출력 |
 [공개 제외: 인증·접속 관련 내용]
-| 11 | Shell 실행 | <code>/bin/bash</code> | 사용자 명령어 입력 환경 제공 |
+| 11 | Shell 실행 | `/bin/bash` | 사용자 명령어 입력 환경 제공 |
 | 12 | 시스템 종료 | Power Off | 시스템 종료 및 전원 차단 |
 
 ## 2. 단계별 상세 설명
@@ -3538,32 +3499,32 @@ authorized_keys                                                   100% 1012     
 | 3 | MBR | 디스크의 파티션 정보와 부팅 코드를 이용해 다음 부팅 단계 진행 | MBR, Partition Table |
 | 4 | Boot Loader | 커널을 메모리에 불러와 실행하고 제어권을 전달 | Boot Loader, Kernel Image |
 | 5 | Kernel | 장치 및 내부 자료구조 초기화, 루트 파일시스템 탐색 및 마운트 | Kernel, Root FS |
-| 6 | init | 시스템 초기화 프로그램 실행 | <code>/sbin/init</code> |
-| 7 | sysinit | 디스크 검사(fsck), 커널 모듈 로드, 스왑 및 네트워크 초기화 | <code>/etc/rc.d/rc.sysinit</code>, <code>/etc/fstab</code> |
-| 8 | Run Level | 기본 런레벨을 확인하고 필요한 스크립트 실행 | <code>/etc/inittab</code>, <code>/etc/rc.d/rc</code> |
-| 9 | mingetty | 로그인 프롬프트를 표시하여 사용자 ID 입력받음 | <code>/sbin/mingetty</code>, <code>/etc/issue</code> |
+| 6 | init | 시스템 초기화 프로그램 실행 | `/sbin/init` |
+| 7 | sysinit | 디스크 검사(fsck), 커널 모듈 로드, 스왑 및 네트워크 초기화 | `/etc/rc.d/rc.sysinit`, `/etc/fstab` |
+| 8 | Run Level | 기본 런레벨을 확인하고 필요한 스크립트 실행 | `/etc/inittab`, `/etc/rc.d/rc` |
+| 9 | mingetty | 로그인 프롬프트를 표시하여 사용자 ID 입력받음 | `/sbin/mingetty`, `/etc/issue` |
 [공개 제외: 인증·접속 관련 내용]
-| 11 | bash | 사용자 로그인 후 셸을 실행하고 환경설정 적용 | <code>/etc/profile</code>, <code>/etc/bashrc</code>, <code>$HOME</code> 설정 파일 |
-| 12 | 작업 가능 | 사용자가 명령어를 입력하여 리눅스 시스템 사용 | <code>/bin/bash</code> |
+| 11 | bash | 사용자 로그인 후 셸을 실행하고 환경설정 적용 | `/etc/profile`, `/etc/bashrc`, `$HOME` 설정 파일 |
+| 12 | 작업 가능 | 사용자가 명령어를 입력하여 리눅스 시스템 사용 | `/bin/bash` |
 
 ## 3. 부팅 관련 주요 파일 정리
 
 | 파일 경로 | 역할 | 언제 사용되는가? |
 | --- | --- | --- |
-| <code>/etc/inittab</code> | 기본 런레벨 및 초기화 설정 | 구형 init 실행 시 |
-| <code>/etc/rc.d/rc.sysinit</code> | 시스템 기본 초기화 | 구형 SysV 부팅 중 |
-| <code>/etc/rc.d/rc</code> | 런레벨별 스크립트 실행 | 서비스 시작 시 |
-| <code>/etc/fstab</code> | 파일시스템 마운트 정보 | 부팅 중 파일시스템 마운트 |
-| <code>/etc/issue</code> | 로컬 로그인 전 안내 메시지 | 로그인 화면 출력 시 |
-| <code>/etc/issue.net</code> | 원격 로그인용 안내 메시지 | 지원하는 원격 로그인 서비스에서 |
+| `/etc/inittab` | 기본 런레벨 및 초기화 설정 | 구형 init 실행 시 |
+| `/etc/rc.d/rc.sysinit` | 시스템 기본 초기화 | 구형 SysV 부팅 중 |
+| `/etc/rc.d/rc` | 런레벨별 스크립트 실행 | 서비스 시작 시 |
+| `/etc/fstab` | 파일시스템 마운트 정보 | 부팅 중 파일시스템 마운트 |
+| `/etc/issue` | 로컬 로그인 전 안내 메시지 | 로그인 화면 출력 시 |
+| `/etc/issue.net` | 원격 로그인용 안내 메시지 | 지원하는 원격 로그인 서비스에서 |
 [공개 제외: 인증·접속 관련 내용]
 [공개 제외: 인증·접속 관련 내용]
-| <code>/etc/motd</code> | 로그인 후 안내 메시지 | 로그인 시 |
-| <code>/etc/profile</code> | 시스템 전체 로그인 셸 환경설정 | 로그인 셸 시작 시 |
-| <code>/etc/profile.d/*</code> | 개별 환경설정 스크립트 | 로그인 셸 초기화 시 |
-| <code>/etc/bashrc</code> | 시스템 전체 Bash 환경설정 | Bash 설정 로드 시 |
-| <code>~/.bash_profile</code> | 개인 로그인 셸 환경설정 | 사용자 로그인 시 |
-| <code>~/.bashrc</code> | 개인 Bash 설정 및 별칭 | Bash 설정 로드 시 |
+| `/etc/motd` | 로그인 후 안내 메시지 | 로그인 시 |
+| `/etc/profile` | 시스템 전체 로그인 셸 환경설정 | 로그인 셸 시작 시 |
+| `/etc/profile.d/*` | 개별 환경설정 스크립트 | 로그인 셸 초기화 시 |
+| `/etc/bashrc` | 시스템 전체 Bash 환경설정 | Bash 설정 로드 시 |
+| `~/.bash_profile` | 개인 로그인 셸 환경설정 | 사용자 로그인 시 |
+| `~/.bashrc` | 개인 Bash 설정 및 별칭 | Bash 설정 로드 시 |
 
 ```bash
 [Power On]
@@ -3614,7 +3575,7 @@ authorized_keys                                                   100% 1012     
 
 ## 5. Rocky Linux에서 실제 사용하는 부팅 절차
 
-현재 공부하는 Rocky Linux에서는 구형 <code>init</code> 방식 대신 <code>systemd</code>를 사용하기 때문에 아래 표도 함께 노션에 저장하면 좋아.
+현재 공부하는 Rocky Linux에서는 구형 `init` 방식 대신 `systemd`를 사용하기 때문에 아래 표도 함께 노션에 저장하면 좋아.
 
 | 순서 | 구형 리눅스 | Rocky Linux (현대 방식) |
 | --- | --- | --- |
@@ -3622,18 +3583,15 @@ authorized_keys                                                   100% 1012     
 | 2 | MBR | MBR / GPT 등 |
 | 3 | LILO 등 | GRUB2 |
 | 4 | Linux Kernel | Linux Kernel + initramfs |
-| 5 | <code>/sbin/init</code> | systemd (PID 1) |
-| 6 | <code>/etc/rc.d/rc.sysinit</code> | systemd 초기화 유닛 |
-| 7 | <code>/etc/inittab</code> | systemd target |
-| 8 | <code>/etc/rc.d/rc</code> | systemd service unit |
+| 5 | `/sbin/init` | systemd (PID 1) |
+| 6 | `/etc/rc.d/rc.sysinit` | systemd 초기화 유닛 |
+| 7 | `/etc/inittab` | systemd target |
+| 8 | `/etc/rc.d/rc` | systemd service unit |
 | 9 | mingetty | agetty 또는 Display Manager |
 | 10 | login | login / PAM 등 |
 | 11 | Bash | Bash 또는 설정된 사용자 셸 |
 
 핵심적으로 기억할 것: 부팅은 단순히 전원을 켜는 과정이 아니라, 하드웨어 초기화 → 커널 실행 → 시스템 서비스 실행 → 사용자 로그인 환경 준비까지 이어지는 과정
-
-
-\[원본 이미지: 원본 페이지에서 확인\]
 
 
 </details>
@@ -3652,20 +3610,18 @@ KVM은 리눅스 커널 기반 가상 머신이라는 뜻으로, 리눅스 서�
 
 부트로더단계 : /boot디렉터리 아래에 GRUB (GRand Unified Bootload) 와 LILO
 
-<p>
-커널 초기화 단계 
-</p>
 
-\[원본 이미지: 원본 페이지에서 확인\]
+커널 초기화 단계 
+
 
 - 리눅스 커널은 프로세스, 메모리, 파일시스템, 네트워크, 입출력 장치 등을 관리하며 소프트웨어와 하드웨어를 연결하는 핵심 역할을 합니다.
 - 동작 원리는 사용자 프로그램의 요청을 시스템 콜(System Call)로 전달받아 커널 내부의 각 기능과 장치 드라이버를 통해 CPU, RAM, 디스크 등 하드웨어를 제어하는 구조입니다
 
 cgroup : 자원할당 제어 커널기술
 
-<p>
+
 프로세스들은 커널에 못들어온다 호출에 의해서만 호출이 된다 프로세스들은 커널의 펑션으로 
-</p>
+
 
 
 yum / dnf / apt → online(network) package
@@ -3708,16 +3664,11 @@ Unplaned = 계획되지 않은 정비
 10/27 사용자 명령 (원본 하위 자료)
 
 
-\[원본 이미지: 원본 페이지에서 확인\]
-
-<p>
 이파일에 로그인 을 할수 있는 설정이 있다
 PermitRootLogin yes
 [공개 제외: 인증·접속 관련 내용]
 요거를 다 반대로 설정하면된다 
-</p>
 
-\[원본 이미지: 원본 페이지에서 확인\]
 
 2222 설정 하면 222번으로 설정가능하다 근데 다만 설정할게 남아있다.
 
@@ -3899,25 +3850,23 @@ Last login: Tue Oct 27 11:18:59 2026 from 192.0.2.103
 
 | 파일 | 역할 |
 | --- | --- |
-| <code>my_rock_key</code> | 내 신원을 증명하기 위한 개인키 |
-| <code>authorized_keys</code> | 이 서버에 접속하도록 허용한 공개키 목록 |
+| `my_rock_key` | 내 신원을 증명하기 위한 개인키 |
+| `authorized_keys` | 이 서버에 접속하도록 허용한 공개키 목록 |
 
 ## 2. 각 명령어의 역할
 
 | 명령어 | 수행한 작업 | 필요한 이유 |
 | --- | --- | --- |
-| <code>dnf install policycoreutils-python-utils -y</code> | SELinux 관리 도구 설치 | <code>semanage</code> 사용 |
-| <code>semanage port -a -t ssh_port_t -p tcp 2222</code> | SELinux에 SSH 포트 등록 | sshd가 2222를 바인딩하도록 허용 |
-| <code>semanage port -l \| grep ssh</code> | SSH 허용 포트 확인 | 22, 2222 등록 검증 |
-| <code>fw_enavle.sh</code> | 방화벽 2222/tcp 허용 | 외부 접속 가능하도록 설정 |
-| <code>systemctl restart sshd</code> | SSH 서비스 재시작 | 변경된 설정 적용 |
-| <code>ssh -p 2222 root@localhost</code> | 로컬 접속 테스트 | 2222 포트 동작 확인 |
-| <code>ssh-keygen -t ed25519 -f ~/.ssh/my_rock_key</code> | SSH 키 쌍 생성 | 공개키 인증 준비 |
-| <code>ssh-copy-id -i ... root@server2</code> | Server2에 공개키 등록 | Server1에서 Server2로 키 인증 |
-| <code>vi /etc/ssh/sshd_config</code> | SSH 설정 편집 | 포트와 인증 정책 설정 |
-| <code>vi /root/.ssh/authorized_keys</code> | 접속 허용 키 편집 | Server1에 접속할 클라이언트의 키 등록 |
-
-\[원본 이미지: 원본 페이지에서 확인\]
+| `dnf install policycoreutils-python-utils -y` | SELinux 관리 도구 설치 | `semanage` 사용 |
+| `semanage port -a -t ssh_port_t -p tcp 2222` | SELinux에 SSH 포트 등록 | sshd가 2222를 바인딩하도록 허용 |
+| `semanage port -l \| grep ssh` | SSH 허용 포트 확인 | 22, 2222 등록 검증 |
+| `fw_enavle.sh` | 방화벽 2222/tcp 허용 | 외부 접속 가능하도록 설정 |
+| `systemctl restart sshd` | SSH 서비스 재시작 | 변경된 설정 적용 |
+| `ssh -p 2222 root@localhost` | 로컬 접속 테스트 | 2222 포트 동작 확인 |
+| `ssh-keygen -t ed25519 -f ~/.ssh/my_rock_key` | SSH 키 쌍 생성 | 공개키 인증 준비 |
+| `ssh-copy-id -i ... root@server2` | Server2에 공개키 등록 | Server1에서 Server2로 키 인증 |
+| `vi /etc/ssh/sshd_config` | SSH 설정 편집 | 포트와 인증 정책 설정 |
+| `vi /root/.ssh/authorized_keys` | 접속 허용 키 편집 | Server1에 접속할 클라이언트의 키 등록 |
 
 
 ```javascript
@@ -3937,13 +3886,13 @@ vi /etc/ssh/sshd_config
 
 ## 1. 두 설정 파일의 차이
 
-| 구분 | <code>/etc/pam.d/su</code> | <code>/etc/ssh/sshd_config</code> |
+| 구분 | `/etc/pam.d/su` | `/etc/ssh/sshd_config` |
 | --- | --- | --- |
 | 담당 | PAM 인증 정책 | SSH 서버 설정 |
-| 주요 명령 | <code>su</code>, <code>su -</code> | <code>ssh</code>, <code>scp</code>, <code>sftp</code> |
+| 주요 명령 | `su`, `su -` | `ssh`, `scp`, `sftp` |
 | 목적 | 사용자 계정 전환 제어 | 원격 로그인 제어 |
 [공개 제외: 인증·접속 관련 내용]
-| 적용 시점 | <code>su</code> 실행 시 | SSH 연결 및 인증 시 |
+| 적용 시점 | `su` 실행 시 | SSH 연결 및 인증 시 |
 | 재시작 | 일반적으로 불필요 | 설정 변경 후 sshd 재로드 또는 재시작 |
 
 
@@ -4030,7 +3979,7 @@ yum versionlock delete httpd
 
 [공개 제외: 인증·접속 관련 내용]
 
-\[원본 이미지: 원본 페이지에서 확인\]
+
 
 → 로그인 실패한거 조회하고 BACKUP/authn.failed.log에 저장하기
 
@@ -4079,8 +4028,6 @@ find / -user 1000 -exec ls -l; rm -r \{\} \\; > uid1000-rm.txt : 홈이 아닌 �
 
 groupdel(그룹 삭제): 소속된 계정들 모두 삭제하고 실행하기!
 
-
-\[원본 이미지: 원본 페이지에서 확인\]
 
 - oracle2라는 owner ID 설정하고 메인 그룹, 서브 그룹 만들고 grep으로 /bin/bash, /etc/group 확인하기
 
@@ -4155,8 +4102,6 @@ chgrp : 소속된 그룹 변경 / 보안 - 관리적 & 물리적 & 기술적
 [공개 제외: 인증·접속 관련 내용]
 
 
-\[원본 이미지: 원본 페이지에서 확인\]
-
 [공개 제외: 인증·접속 관련 내용]
 
 [공개 제외: 인증·접속 관련 내용]
@@ -4188,10 +4133,6 @@ last(/var/log/wtmp): → 사용자 접속 성공!에 관한 정보 출력 , last
 PoLP: principles of least privelage: 업무적으로 필요한 권한만 부여하라! = 최소 권한의 원칙
 
 
-\[원본 이미지: 원본 페이지에서 확인\]
-
-\[원본 이미지: 원본 페이지에서 확인\]
-
 → 특정 사용자에게 특별 권한 및 전체 관리자 권한(sudo) 실습
 
 중간에 vi 안되면 visudo로 하기!
@@ -4210,19 +4151,19 @@ PoLP: principles of least privelage: 업무적으로 필요한 권한만 부여�
 4시 48분 사진 → 그룹 사용자 권한 관리하기
 
 
-<p>
+
 [공개 제외: 인증·접속 관련 내용]
 
 [공개 제외: 인증·접속 관련 내용]
-</p>
+
 
 
 - chown: 소유권 변경
 - SSH(22) vs Telnet(23)
 
-<p>
+
 [공개 제외: 인증·접속 관련 내용]
-</p>
+
 
 반드시 SSH 접근만 허용된다! → 22번 포트 사용 금지!(누구나 22번인걸 아니까..) → ssh를 이용한 root 접근 차단!
 
@@ -4242,35 +4183,30 @@ PoLP: principles of least privelage: 업무적으로 필요한 권한만 부여�
 
 10/28 (원본 하위 자료)
 
-\[원본 이미지: 원본 페이지에서 확인\]
+
 
 DBMS → SQL (Query→질의-조회→분석)
 
-<p>
+
 정형 : Oracle, MySQL, MariaDB, PostgreSQL,  …
 비정형 : MongoDB 
-</p>
 
 
-<p>
 디비 테이블이 생성될때  cd /var/lib/mysql/
 IBD ⇒ 데이터가 저장되는 파일 바이너리 데이터로 되있다 = 바이너리 데이터는 해당소프트웨어가만든다.
 frm ⇒ 
-</p>
 
 
-# 파일시스템
 
-<p>
+## 파일시스템
+
+
 xfs ⇒ aws기본 파일시스템 ext계열보다 쓰기 속도가 빠르다 
-</p>
+
 
 AI = GCP
 애플리케이션 = AWS
 
-\[원본 이미지: 원본 페이지에서 확인\]
-
-\[원본 이미지: 원본 페이지에서 확인\]
 
 ```javascript
 [root@server1 ~]# lsblk
@@ -4432,42 +4368,42 @@ RAID10_정리 (원본 하위 자료)
 
 fstab = filesystem table
 
-<p>
+
 UUID=719312e7-33fa-4aec-8476-6a9fe8c9cbc0 /                       ext4    defaults        1 1 
-</p>
+
 
 | 칸 | 항목 | 값 | 의미 |
 | --- | --- | --- | --- |
-| 1 | 장치명 | <code>UUID=719312e7-33fa-4aec-8476-6a9fe8c9cbc0</code> | 마운트할 장치를 고유번호(UUID)로 지정. <code>/dev/sda1</code> 같은 이름은 부팅 때 바뀔 수 있어서 UUID를 쓰는 게 안전함 (<code>blkid</code>로 확인) |
-| 2 | 마운트 포인트 | <code>/</code> | 연결할 디렉터리. <code>/</code>는 루트(최상위) 파일시스템 |
-| 3 | 파일 시스템 종류 | <code>ext4</code> | 포맷 형식 (ext4, xfs, swap 등) |
-| 4 | 옵션 | <code>defaults</code> | 기본 옵션 묶음: rw(읽기·쓰기), suid, dev, exec, auto(부팅 시 자동 마운트), nouser, async |
-| 5 | dump | <code>1</code> | <code>dump</code> 백업 프로그램의 백업 대상 여부. 1 = 대상, 0 = 제외 (요즘은 거의 안 써서 보통 0) |
-| 6 | 파일 점검 순서 (fsck) | <code>1</code> | 부팅 시 <code>fsck</code> 검사 순서. 0 = 검사 안 함, 1 = 가장 먼저(루트 <code>/</code>용), 2 = 그다음(나머지 파티션) |
+| 1 | 장치명 | `UUID=719312e7-33fa-4aec-8476-6a9fe8c9cbc0` | 마운트할 장치를 고유번호(UUID)로 지정. `/dev/sda1` 같은 이름은 부팅 때 바뀔 수 있어서 UUID를 쓰는 게 안전함 (`blkid`로 확인) |
+| 2 | 마운트 포인트 | `/` | 연결할 디렉터리. `/`는 루트(최상위) 파일시스템 |
+| 3 | 파일 시스템 종류 | `ext4` | 포맷 형식 (ext4, xfs, swap 등) |
+| 4 | 옵션 | `defaults` | 기본 옵션 묶음: rw(읽기·쓰기), suid, dev, exec, auto(부팅 시 자동 마운트), nouser, async |
+| 5 | dump | `1` | `dump` 백업 프로그램의 백업 대상 여부. 1 = 대상, 0 = 제외 (요즘은 거의 안 써서 보통 0) |
+| 6 | 파일 점검 순서 (fsck) | `1` | 부팅 시 `fsck` 검사 순서. 0 = 검사 안 함, 1 = 가장 먼저(루트 `/`용), 2 = 그다음(나머지 파티션) |
 
 | 장치명 | 마운트 포인트 | 종류 | 옵션 | dump | fsck |
 | --- | --- | --- | --- | --- | --- |
-| <code>/dev/md0</code> | <code>/mnt/raid</code> | <code>ext4</code> | <code>defaults</code> | <code>0</code> | <code>0</code> |
+| `/dev/md0` | `/mnt/raid` | `ext4` | `defaults` | `0` | `0` |
 
-# NFS
+## NFS
 
 ### 왜 하는가: 여러 서버가 같은 폴더를 함께 쓰기 위해
 
-회사에 서버가 3대(Server1\~3) 있고, 각 서버에서 만든 파일을 <b>모두가 똑같이 봐야</b> 하는 상황입니다. 예를 들어 웹서버 3대가 같은 업로드 이미지를 보여줘야 하는 경우입니다.
+회사에 서버가 3대(Server1\~3) 있고, 각 서버에서 만든 파일을 **모두가 똑같이 봐야** 하는 상황입니다. 예를 들어 웹서버 3대가 같은 업로드 이미지를 보여줘야 하는 경우입니다.
 
-서버마다 파일을 따로 저장하면 Server1에 올린 파일이 Server2에는 없습니다. 그래서 <b>저장 전용 서버(S4-storage)를 하나 두고, 나머지 서버들은 네트워크로 그 폴더를 빌려 쓰는</b> 구조를 만듭니다. 이게 NFS(Network File System)입니다.
+서버마다 파일을 따로 저장하면 Server1에 올린 파일이 Server2에는 없습니다. 그래서 **저장 전용 서버(S4-storage)를 하나 두고, 나머지 서버들은 네트워크로 그 폴더를 빌려 쓰는** 구조를 만듭니다. 이게 NFS(Network File System)입니다.
 
 Server1 /mnt/nfs ─┐
 Server2 /mnt/nfs ─┼── 네트워크 ──→ S4-storage /srv/nfs   (실제 파일은 여기에만 있음)
 Server3 /mnt/nfs ─┘
 
 
-# SWAP
+## SWAP
 
 OOM ⇒ Swap 공간이 모두 가득차서 더이상 새로운 프로세스에 메모리를 할당하거나 기존 프로세스를 유지할 수 없는 상태를 말한다  ⇒ OOM Killer 라는 매커니즘을 작동시킨다.
 
 
-# Linux 디스크 관리 — SWAP 파티션 생성 및 설정
+## Linux 디스크 관리 — SWAP 파티션 생성 및 설정
 
 실습 환경: Rocky Linux 10.2 / VirtualBox / server1
 
@@ -4511,12 +4447,12 @@ sdc       8G disk
 
 | 디스크 | 크기 | 용도 |
 | --- | --- | --- |
-| <code>/dev/sda</code> | 100GB | 운영체제 및 기존 파티션 |
-| <code>/dev/sda5</code> | 8GB | 기존 SWAP |
-| <code>/dev/sdb1</code> | 10GB | 일반 저장공간 |
-| <code>/dev/sdc</code> | 8GB | 새로 추가한 SWAP 실습 디스크 |
+| `/dev/sda` | 100GB | 운영체제 및 기존 파티션 |
+| `/dev/sda5` | 8GB | 기존 SWAP |
+| `/dev/sdb1` | 10GB | 일반 저장공간 |
+| `/dev/sdc` | 8GB | 새로 추가한 SWAP 실습 디스크 |
 
-이번 목표는 <code>/dev/sdc</code> 전체를 하나의 SWAP 파티션으로 구성하는 것이야.
+이번 목표는 `/dev/sdc` 전체를 하나의 SWAP 파티션으로 구성하는 것이야.
 
 ## 3. SWAP 파티션 생성 — fdisk
 
@@ -4527,7 +4463,7 @@ sdc       8G disk
 fdisk /dev/sdc
 ```
 
-<code>fdisk</code>는 디스크 파티션을 생성·삭제하고 파티션 유형을 변경하는 도구다.
+`fdisk`는 디스크 파티션을 생성·삭제하고 파티션 유형을 변경하는 도구다.
 
 ### ② 새로운 파티션 생성
 
@@ -4548,9 +4484,9 @@ Last sector (2048-16777215, default 16777215):
 
 | 입력값 | 의미 |
 | --- | --- |
-| <code>n</code> | 새로운 파티션 생성 |
-| <code>p</code> | Primary(주 파티션) 선택 |
-| <code>1</code> | 첫 번째 파티션 번호 |
+| `n` | 새로운 파티션 생성 |
+| `p` | Primary(주 파티션) 선택 |
+| `1` | 첫 번째 파티션 번호 |
 | First sector → Enter | 시작 위치 기본값 |
 | Last sector → Enter | 남은 공간 전체 사용 |
 
@@ -4575,12 +4511,12 @@ Changed type of partition 'Linux'
 to 'Linux swap / Solaris'.
 ```
 
-여기서 중요한 명령어는 <code>t</code>와 <code>82</code>야.
+여기서 중요한 명령어는 `t`와 `82`야.
 
-- <code>t</code>: 파티션 유형 변경
-- <code>82</code>: MBR 파티션 테이블에서 Linux SWAP을 나타내는 유형 코드
+- `t`: 파티션 유형 변경
+- `82`: MBR 파티션 테이블에서 Linux SWAP을 나타내는 유형 코드
 
-참고로 네가 처음에 <code>82</code>를 바로 입력했을 때 오류가 발생한 이유는 <code>82</code>가 fdisk의 독립 명령어가 아니기 때문이야. 먼저 <code>t</code>를 입력한 뒤 유형 코드 <code>82</code>를 지정해야 해.
+참고로 네가 처음에 `82`를 바로 입력했을 때 오류가 발생한 이유는 `82`가 fdisk의 독립 명령어가 아니기 때문이야. 먼저 `t`를 입력한 뒤 유형 코드 `82`를 지정해야 해.
 
 ### ④ 파티션 확인 및 저장
 
@@ -4601,7 +4537,7 @@ Device      Start       End     Size Id Type
 Command (m for help): w
 ```
 
-<code>w</code>를 입력하면 파티션 테이블 변경 내용을 디스크에 저장해.
+`w`를 입력하면 파티션 테이블 변경 내용을 디스크에 저장해.
 
 참고: 위 과정은 MBR(DOS) 파티션 테이블 기준이야. GPT 디스크에서는 SWAP 파티션 유형 지정 방식이 다르다.
 
@@ -4618,9 +4554,9 @@ Command (m for help): w
 mkswap /dev/sdc1
 ```
 
-<code>mkswap</code>은 해당 파티션에 SWAP 시그니처와 메타데이터를 생성한다.
+`mkswap`은 해당 파티션에 SWAP 시그니처와 메타데이터를 생성한다.
 
-주의: 대상 파티션의 기존 데이터가 손상될 수 있으니 <code>/dev/sdc1</code>이 맞는지 반드시 확인해야 한다.
+주의: 대상 파티션의 기존 데이터가 손상될 수 있으니 `/dev/sdc1`이 맞는지 반드시 확인해야 한다.
 
 ## 5. SWAP 활성화 — swapon
 
@@ -4635,24 +4571,24 @@ swapon --show
 free -h
 ```
 
-기존에 <code>/dev/sda5</code> 8GB SWAP이 활성화된 상태라면 새 8GB SWAP까지 합쳐서 총 약 16GB의 SWAP 공간이 표시될 수 있어.
+기존에 `/dev/sda5` 8GB SWAP이 활성화된 상태라면 새 8GB SWAP까지 합쳐서 총 약 16GB의 SWAP 공간이 표시될 수 있어.
 
 ### 명령어 차이
 
 | 명령어 | 역할 |
 | --- | --- |
-| <code>fdisk</code> | 파티션 생성 및 유형 지정 |
-| <code>mkswap</code> | SWAP 공간 초기화 |
-| <code>swapon</code> | SWAP 활성화 |
-| <code>swapoff</code> | SWAP 비활성화 |
-| <code>swapon --show</code> | 활성화된 SWAP 목록 확인 |
-| <code>free -h</code> | RAM과 SWAP 사용량 확인 |
+| `fdisk` | 파티션 생성 및 유형 지정 |
+| `mkswap` | SWAP 공간 초기화 |
+| `swapon` | SWAP 활성화 |
+| `swapoff` | SWAP 비활성화 |
+| `swapon --show` | 활성화된 SWAP 목록 확인 |
+| `free -h` | RAM과 SWAP 사용량 확인 |
 
 ## 6. 재부팅 후에도 SWAP 자동 활성화하기
 
-<code>swapon /dev/sdc1</code>만 실행하면 재부팅 후 자동 활성화가 보장되지 않아.
+`swapon /dev/sdc1`만 실행하면 재부팅 후 자동 활성화가 보장되지 않아.
 
-그래서 <code>/etc/fstab</code>에 등록하는 거야.
+그래서 `/etc/fstab`에 등록하는 거야.
 
 ### ① UUID 확인
 
@@ -4679,15 +4615,15 @@ vi /etc/fstab
 UUID=실제-SWAP-UUID none swap defaults 0 0
 ```
 
-UUID는 <code>blkid /dev/sdc1</code>에서 확인한 실제 값으로 바꿔야 해.
+UUID는 `blkid /dev/sdc1`에서 확인한 실제 값으로 바꿔야 해.
 
 | 항목 | 의미 |
 | --- | --- |
 | UUID | SWAP 파티션 고유 식별자 |
-| <code>none</code> | 일반 디렉터리에 마운트하지 않음 |
-| <code>swap</code> | SWAP 영역 지정 |
-| <code>defaults</code> | 기본 옵션 |
-| <code>0 0</code> | dump 및 fsck 검사 대상 제외 |
+| `none` | 일반 디렉터리에 마운트하지 않음 |
+| `swap` | SWAP 영역 지정 |
+| `defaults` | 기본 옵션 |
+| `0 0` | dump 및 fsck 검사 대상 제외 |
 
 ### ③ 설정 검증
 
@@ -4765,20 +4701,20 @@ swapon --show
 
 | 구분 | 일반 파일시스템 | SWAP |
 | --- | --- | --- |
-| 초기화 | <code>mkfs.ext4</code> | <code>mkswap</code> |
-| 활성화 | <code>mount</code> | <code>swapon</code> |
-| 해제 | <code>umount</code> | <code>swapoff</code> |
+| 초기화 | `mkfs.ext4` | `mkswap` |
+| 활성화 | `mount` | `swapon` |
+| 해제 | `umount` | `swapoff` |
 | 용도 | 사용자 파일 저장 | 메모리 페이지 저장 |
-| 마운트 경로 | <code>/DATA</code>, <code>/mnt/raid</code> 등 | 없음 |
-| fstab 유형 | <code>ext4</code> | <code>swap</code> |
+| 마운트 경로 | `/DATA`, `/mnt/raid` 등 | 없음 |
+| fstab 유형 | `ext4` | `swap` |
 
-핵심은 SWAP은 일반적인 파일 저장 공간이 아니기 때문에 <code>mkfs.ext4</code>나 <code>mount</code>를 사용하지 않는다는 점이야.
+핵심은 SWAP은 일반적인 파일 저장 공간이 아니기 때문에 `mkfs.ext4`나 `mount`를 사용하지 않는다는 점이야.
 
 ## 9. 최종 요약
 
-물리 디스크 <code>/dev/sdc</code> 준비
+물리 디스크 `/dev/sdc` 준비
 
-fdisk → <code>/dev/sdc1</code> 생성 (유형 82)
+fdisk → `/dev/sdc1` 생성 (유형 82)
 
 mkswap → SWAP 공간 초기화
 
@@ -4786,7 +4722,7 @@ swapon → SWAP 활성화
 
 /etc/fstab → 재부팅 후 자동 활성화
 
-현재 네 실습 진행 상태: <code>/dev/sdc1</code>을 8GB Linux SWAP 유형으로 만드는 데까지 성공했어.
+현재 네 실습 진행 상태: `/dev/sdc1`을 8GB Linux SWAP 유형으로 만드는 데까지 성공했어.
 
 이제 다음 세 명령어를 실행하면 실제 SWAP으로 사용할 수 있어.
 
@@ -4796,7 +4732,7 @@ swapon /dev/sdc1
 swapon --show
 ```
 
-그리고 <code>/etc/fstab</code>까지 등록하면 재부팅 후에도 자동으로 활성화할 수 있어.
+그리고 `/etc/fstab`까지 등록하면 재부팅 후에도 자동으로 활성화할 수 있어.
 
 
 ```javascript
@@ -4856,7 +4792,7 @@ Cloud & DevOps Portfolio | 더비즈온 8기 (원본 하위 자료)
 
 ---
 
-# PART B. Network & Security
+## PART B. Network & Security
 
 네트워크 통신, 주소 변환, 부하 분산 및 접근 제어를 이해하고 실습한다.
 
@@ -4875,7 +4811,7 @@ Cloud & DevOps Portfolio | 더비즈온 8기 (원본 하위 자료)
 
 ## 대표 실습
 
-<b>NAT + HAProxy</b> — 외부 요청을 내부 웹 서버로 전달하고 분산한다. 원본 설정 및 검증 방법은 아래 NAT+HAProxy 챕터에 있다.
+**NAT + HAProxy** — 외부 요청을 내부 웹 서버로 전달하고 분산한다. 원본 설정 및 검증 방법은 아래 NAT+HAProxy 챕터에 있다.
 
 ```bash
 ip addr
@@ -4888,7 +4824,7 @@ sudo iptables -t nat -L -n -v
 
 ---
 
-# Network 상세 학습 자료
+## Network 상세 학습 자료
 
 
 
@@ -4900,7 +4836,7 @@ OSI (원본 하위 자료)
 
 LAN카드 → NIC카드 → 네트워크 인터페이스 카드 network interface card
 
-\[원본 이미지: 원본 페이지에서 확인\]
+
 
 복제후 hostname 및 ip 변경
 hostnamectl set-hostname `server3.cloud.com`  -호스트네임 변경
@@ -4918,14 +4854,9 @@ DNS 192.126.63.1\~3  —— KT DNS
 
 브릿지모드 로 네부네트워크끼리 같이 쓰고 싶을때
 
-\[원본 이미지: 원본 페이지에서 확인\]
 
-\[원본 이미지: 원본 페이지에서 확인\]
-
-
-<p>
 터미널에서 설정하는방법 
-</p>
+
 
 yum -y install openssh-server
 
@@ -4937,19 +4868,9 @@ vi /etc/ssh/sshd\_config
 
 vi 들어가서 PermitRootLoing yes
 
-\[원본 이미지: 원본 페이지에서 확인\]
 
-
-\[원본 이미지: 원본 페이지에서 확인\]
-
-<p>
 세션클릭 → SSH 
-</p>
 
-\[원본 이미지: 원본 페이지에서 확인\]
-
-
-\[원본 이미지: 원본 페이지에서 확인\]
 
 윈드서퍼 새사이트 누른후 SCP 선택 
 호스트 이름 192.0.2.101
@@ -4977,7 +4898,7 @@ NAT+HAproxy정리 (원본 하위 자료)
 | WEB2 | 192.0.2.108 | 웹 서버 2 (WEB-02 페이지) | Rocky Linux 10 |
 
 - 네트워크: VirtualBox 호스트 전용 네트워크(192.0.2.0/24). Windows에서 4대 모두 직접 접속할 수 있습니다.
-- 각 VM에는 인터넷용 NAT 어댑터(203.0.113.15)가 따로 있어서 <code>dnf</code> 설치가 됩니다.
+- 각 VM에는 인터넷용 NAT 어댑터(203.0.113.15)가 따로 있어서 `dnf` 설치가 됩니다.
 
 <p> </p>
 
@@ -5151,7 +5072,7 @@ systemctl status haproxy
 
 ### 3-4. 동작 확인
 
-<b>① HAProxy 서버 안에서 확인:</b>
+**① HAProxy 서버 안에서 확인:**
 
 ```javascript
 # HAProxy(자기 자신)에 6번 요청을 보내서 어느 서버가 응답했는지 출력
@@ -5169,9 +5090,9 @@ http://192.0.2.105:8404/stats에서는 web_back 표의 web1, web2가 초록색(U
 
 | 증상 | 확인할 것 |
 | --- | --- |
-| 문법 검사 오류 | 붙여넣기가 중간에 잘렸을 수 있습니다. <code>cat</code>으로 파일을 보고 3-2를 다시 붙여넣으세요. |
-| <code>systemctl</code> 실행 실패 | <code>journalctl -u haproxy -n 30</code>으로 로그를 확인하세요. |
-| 503 Service Unavailable | WEB 서버에 연결이 안 되는 상태입니다. HAProxy에서 <code>curl 192.0.2.107</code>, <code>curl 192.0.2.108</code>이 되는지 확인하세요. |
+| 문법 검사 오류 | 붙여넣기가 중간에 잘렸을 수 있습니다. `cat`으로 파일을 보고 3-2를 다시 붙여넣으세요. |
+| `systemctl` 실행 실패 | `journalctl -u haproxy -n 30`으로 로그를 확인하세요. |
+| 503 Service Unavailable | WEB 서버에 연결이 안 되는 상태입니다. HAProxy에서 `curl 192.0.2.107`, `curl 192.0.2.108`이 되는지 확인하세요. |
 | 한 서버만 계속 나옴 | stats에서 한쪽이 빨간색(DOWN)인지 확인하세요. 브라우저에서는 Ctrl+F5로 새로고침해 보세요. |
 
 ### 4단계에서 할 일
@@ -5182,10 +5103,10 @@ http://192.0.2.105:8404/stats에서는 web_back 표의 web1, web2가 초록색(U
 
 NAT 서버로 들어온 80번 요청을 HAProxy로 넘겨줍니다. 여기에는 두 가지 설정이 필요합니다.
 
-- <b>DNAT(포트포워딩):</b> 도착지 주소를 .106에서 .105로 바꿉니다.
-- <b>MASQUERADE:</b> 출발지 주소를 NAT 서버(.106)로 바꿉니다.
+- **DNAT(포트포워딩):** 도착지 주소를 .106에서 .105로 바꿉니다.
+- **MASQUERADE:** 출발지 주소를 NAT 서버(.106)로 바꿉니다.
 
-> <b>이전 안내에서 바뀐 점:</b> 처음에는 <code>--direct</code> 규칙으로 MASQUERADE를 안내했습니다. 그런데 Rocky 10에서는 이 방식이 지원되지 않을 수 있습니다. 그래서 같은 역할을 하는 firewalld 기본 기능인 <code>--add-masquerade</code>로 바꿨습니다.
+> **이전 안내에서 바뀐 점:** 처음에는 `--direct` 규칙으로 MASQUERADE를 안내했습니다. 그런데 Rocky 10에서는 이 방식이 지원되지 않을 수 있습니다. 그래서 같은 역할을 하는 firewalld 기본 기능인 `--add-masquerade`로 바꿨습니다.
 
 
 ```javascript
@@ -5213,7 +5134,7 @@ sysctl -p /etc/sysctl.d/99-ip-forward.conf
 sysctl net.ipv4.ip_forward
 ```
 
-### <b>4-3. DNAT + MASQUERADE 설정</b>
+### **4-3. DNAT + MASQUERADE 설정**
 
 ```txt
 # [DNAT] NAT 서버 80번 포트로 들어온 요청을 HAProxy(192.0.2.105)의 80번 포트로 전달
@@ -5231,7 +5152,7 @@ firewall-cmd--reload
 firewall-cmd--list-all
 ```
 
-- <code>-list-all</code> 결과에서 아래 두 줄을 확인하세요.
+- `-list-all` 결과에서 아래 두 줄을 확인하세요.
 
 ```txt
   masquerade: yes
@@ -5241,17 +5162,17 @@ firewall-cmd--list-all
 
 ### 4-4. 동작 확인
 
-<b>Windows 브라우저</b>에서 아래 주소로 접속합니다. <b>NAT 서버 주소</b>라는 점에 주의하세요.
+**Windows 브라우저**에서 아래 주소로 접속합니다. **NAT 서버 주소**라는 점에 주의하세요.
 
 ```txt
 http://192.0.2.106
 ```
 
-<b>새로고침 테스트</b> 버튼을 누를 때마다 WEB-01과 WEB-02가 번갈아 나오면 성공입니다.
+**새로고침 테스트** 버튼을 누를 때마다 WEB-01과 WEB-02가 번갈아 나오면 성공입니다.
 
-이 경우 요청은 <b>Windows → NAT(.106) → HAProxy(.105) → WEB1/WEB2</b> 순서로 지나갑니다.
+이 경우 요청은 **Windows → NAT(.106) → HAProxy(.105) → WEB1/WEB2** 순서로 지나갑니다.
 
-<b>PowerShell에서 확인할 수도 있습니다.</b>
+**PowerShell에서 확인할 수도 있습니다.**
 
 ```txt
 1..6 | % { (curl.exe -s http://192.0.2.106 | Select-String -Pattern "WEB-0\d").Matches[0].Value }
@@ -5263,62 +5184,62 @@ http://192.0.2.106
 
 | 증상 | 확인할 것 |
 | --- | --- |
-| 접속이 계속 로딩만 됨 | <code>firewall-cmd --list-all</code>에서 <code>masquerade: yes</code>인지 확인하세요. |
-| 연결 거부(Connection refused) | forward-ports 줄이 있는지 확인하세요. 4-1에서 인터페이스가 <code>public</code> 존인지도 확인하세요. |
-| <code>.105</code>로는 되는데 <code>.106</code>으로는 안 됨 | <code>sysctl net.ipv4.ip_forward</code>가 1인지 확인하세요. NAT 서버에서 <code>curl 192.0.2.105</code>가 되는지도 확인하세요. |
+| 접속이 계속 로딩만 됨 | `firewall-cmd --list-all`에서 `masquerade: yes`인지 확인하세요. |
+| 연결 거부(Connection refused) | forward-ports 줄이 있는지 확인하세요. 4-1에서 인터페이스가 `public` 존인지도 확인하세요. |
+| `.105`로는 되는데 `.106`으로는 안 됨 | `sysctl net.ipv4.ip_forward`가 1인지 확인하세요. NAT 서버에서 `curl 192.0.2.105`가 되는지도 확인하세요. |
 
 ---
 
 ## 1\~2단계. WEB1 / WEB2: 웹 서버 만들기
 
-> <b>설명할 때 한 문장:</b> “WEB1과 WEB2에 Apache 웹 서버를 설치하고, 서로 다른 페이지를 넣어 어느 서버가 응답했는지 구분할 수 있게 했습니다.”
+> **설명할 때 한 문장:** “WEB1과 WEB2에 Apache 웹 서버를 설치하고, 서로 다른 페이지를 넣어 어느 서버가 응답했는지 구분할 수 있게 했습니다.”
 
 ```txt
 dnf install -y httpd
 ```
 
-- <code>dnf</code>는 Rocky Linux의 <b>패키지 설치 도구</b>입니다(Windows의 프로그램 설치와 비슷).
-- <code>httpd</code>가 <b>Apache 웹 서버</b> 패키지 이름입니다.
-- <code>y</code>는 "설치할까요?" 질문에 자동으로 Yes를 답합니다.
+- `dnf`는 Rocky Linux의 **패키지 설치 도구**입니다(Windows의 프로그램 설치와 비슷).
+- `httpd`가 **Apache 웹 서버** 패키지 이름입니다.
+- `y`는 "설치할까요?" 질문에 자동으로 Yes를 답합니다.
 
 ```txt
 systemctl enable --now httpd
 ```
 
-- <code>systemctl</code>은 리눅스에서 <b>서비스(프로그램)를 켜고 끄는 명령</b>입니다.
-- <code>enable</code>은 <b>재부팅해도 자동 실행</b>되게 등록합니다.
-- <code>-now</code>는 등록과 동시에 <b>지금 바로 실행</b>합니다.
+- `systemctl`은 리눅스에서 **서비스(프로그램)를 켜고 끄는 명령**입니다.
+- `enable`은 **재부팅해도 자동 실행**되게 등록합니다.
+- `-now`는 등록과 동시에 **지금 바로 실행**합니다.
 
 ```txt
 firewall-cmd --permanent --add-service=http
 firewall-cmd --reload
 ```
 
-- Rocky는 방화벽(firewalld)이 기본으로 켜져 있어서 <b>외부 접속이 막혀</b> 있습니다.
-- <code>-add-service=http</code>는 웹 포트인 <b>80번을 엽니다</b>.
-- <code>-permanent</code>는 재부팅해도 유지되게 <b>설정 파일에 저장</b>합니다. 대신 바로 적용되지는 않습니다.
-- <code>-reload</code>로 저장한 설정을 <b>지금 적용</b>합니다.
+- Rocky는 방화벽(firewalld)이 기본으로 켜져 있어서 **외부 접속이 막혀** 있습니다.
+- `-add-service=http`는 웹 포트인 **80번을 엽니다**.
+- `-permanent`는 재부팅해도 유지되게 **설정 파일에 저장**합니다. 대신 바로 적용되지는 않습니다.
+- `-reload`로 저장한 설정을 **지금 적용**합니다.
 
 ```txt
 cp ~/index.html /var/www/html/index.html
 ```
 
-- <code>cp</code>는 <b>파일 복사</b>입니다.
-- <code>~/index.html</code>은 SFTP로 올린 파일입니다(<code>~</code>는 홈 폴더, root는 <code>/root</code>).
-- <code>/var/www/html</code>은 <b>Apache가 웹 페이지를 찾는 폴더(DocumentRoot)</b>입니다. 이 폴더에 넣어야 브라우저에 보입니다.
+- `cp`는 **파일 복사**입니다.
+- `~/index.html`은 SFTP로 올린 파일입니다(`~`는 홈 폴더, root는 `/root`).
+- `/var/www/html`은 **Apache가 웹 페이지를 찾는 폴더(DocumentRoot)**입니다. 이 폴더에 넣어야 브라우저에 보입니다.
 
 ```txt
 grep WEB- /var/www/html/index.html
 ```
 
-- <code>grep</code>은 파일에서 <b>특정 글자가 들어간 줄을 찾는</b> 명령입니다.
-- WEB1에는 <code>WEB-01</code>, WEB2에는 <code>WEB-02</code>가 나오면 맞는 파일이 들어간 겁니다.
+- `grep`은 파일에서 **특정 글자가 들어간 줄을 찾는** 명령입니다.
+- WEB1에는 `WEB-01`, WEB2에는 `WEB-02`가 나오면 맞는 파일이 들어간 겁니다.
 
 ---
 
 ## 3단계. HAProxy: 로드밸런서 만들기
 
-> <b>설명할 때 한 문장:</b> “HAProxy가 80번 포트로 요청을 받아서 WEB1과 WEB2에 번갈아 나눠 주고, 2초마다 서버 상태를 검사해서 죽은 서버는 자동으로 제외합니다.”
+> **설명할 때 한 문장:** “HAProxy가 80번 포트로 요청을 받아서 WEB1과 WEB2에 번갈아 나눠 주고, 2초마다 서버 상태를 검사해서 죽은 서버는 자동으로 제외합니다.”
 
 ```txt
 dnf install -y haproxy
@@ -5330,22 +5251,22 @@ dnf install -y haproxy
 setsebool -P haproxy_connect_any 1
 ```
 
-- Rocky에는 <b>SELinux</b>라는 보안 기능이 있어서, 프로그램이 정해진 포트 외에는 쓰지 못하게 막습니다.
-- 이 설정으로 HAProxy가 <b>8404(통계 페이지) 같은 포트를 쓰고 다른 서버에 접속하는 것</b>을 허용합니다.
-- <code>P</code>는 재부팅 후에도 유지되게 합니다.
+- Rocky에는 **SELinux**라는 보안 기능이 있어서, 프로그램이 정해진 포트 외에는 쓰지 못하게 막습니다.
+- 이 설정으로 HAProxy가 **8404(통계 페이지) 같은 포트를 쓰고 다른 서버에 접속하는 것**을 허용합니다.
+- `P`는 재부팅 후에도 유지되게 합니다.
 
 ```txt
 firewall-cmd --permanent --add-port=80/tcp --add-port=8404/tcp
 firewall-cmd --reload
 ```
 
-- 방화벽에서 <b>80(웹)</b>과 <b>8404(통계 페이지)</b> 포트를 엽니다.
+- 방화벽에서 **80(웹)**과 **8404(통계 페이지)** 포트를 엽니다.
 
 ```txt
 cp /etc/haproxy/haproxy.cfg /etc/haproxy/haproxy.cfg.bak
 ```
 
-- 원래 설정 파일을 <b>백업</b>합니다. 문제가 생기면 이 파일로 되돌릴 수 있습니다.
+- 원래 설정 파일을 **백업**합니다. 문제가 생기면 이 파일로 되돌릴 수 있습니다.
 
 ```txt
 cat > /etc/haproxy/haproxy.cfg <<'EOF'
@@ -5353,7 +5274,7 @@ cat > /etc/haproxy/haproxy.cfg <<'EOF'
 EOF
 ```
 
-- <code>cat > 파일 <<'EOF' ... EOF</code>는 <b>EOF 사이의 내용으로 파일을 새로 쓰는</b> 방법입니다. vi로 고치는 대신 붙여넣기 한 번으로 끝납니다.
+- `cat > 파일 <<'EOF' ... EOF`는 **EOF 사이의 내용으로 파일을 새로 쓰는** 방법입니다. vi로 고치는 대신 붙여넣기 한 번으로 끝납니다.
 
 #### 설정 파일 핵심 부분
 
@@ -5363,7 +5284,7 @@ frontend web_front
     default_backend web_back
 ```
 
-- <b>frontend는 입구</b>입니다. 80번 포트로 들어온 요청을 <code>web_back</code> 그룹으로 보냅니다.
+- **frontend는 입구**입니다. 80번 포트로 들어온 요청을 `web_back` 그룹으로 보냅니다.
 
 ```txt
 backend web_back
@@ -5374,11 +5295,11 @@ backend web_back
     server web2 192.0.2.108:80 check inter 2s fall 2 rise 2
 ```
 
-- <b>backend는 요청을 실제로 처리할 서버 목록</b>입니다.
-- <code>balance roundrobin</code>은 <b>WEB1 → WEB2 → WEB1...</b> 순서로 번갈아 보냅니다. 새로고침할 때마다 화면이 바뀌는 이유입니다.
-- <code>option httpchk GET /</code>는 각 서버에 <code>GET /</code> 요청을 보내서 <b>살아 있는지 검사</b>합니다(헬스체크).
-- <code>Cache-Control no-store</code>는 브라우저가 페이지를 <b>저장해 두지 못하게</b> 합니다. 그래야 새로고침할 때마다 실제로 서버에 요청이 갑니다.
-- <code>check inter 2s fall 2 rise 2</code>는 2초마다 검사하고, <b>2번 연속 실패하면 DOWN</b>, <b>2번 연속 성공하면 UP</b>으로 판단합니다.
+- **backend는 요청을 실제로 처리할 서버 목록**입니다.
+- `balance roundrobin`은 **WEB1 → WEB2 → WEB1...** 순서로 번갈아 보냅니다. 새로고침할 때마다 화면이 바뀌는 이유입니다.
+- `option httpchk GET /`는 각 서버에 `GET /` 요청을 보내서 **살아 있는지 검사**합니다(헬스체크).
+- `Cache-Control no-store`는 브라우저가 페이지를 **저장해 두지 못하게** 합니다. 그래야 새로고침할 때마다 실제로 서버에 요청이 갑니다.
+- `check inter 2s fall 2 rise 2`는 2초마다 검사하고, **2번 연속 실패하면 DOWN**, **2번 연속 성공하면 UP**으로 판단합니다.
 
 ```txt
 listen stats
@@ -5388,16 +5309,16 @@ listen stats
     stats refresh 3s
 ```
 
-- <code>listen</code>은 입구와 처리를 한 번에 정의하는 블록입니다.
-- <code>http://192.0.2.105:8404/stats</code>에서 <b>서버 상태 모니터링 페이지</b>를 보여주고, 3초마다 자동으로 새로고침합니다.
+- `listen`은 입구와 처리를 한 번에 정의하는 블록입니다.
+- `http://192.0.2.105:8404/stats`에서 **서버 상태 모니터링 페이지**를 보여주고, 3초마다 자동으로 새로고침합니다.
 
 ```txt
 haproxy -c -f /etc/haproxy/haproxy.cfg
 ```
 
-- <code>c</code>(check)는 실행하지 않고 <b>설정 파일 문법만 검사</b>합니다.
-- <code>f</code>는 검사할 설정 파일을 지정합니다.
-- <code>Configuration file is valid</code>가 나오면 정상입니다.
+- `c`(check)는 실행하지 않고 **설정 파일 문법만 검사**합니다.
+- `f`는 검사할 설정 파일을 지정합니다.
+- `Configuration file is valid`가 나오면 정상입니다.
 
 ```txt
 systemctl enable --now haproxy
@@ -5409,58 +5330,58 @@ systemctl enable --now haproxy
 for i in 1 2 3 4 5 6; do curl -s http://localhost | grep -o 'WEB-0[12]' | head -1; done
 ```
 
-- <code>for ... do ... done</code>은 <b>6번 반복</b>합니다.
-- <code>curl -s http://localhost</code>는 HAProxy에 <b>웹 요청</b>을 보냅니다(<code>s</code>는 진행 표시 숨김).
-- <code>grep -o 'WEB-0[12]'</code>는 응답에서 <code>WEB-01</code>이나 <code>WEB-02</code> <b>글자만 뽑아냅니다</b>.
-- <code>head -1</code>은 그중 <b>첫 줄만</b> 보여줍니다.
+- `for ... do ... done`은 **6번 반복**합니다.
+- `curl -s http://localhost`는 HAProxy에 **웹 요청**을 보냅니다(`s`는 진행 표시 숨김).
+- `grep -o 'WEB-0[12]'`는 응답에서 `WEB-01`이나 `WEB-02` **글자만 뽑아냅니다**.
+- `head -1`은 그중 **첫 줄만** 보여줍니다.
 - 결과가 WEB-01, WEB-02로 번갈아 나오면 roundrobin이 동작한다는 증거입니다.
 
 ---
 
 ## 4단계. NAT: 주소 변환 서버 만들기
 
-> <b>설명할 때 한 문장:</b> "사용자는 NAT 서버 주소만 알고 접속합니다. NAT 서버가 요청의 도착지를 HAProxy로 바꾸고(DNAT), 출발지를 자기 자신으로 바꿔서(MASQUERADE) 응답이 다시 NAT를 거쳐 돌아오게 했습니다."
+> **설명할 때 한 문장:** "사용자는 NAT 서버 주소만 알고 접속합니다. NAT 서버가 요청의 도착지를 HAProxy로 바꾸고(DNAT), 출발지를 자기 자신으로 바꿔서(MASQUERADE) 응답이 다시 NAT를 거쳐 돌아오게 했습니다."
 
 ```txt
 ip -br a
 firewall-cmd --get-active-zones
 ```
 
-- <code>ip -br a</code>는 인터페이스별 IP를 <b>간단히(brief)</b> 보여줍니다.
-- <code>-get-active-zones</code>는 각 인터페이스가 <b>어느 방화벽 존</b>에 속하는지 보여줍니다. 설정이 적용될 존을 확인하려는 것입니다.
+- `ip -br a`는 인터페이스별 IP를 **간단히(brief)** 보여줍니다.
+- `-get-active-zones`는 각 인터페이스가 **어느 방화벽 존**에 속하는지 보여줍니다. 설정이 적용될 존을 확인하려는 것입니다.
 
 ```txt
 echo 'net.ipv4.ip_forward=1' > /etc/sysctl.d/99-ip-forward.conf
 sysctl -p /etc/sysctl.d/99-ip-forward.conf
 ```
 
-- 리눅스는 기본적으로 <b>자기한테 온 패킷만 처리</b>하고, 다른 서버로 넘기지 않습니다.
-- <code>ip_forward=1</code>로 바꾸면 <b>받은 패킷을 다른 서버로 넘길 수 있습니다</b>. 라우터 역할을 하게 되는 것입니다.
-- <code>echo ... ></code>는 설정을 <b>파일로 저장</b>합니다(재부팅해도 유지).
-- <code>sysctl -p</code>는 저장한 설정을 <b>지금 적용</b>합니다.
+- 리눅스는 기본적으로 **자기한테 온 패킷만 처리**하고, 다른 서버로 넘기지 않습니다.
+- `ip_forward=1`로 바꾸면 **받은 패킷을 다른 서버로 넘길 수 있습니다**. 라우터 역할을 하게 되는 것입니다.
+- `echo ... >`는 설정을 **파일로 저장**합니다(재부팅해도 유지).
+- `sysctl -p`는 저장한 설정을 **지금 적용**합니다.
 
 ```txt
 firewall-cmd --permanent --add-forward-port=port=80:proto=tcp:toaddr=192.0.2.105:toport=80
 ```
 
-- <b>DNAT(포트포워딩)</b> 설정입니다.
-- NAT 서버의 <b>80번 포트</b>로 들어온 TCP 요청을 <b>192.0.2.105(HAProxy)의 80번</b>으로 넘깁니다.
-- 패킷의 <b>도착지 주소</b>가 <code>.106</code>에서 <code>.105</code>로 바뀝니다.
+- **DNAT(포트포워딩)** 설정입니다.
+- NAT 서버의 **80번 포트**로 들어온 TCP 요청을 **192.0.2.105(HAProxy)의 80번**으로 넘깁니다.
+- 패킷의 **도착지 주소**가 `.106`에서 `.105`로 바뀝니다.
 
 ```txt
 firewall-cmd --permanent --add-masquerade
 ```
 
-- <b>MASQUERADE(출발지 변환)</b> 설정입니다.
-- NAT를 거쳐 나가는 패킷의 <b>출발지 주소</b>를 Windows에서 <b>NAT 자신(.106)</b>으로 바꿉니다.
-- 이 설정이 없으면 HAProxy가 응답을 Windows로 바로 보내고, Windows는 요청을 보낸 적 없는 <code>.105</code>의 응답이라 버립니다. 그래서 접속이 멈춥니다.
+- **MASQUERADE(출발지 변환)** 설정입니다.
+- NAT를 거쳐 나가는 패킷의 **출발지 주소**를 Windows에서 **NAT 자신(.106)**으로 바꿉니다.
+- 이 설정이 없으면 HAProxy가 응답을 Windows로 바로 보내고, Windows는 요청을 보낸 적 없는 `.105`의 응답이라 버립니다. 그래서 접속이 멈춥니다.
 
 ```txt
 firewall-cmd --reload
 firewall-cmd --list-all
 ```
 
-- 설정을 적용하고, <code>masquerade: yes</code>와 <code>forward-ports</code> 줄이 생겼는지 확인합니다.
+- 설정을 적용하고, `masquerade: yes`와 `forward-ports` 줄이 생겼는지 확인합니다.
 
 ---
 
@@ -5479,12 +5400,10 @@ firewall-cmd --list-all
 
 | 서버 | 핵심 명령/설정 | 역할 |
 | --- | --- | --- |
-| WEB1/WEB2 | <code>dnf install httpd</code>, /var/www/html/index.html | 실제 웹 페이지 제공 |
-| HAProxy | <code>balance roundrobin</code>, <code>check</code> | 요청 분산 + 헬스체크 |
-| NAT | <code>ip_forward</code>, <code>add-forward-port</code>, <code>add-masquerade</code> | 외부 요청을 내부로 전달 + 주소 변환 |
-| 모든 서버 | <code>firewall-cmd --add-...</code>, <code>--reload</code> | 필요한 포트만 열기 |
-
-\[원본 이미지: 원본 페이지에서 확인\]
+| WEB1/WEB2 | `dnf install httpd`, /var/www/html/index.html | 실제 웹 페이지 제공 |
+| HAProxy | `balance roundrobin`, `check` | 요청 분산 + 헬스체크 |
+| NAT | `ip_forward`, `add-forward-port`, `add-masquerade` | 외부 요청을 내부로 전달 + 주소 변환 |
+| 모든 서버 | `firewall-cmd --add-...`, `--reload` | 필요한 포트만 열기 |
 
 
 </details>
@@ -5788,7 +5707,7 @@ chmod 700 /home/user1/deploy.sh
 ```
 
 
-# UMASK
+## UMASK
 
 ```bash
 [공개 제외: 인증·접속 관련 내용]
@@ -5841,7 +5760,7 @@ umask 077
 umask는 앞으로 만들어질 파일의 기본 권한을 제한
 ```
 
-# SUID=4000  SGID= 2000 스티키비트
+## SUID=4000  SGID= 2000 스티키비트
 
 ```bash
 SUID = 사용자의 권한이 아니라 소유자 권한으로
@@ -6066,7 +5985,7 @@ Checking for forbidden s[ug]id items:
 
 
 
-# 접근제어 ACL
+## 접근제어 ACL
 
 ```bash
 [root@server1 ~]# useradd jeff
@@ -6688,7 +6607,7 @@ umask -S
 [공개 제외: 인증·접속 관련 내용]
 ```
 
-# UMASK를 써야 하는 이유 ?
+## UMASK를 써야 하는 이유 ?
 
 ```bash
 [공개 제외: 인증·접속 관련 내용]
@@ -6745,7 +6664,7 @@ IAM → 계정보안  = 인증(ID/Pass) + 인가(chmod,setfacl)
 
 [공개 제외: 인증·접속 관련 내용]
 
-\[원본 이미지: 원본 페이지에서 확인\]
+
 
 ㄴ
 
@@ -6764,14 +6683,14 @@ IAM → 계정보안  = 인증(ID/Pass) + 인가(chmod,setfacl)
 
 [공개 제외: 인증·접속 관련 내용]
 
-사용자 계정 정보는 콜론(<code>:</code>)으로 구분되며, 총 7개 필드로 구성됩니다.
+사용자 계정 정보는 콜론(`:`)으로 구분되며, 총 7개 필드로 구성됩니다.
 
-예시: <code>root:x:0:0:root:/root:/bin/bash</code>
+예시: `root:x:0:0:root:/root:/bin/bash`
 
 | 번호 | ① | ② | ③ | ④ | ⑤ | ⑥ | ⑦ |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 [공개 제외: 인증·접속 관련 내용]
-| 값 | <code>root</code> | <code>x</code> | <code>0</code> | <code>0</code> | <code>root</code> | <code>/root</code> | <code>/bin/bash</code> |
+| 값 | `root` | `x` | `0` | `0` | `root` | `/root` | `/bin/bash` |
 [공개 제외: 인증·접속 관련 내용]
 
 ### 핵심 정리
@@ -6780,18 +6699,18 @@ IAM → 계정보안  = 인증(ID/Pass) + 인가(chmod,setfacl)
 | --- | --- |
 [공개 제외: 인증·접속 관련 내용]
 [공개 제외: 인증·접속 관련 내용]
-| UID | 사용자 식별 번호, root는 <code>0</code> |
+| UID | 사용자 식별 번호, root는 `0` |
 | GID | 사용자가 속한 기본 그룹의 번호 |
-| <code>/root</code> | root 계정의 홈 디렉터리 |
-| <code>/bin/bash</code> | 로그인 시 실행되는 Bash 셸 |
+| `/root` | root 계정의 홈 디렉터리 |
+| `/bin/bash` | 로그인 시 실행되는 Bash 셸 |
 
 ## 3. UID 번호 구분
 
 | UID 범위 | 사용자 유형 | 설명 |
 | --- | --- | --- |
-| <code>0</code> | root | 시스템 최고 관리자 |
-| <code>1~999</code> | 시스템 계정 | 서비스 및 데몬 실행에 주로 사용 |
-| <code>1000~</code> | 일반 사용자 | 일반 사용자 계정에 주로 할당 |
+| `0` | root | 시스템 최고 관리자 |
+| `1~999` | 시스템 계정 | 서비스 및 데몬 실행에 주로 사용 |
+| `1000~` | 일반 사용자 | 일반 사용자 계정에 주로 할당 |
 
 ## 4. 실습 명령어
 
@@ -6800,9 +6719,9 @@ IAM → 계정보안  = 인증(ID/Pass) + 인가(chmod,setfacl)
 [공개 제외: 인증·접속 관련 내용]
 [공개 제외: 인증·접속 관련 내용]
 [공개 제외: 인증·접속 관련 내용]
-| <code>id user1</code> | user1의 UID, GID, 그룹 확인 |
-| <code>whoami</code> | 현재 사용자 이름 확인 |
-| <code>useradd user1</code> | 새로운 사용자 생성 |
+| `id user1` | user1의 UID, GID, 그룹 확인 |
+| `whoami` | 현재 사용자 이름 확인 |
+| `useradd user1` | 새로운 사용자 생성 |
 [공개 제외: 인증·접속 관련 내용]
 [공개 제외: 인증·접속 관련 내용]
 
@@ -6814,29 +6733,29 @@ IAM → 계정보안  = 인증(ID/Pass) + 인가(chmod,setfacl)
 [공개 제외: 인증·접속 관련 내용]
 | UID란? | 사용자를 구분하는 번호 |
 | GID란? | 기본 그룹을 구분하는 번호 |
-| root의 UID는? | <code>0</code> |
-| 일반 사용자 UID는? | 보통 <code>1000</code>부터 |
-| <code>/bin/bash</code>란? | 사용자 명령어를 해석하고 실행하는 셸 |
+| root의 UID는? | `0` |
+| 일반 사용자 UID는? | 보통 `1000`부터 |
+| `/bin/bash`란? | 사용자 명령어를 해석하고 실행하는 셸 |
 [공개 제외: 인증·접속 관련 내용]
 
 기본권한인 파일들을 수정하면 권한문제가 생길수도 있어서 
 systemctl status audit → 누가 접근했는지 볼수 있다.
 
-# Linux Audit란?
+## Linux Audit란?
 
 - \*Audit(감사)\*\*는 리눅스 시스템에서 누가, 언제, 어떤 파일이나 시스템 자원에 접근하고 어떤 작업을 했는지 기록하는 보안 기능이야
 
-\[원본 이미지: 원본 페이지에서 확인\]
+
 
 ## 2. Audit 관련 명령어
 
 | 명령어 | 역할 |
 | --- | --- |
-| <code>auditd</code> | 감사 이벤트를 로그 파일에 저장하는 데몬 |
-| <code>auditctl</code> | 커널 감사 규칙 등록, 삭제 및 조회 |
-| <code>ausearch</code> | 감사 로그에서 특정 사건 검색 |
-| <code>aureport</code> | 감사 로그 통계 및 보고서 출력 |
-| <code>augenrules</code> | 영구 규칙 파일들을 합쳐 커널에 적용 |
+| `auditd` | 감사 이벤트를 로그 파일에 저장하는 데몬 |
+| `auditctl` | 커널 감사 규칙 등록, 삭제 및 조회 |
+| `ausearch` | 감사 로그에서 특정 사건 검색 |
+| `aureport` | 감사 로그 통계 및 보고서 출력 |
+| `augenrules` | 영구 규칙 파일들을 합쳐 커널에 적용 |
 
 사용자와 관련된 파일과 디렉터리
 
@@ -6848,9 +6767,9 @@ systemctl status audit → 누가 접근했는지 볼수 있다.
 
 ---
 
-<p>
+
   6\) /etc/skel
-</p>
+
 
 실제는 루트로 작업 안한다 사용자계정으로 생성후 권한을 준다 sudo를 쓰려면 또 그에맞는 권한을 줘야 한다
 

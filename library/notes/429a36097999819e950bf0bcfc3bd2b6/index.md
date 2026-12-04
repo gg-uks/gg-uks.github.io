@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Network & Security 보관본"
+title: "Network & Security 이전 통합 필기"
 permalink: /library/notes/429a36097999819e950bf0bcfc3bd2b6/
 render_with_liquid: false
 toc: true
@@ -8,13 +8,21 @@ library_group: linux
 library_order: 91
 library_archive: true
 library_empty: false
+library_summary: "네트워크, 방화벽, 접근 제어"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/linux/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+네트워크, 방화벽, 접근 제어.
 
-# 01. Network & Security
+## 핵심 정리
+
+- 네트워크 및 보안의 기존 자료를 통합해 보관한다.
+- 개별 단원에서 빠르게 복습하고 이전 실습의 흐름이 필요할 때 이 글을 참고한다.
+
+## 세부 필기와 실습
+
+## 01. Network & Security
 
 네트워크 통신, 주소 변환, 부하 분산 및 접근 제어를 이해하고 실습한다.
 
@@ -33,7 +41,7 @@ library_empty: false
 
 ## 대표 실습
 
-<b>NAT + HAProxy</b> — 외부 요청을 내부 웹 서버로 전달하고 분산한다. 원본 설정 및 검증 방법은 아래 NAT+HAProxy 챕터에 있다.
+**NAT + HAProxy** — 외부 요청을 내부 웹 서버로 전달하고 분산한다. 원본 설정 및 검증 방법은 아래 NAT+HAProxy 챕터에 있다.
 
 ```bash
 ip addr
@@ -46,7 +54,7 @@ sudo iptables -t nat -L -n -v
 
 ---
 
-# 상세 학습 자료
+## 상세 학습 자료
 
 
 
@@ -58,7 +66,7 @@ OSI (원본 하위 자료)
 
 LAN카드 → NIC카드 → 네트워크 인터페이스 카드 network interface card
 
-\[원본 이미지: 원본 페이지에서 확인\]
+
 
 복제후 hostname 및 ip 변경
 hostnamectl set-hostname `server3.cloud.com`  -호스트네임 변경
@@ -76,14 +84,9 @@ DNS 192.126.63.1\~3  —— KT DNS
 
 브릿지모드 로 네부네트워크끼리 같이 쓰고 싶을때
 
-\[원본 이미지: 원본 페이지에서 확인\]
 
-\[원본 이미지: 원본 페이지에서 확인\]
-
-
-<p>
 터미널에서 설정하는방법 
-</p>
+
 
 yum -y install openssh-server
 
@@ -95,19 +98,9 @@ vi /etc/ssh/sshd\_config
 
 vi 들어가서 PermitRootLoing yes
 
-\[원본 이미지: 원본 페이지에서 확인\]
 
-
-\[원본 이미지: 원본 페이지에서 확인\]
-
-<p>
 세션클릭 → SSH 
-</p>
 
-\[원본 이미지: 원본 페이지에서 확인\]
-
-
-\[원본 이미지: 원본 페이지에서 확인\]
 
 윈드서퍼 새사이트 누른후 SCP 선택 
 호스트 이름 192.0.2.101
@@ -135,7 +128,7 @@ NAT+HAproxy정리 (원본 하위 자료)
 | WEB2 | 192.0.2.108 | 웹 서버 2 (WEB-02 페이지) | Rocky Linux 10 |
 
 - 네트워크: VirtualBox 호스트 전용 네트워크(192.0.2.0/24). Windows에서 4대 모두 직접 접속할 수 있습니다.
-- 각 VM에는 인터넷용 NAT 어댑터(203.0.113.15)가 따로 있어서 <code>dnf</code> 설치가 됩니다.
+- 각 VM에는 인터넷용 NAT 어댑터(203.0.113.15)가 따로 있어서 `dnf` 설치가 됩니다.
 
 <p> </p>
 
@@ -309,7 +302,7 @@ systemctl status haproxy
 
 ### 3-4. 동작 확인
 
-<b>① HAProxy 서버 안에서 확인:</b>
+**① HAProxy 서버 안에서 확인:**
 
 ```javascript
 # HAProxy(자기 자신)에 6번 요청을 보내서 어느 서버가 응답했는지 출력
@@ -327,9 +320,9 @@ http://192.0.2.105:8404/stats에서는 web_back 표의 web1, web2가 초록색(U
 
 | 증상 | 확인할 것 |
 | --- | --- |
-| 문법 검사 오류 | 붙여넣기가 중간에 잘렸을 수 있습니다. <code>cat</code>으로 파일을 보고 3-2를 다시 붙여넣으세요. |
-| <code>systemctl</code> 실행 실패 | <code>journalctl -u haproxy -n 30</code>으로 로그를 확인하세요. |
-| 503 Service Unavailable | WEB 서버에 연결이 안 되는 상태입니다. HAProxy에서 <code>curl 192.0.2.107</code>, <code>curl 192.0.2.108</code>이 되는지 확인하세요. |
+| 문법 검사 오류 | 붙여넣기가 중간에 잘렸을 수 있습니다. `cat`으로 파일을 보고 3-2를 다시 붙여넣으세요. |
+| `systemctl` 실행 실패 | `journalctl -u haproxy -n 30`으로 로그를 확인하세요. |
+| 503 Service Unavailable | WEB 서버에 연결이 안 되는 상태입니다. HAProxy에서 `curl 192.0.2.107`, `curl 192.0.2.108`이 되는지 확인하세요. |
 | 한 서버만 계속 나옴 | stats에서 한쪽이 빨간색(DOWN)인지 확인하세요. 브라우저에서는 Ctrl+F5로 새로고침해 보세요. |
 
 ### 4단계에서 할 일
@@ -340,10 +333,10 @@ http://192.0.2.105:8404/stats에서는 web_back 표의 web1, web2가 초록색(U
 
 NAT 서버로 들어온 80번 요청을 HAProxy로 넘겨줍니다. 여기에는 두 가지 설정이 필요합니다.
 
-- <b>DNAT(포트포워딩):</b> 도착지 주소를 .106에서 .105로 바꿉니다.
-- <b>MASQUERADE:</b> 출발지 주소를 NAT 서버(.106)로 바꿉니다.
+- **DNAT(포트포워딩):** 도착지 주소를 .106에서 .105로 바꿉니다.
+- **MASQUERADE:** 출발지 주소를 NAT 서버(.106)로 바꿉니다.
 
-> <b>이전 안내에서 바뀐 점:</b> 처음에는 <code>--direct</code> 규칙으로 MASQUERADE를 안내했습니다. 그런데 Rocky 10에서는 이 방식이 지원되지 않을 수 있습니다. 그래서 같은 역할을 하는 firewalld 기본 기능인 <code>--add-masquerade</code>로 바꿨습니다.
+> **이전 안내에서 바뀐 점:** 처음에는 `--direct` 규칙으로 MASQUERADE를 안내했습니다. 그런데 Rocky 10에서는 이 방식이 지원되지 않을 수 있습니다. 그래서 같은 역할을 하는 firewalld 기본 기능인 `--add-masquerade`로 바꿨습니다.
 
 
 ```javascript
@@ -371,7 +364,7 @@ sysctl -p /etc/sysctl.d/99-ip-forward.conf
 sysctl net.ipv4.ip_forward
 ```
 
-### <b>4-3. DNAT + MASQUERADE 설정</b>
+### **4-3. DNAT + MASQUERADE 설정**
 
 ```txt
 # [DNAT] NAT 서버 80번 포트로 들어온 요청을 HAProxy(192.0.2.105)의 80번 포트로 전달
@@ -389,7 +382,7 @@ firewall-cmd--reload
 firewall-cmd--list-all
 ```
 
-- <code>-list-all</code> 결과에서 아래 두 줄을 확인하세요.
+- `-list-all` 결과에서 아래 두 줄을 확인하세요.
 
 ```txt
   masquerade: yes
@@ -399,17 +392,17 @@ firewall-cmd--list-all
 
 ### 4-4. 동작 확인
 
-<b>Windows 브라우저</b>에서 아래 주소로 접속합니다. <b>NAT 서버 주소</b>라는 점에 주의하세요.
+**Windows 브라우저**에서 아래 주소로 접속합니다. **NAT 서버 주소**라는 점에 주의하세요.
 
 ```txt
 http://192.0.2.106
 ```
 
-<b>새로고침 테스트</b> 버튼을 누를 때마다 WEB-01과 WEB-02가 번갈아 나오면 성공입니다.
+**새로고침 테스트** 버튼을 누를 때마다 WEB-01과 WEB-02가 번갈아 나오면 성공입니다.
 
-이 경우 요청은 <b>Windows → NAT(.106) → HAProxy(.105) → WEB1/WEB2</b> 순서로 지나갑니다.
+이 경우 요청은 **Windows → NAT(.106) → HAProxy(.105) → WEB1/WEB2** 순서로 지나갑니다.
 
-<b>PowerShell에서 확인할 수도 있습니다.</b>
+**PowerShell에서 확인할 수도 있습니다.**
 
 ```txt
 1..6 | % { (curl.exe -s http://192.0.2.106 | Select-String -Pattern "WEB-0\d").Matches[0].Value }
@@ -421,62 +414,62 @@ http://192.0.2.106
 
 | 증상 | 확인할 것 |
 | --- | --- |
-| 접속이 계속 로딩만 됨 | <code>firewall-cmd --list-all</code>에서 <code>masquerade: yes</code>인지 확인하세요. |
-| 연결 거부(Connection refused) | forward-ports 줄이 있는지 확인하세요. 4-1에서 인터페이스가 <code>public</code> 존인지도 확인하세요. |
-| <code>.105</code>로는 되는데 <code>.106</code>으로는 안 됨 | <code>sysctl net.ipv4.ip_forward</code>가 1인지 확인하세요. NAT 서버에서 <code>curl 192.0.2.105</code>가 되는지도 확인하세요. |
+| 접속이 계속 로딩만 됨 | `firewall-cmd --list-all`에서 `masquerade: yes`인지 확인하세요. |
+| 연결 거부(Connection refused) | forward-ports 줄이 있는지 확인하세요. 4-1에서 인터페이스가 `public` 존인지도 확인하세요. |
+| `.105`로는 되는데 `.106`으로는 안 됨 | `sysctl net.ipv4.ip_forward`가 1인지 확인하세요. NAT 서버에서 `curl 192.0.2.105`가 되는지도 확인하세요. |
 
 ---
 
 ## 1\~2단계. WEB1 / WEB2: 웹 서버 만들기
 
-> <b>설명할 때 한 문장:</b> “WEB1과 WEB2에 Apache 웹 서버를 설치하고, 서로 다른 페이지를 넣어 어느 서버가 응답했는지 구분할 수 있게 했습니다.”
+> **설명할 때 한 문장:** “WEB1과 WEB2에 Apache 웹 서버를 설치하고, 서로 다른 페이지를 넣어 어느 서버가 응답했는지 구분할 수 있게 했습니다.”
 
 ```txt
 dnf install -y httpd
 ```
 
-- <code>dnf</code>는 Rocky Linux의 <b>패키지 설치 도구</b>입니다(Windows의 프로그램 설치와 비슷).
-- <code>httpd</code>가 <b>Apache 웹 서버</b> 패키지 이름입니다.
-- <code>y</code>는 "설치할까요?" 질문에 자동으로 Yes를 답합니다.
+- `dnf`는 Rocky Linux의 **패키지 설치 도구**입니다(Windows의 프로그램 설치와 비슷).
+- `httpd`가 **Apache 웹 서버** 패키지 이름입니다.
+- `y`는 "설치할까요?" 질문에 자동으로 Yes를 답합니다.
 
 ```txt
 systemctl enable --now httpd
 ```
 
-- <code>systemctl</code>은 리눅스에서 <b>서비스(프로그램)를 켜고 끄는 명령</b>입니다.
-- <code>enable</code>은 <b>재부팅해도 자동 실행</b>되게 등록합니다.
-- <code>-now</code>는 등록과 동시에 <b>지금 바로 실행</b>합니다.
+- `systemctl`은 리눅스에서 **서비스(프로그램)를 켜고 끄는 명령**입니다.
+- `enable`은 **재부팅해도 자동 실행**되게 등록합니다.
+- `-now`는 등록과 동시에 **지금 바로 실행**합니다.
 
 ```txt
 firewall-cmd --permanent --add-service=http
 firewall-cmd --reload
 ```
 
-- Rocky는 방화벽(firewalld)이 기본으로 켜져 있어서 <b>외부 접속이 막혀</b> 있습니다.
-- <code>-add-service=http</code>는 웹 포트인 <b>80번을 엽니다</b>.
-- <code>-permanent</code>는 재부팅해도 유지되게 <b>설정 파일에 저장</b>합니다. 대신 바로 적용되지는 않습니다.
-- <code>-reload</code>로 저장한 설정을 <b>지금 적용</b>합니다.
+- Rocky는 방화벽(firewalld)이 기본으로 켜져 있어서 **외부 접속이 막혀** 있습니다.
+- `-add-service=http`는 웹 포트인 **80번을 엽니다**.
+- `-permanent`는 재부팅해도 유지되게 **설정 파일에 저장**합니다. 대신 바로 적용되지는 않습니다.
+- `-reload`로 저장한 설정을 **지금 적용**합니다.
 
 ```txt
 cp ~/index.html /var/www/html/index.html
 ```
 
-- <code>cp</code>는 <b>파일 복사</b>입니다.
-- <code>~/index.html</code>은 SFTP로 올린 파일입니다(<code>~</code>는 홈 폴더, root는 <code>/root</code>).
-- <code>/var/www/html</code>은 <b>Apache가 웹 페이지를 찾는 폴더(DocumentRoot)</b>입니다. 이 폴더에 넣어야 브라우저에 보입니다.
+- `cp`는 **파일 복사**입니다.
+- `~/index.html`은 SFTP로 올린 파일입니다(`~`는 홈 폴더, root는 `/root`).
+- `/var/www/html`은 **Apache가 웹 페이지를 찾는 폴더(DocumentRoot)**입니다. 이 폴더에 넣어야 브라우저에 보입니다.
 
 ```txt
 grep WEB- /var/www/html/index.html
 ```
 
-- <code>grep</code>은 파일에서 <b>특정 글자가 들어간 줄을 찾는</b> 명령입니다.
-- WEB1에는 <code>WEB-01</code>, WEB2에는 <code>WEB-02</code>가 나오면 맞는 파일이 들어간 겁니다.
+- `grep`은 파일에서 **특정 글자가 들어간 줄을 찾는** 명령입니다.
+- WEB1에는 `WEB-01`, WEB2에는 `WEB-02`가 나오면 맞는 파일이 들어간 겁니다.
 
 ---
 
 ## 3단계. HAProxy: 로드밸런서 만들기
 
-> <b>설명할 때 한 문장:</b> “HAProxy가 80번 포트로 요청을 받아서 WEB1과 WEB2에 번갈아 나눠 주고, 2초마다 서버 상태를 검사해서 죽은 서버는 자동으로 제외합니다.”
+> **설명할 때 한 문장:** “HAProxy가 80번 포트로 요청을 받아서 WEB1과 WEB2에 번갈아 나눠 주고, 2초마다 서버 상태를 검사해서 죽은 서버는 자동으로 제외합니다.”
 
 ```txt
 dnf install -y haproxy
@@ -488,22 +481,22 @@ dnf install -y haproxy
 setsebool -P haproxy_connect_any 1
 ```
 
-- Rocky에는 <b>SELinux</b>라는 보안 기능이 있어서, 프로그램이 정해진 포트 외에는 쓰지 못하게 막습니다.
-- 이 설정으로 HAProxy가 <b>8404(통계 페이지) 같은 포트를 쓰고 다른 서버에 접속하는 것</b>을 허용합니다.
-- <code>P</code>는 재부팅 후에도 유지되게 합니다.
+- Rocky에는 **SELinux**라는 보안 기능이 있어서, 프로그램이 정해진 포트 외에는 쓰지 못하게 막습니다.
+- 이 설정으로 HAProxy가 **8404(통계 페이지) 같은 포트를 쓰고 다른 서버에 접속하는 것**을 허용합니다.
+- `P`는 재부팅 후에도 유지되게 합니다.
 
 ```txt
 firewall-cmd --permanent --add-port=80/tcp --add-port=8404/tcp
 firewall-cmd --reload
 ```
 
-- 방화벽에서 <b>80(웹)</b>과 <b>8404(통계 페이지)</b> 포트를 엽니다.
+- 방화벽에서 **80(웹)**과 **8404(통계 페이지)** 포트를 엽니다.
 
 ```txt
 cp /etc/haproxy/haproxy.cfg /etc/haproxy/haproxy.cfg.bak
 ```
 
-- 원래 설정 파일을 <b>백업</b>합니다. 문제가 생기면 이 파일로 되돌릴 수 있습니다.
+- 원래 설정 파일을 **백업**합니다. 문제가 생기면 이 파일로 되돌릴 수 있습니다.
 
 ```txt
 cat > /etc/haproxy/haproxy.cfg <<'EOF'
@@ -511,7 +504,7 @@ cat > /etc/haproxy/haproxy.cfg <<'EOF'
 EOF
 ```
 
-- <code>cat > 파일 <<'EOF' ... EOF</code>는 <b>EOF 사이의 내용으로 파일을 새로 쓰는</b> 방법입니다. vi로 고치는 대신 붙여넣기 한 번으로 끝납니다.
+- `cat > 파일 <<'EOF' ... EOF`는 **EOF 사이의 내용으로 파일을 새로 쓰는** 방법입니다. vi로 고치는 대신 붙여넣기 한 번으로 끝납니다.
 
 #### 설정 파일 핵심 부분
 
@@ -521,7 +514,7 @@ frontend web_front
     default_backend web_back
 ```
 
-- <b>frontend는 입구</b>입니다. 80번 포트로 들어온 요청을 <code>web_back</code> 그룹으로 보냅니다.
+- **frontend는 입구**입니다. 80번 포트로 들어온 요청을 `web_back` 그룹으로 보냅니다.
 
 ```txt
 backend web_back
@@ -532,11 +525,11 @@ backend web_back
     server web2 192.0.2.108:80 check inter 2s fall 2 rise 2
 ```
 
-- <b>backend는 요청을 실제로 처리할 서버 목록</b>입니다.
-- <code>balance roundrobin</code>은 <b>WEB1 → WEB2 → WEB1...</b> 순서로 번갈아 보냅니다. 새로고침할 때마다 화면이 바뀌는 이유입니다.
-- <code>option httpchk GET /</code>는 각 서버에 <code>GET /</code> 요청을 보내서 <b>살아 있는지 검사</b>합니다(헬스체크).
-- <code>Cache-Control no-store</code>는 브라우저가 페이지를 <b>저장해 두지 못하게</b> 합니다. 그래야 새로고침할 때마다 실제로 서버에 요청이 갑니다.
-- <code>check inter 2s fall 2 rise 2</code>는 2초마다 검사하고, <b>2번 연속 실패하면 DOWN</b>, <b>2번 연속 성공하면 UP</b>으로 판단합니다.
+- **backend는 요청을 실제로 처리할 서버 목록**입니다.
+- `balance roundrobin`은 **WEB1 → WEB2 → WEB1...** 순서로 번갈아 보냅니다. 새로고침할 때마다 화면이 바뀌는 이유입니다.
+- `option httpchk GET /`는 각 서버에 `GET /` 요청을 보내서 **살아 있는지 검사**합니다(헬스체크).
+- `Cache-Control no-store`는 브라우저가 페이지를 **저장해 두지 못하게** 합니다. 그래야 새로고침할 때마다 실제로 서버에 요청이 갑니다.
+- `check inter 2s fall 2 rise 2`는 2초마다 검사하고, **2번 연속 실패하면 DOWN**, **2번 연속 성공하면 UP**으로 판단합니다.
 
 ```txt
 listen stats
@@ -546,16 +539,16 @@ listen stats
     stats refresh 3s
 ```
 
-- <code>listen</code>은 입구와 처리를 한 번에 정의하는 블록입니다.
-- <code>http://192.0.2.105:8404/stats</code>에서 <b>서버 상태 모니터링 페이지</b>를 보여주고, 3초마다 자동으로 새로고침합니다.
+- `listen`은 입구와 처리를 한 번에 정의하는 블록입니다.
+- `http://192.0.2.105:8404/stats`에서 **서버 상태 모니터링 페이지**를 보여주고, 3초마다 자동으로 새로고침합니다.
 
 ```txt
 haproxy -c -f /etc/haproxy/haproxy.cfg
 ```
 
-- <code>c</code>(check)는 실행하지 않고 <b>설정 파일 문법만 검사</b>합니다.
-- <code>f</code>는 검사할 설정 파일을 지정합니다.
-- <code>Configuration file is valid</code>가 나오면 정상입니다.
+- `c`(check)는 실행하지 않고 **설정 파일 문법만 검사**합니다.
+- `f`는 검사할 설정 파일을 지정합니다.
+- `Configuration file is valid`가 나오면 정상입니다.
 
 ```txt
 systemctl enable --now haproxy
@@ -567,58 +560,58 @@ systemctl enable --now haproxy
 for i in 1 2 3 4 5 6; do curl -s http://localhost | grep -o 'WEB-0[12]' | head -1; done
 ```
 
-- <code>for ... do ... done</code>은 <b>6번 반복</b>합니다.
-- <code>curl -s http://localhost</code>는 HAProxy에 <b>웹 요청</b>을 보냅니다(<code>s</code>는 진행 표시 숨김).
-- <code>grep -o 'WEB-0[12]'</code>는 응답에서 <code>WEB-01</code>이나 <code>WEB-02</code> <b>글자만 뽑아냅니다</b>.
-- <code>head -1</code>은 그중 <b>첫 줄만</b> 보여줍니다.
+- `for ... do ... done`은 **6번 반복**합니다.
+- `curl -s http://localhost`는 HAProxy에 **웹 요청**을 보냅니다(`s`는 진행 표시 숨김).
+- `grep -o 'WEB-0[12]'`는 응답에서 `WEB-01`이나 `WEB-02` **글자만 뽑아냅니다**.
+- `head -1`은 그중 **첫 줄만** 보여줍니다.
 - 결과가 WEB-01, WEB-02로 번갈아 나오면 roundrobin이 동작한다는 증거입니다.
 
 ---
 
 ## 4단계. NAT: 주소 변환 서버 만들기
 
-> <b>설명할 때 한 문장:</b> "사용자는 NAT 서버 주소만 알고 접속합니다. NAT 서버가 요청의 도착지를 HAProxy로 바꾸고(DNAT), 출발지를 자기 자신으로 바꿔서(MASQUERADE) 응답이 다시 NAT를 거쳐 돌아오게 했습니다."
+> **설명할 때 한 문장:** "사용자는 NAT 서버 주소만 알고 접속합니다. NAT 서버가 요청의 도착지를 HAProxy로 바꾸고(DNAT), 출발지를 자기 자신으로 바꿔서(MASQUERADE) 응답이 다시 NAT를 거쳐 돌아오게 했습니다."
 
 ```txt
 ip -br a
 firewall-cmd --get-active-zones
 ```
 
-- <code>ip -br a</code>는 인터페이스별 IP를 <b>간단히(brief)</b> 보여줍니다.
-- <code>-get-active-zones</code>는 각 인터페이스가 <b>어느 방화벽 존</b>에 속하는지 보여줍니다. 설정이 적용될 존을 확인하려는 것입니다.
+- `ip -br a`는 인터페이스별 IP를 **간단히(brief)** 보여줍니다.
+- `-get-active-zones`는 각 인터페이스가 **어느 방화벽 존**에 속하는지 보여줍니다. 설정이 적용될 존을 확인하려는 것입니다.
 
 ```txt
 echo 'net.ipv4.ip_forward=1' > /etc/sysctl.d/99-ip-forward.conf
 sysctl -p /etc/sysctl.d/99-ip-forward.conf
 ```
 
-- 리눅스는 기본적으로 <b>자기한테 온 패킷만 처리</b>하고, 다른 서버로 넘기지 않습니다.
-- <code>ip_forward=1</code>로 바꾸면 <b>받은 패킷을 다른 서버로 넘길 수 있습니다</b>. 라우터 역할을 하게 되는 것입니다.
-- <code>echo ... ></code>는 설정을 <b>파일로 저장</b>합니다(재부팅해도 유지).
-- <code>sysctl -p</code>는 저장한 설정을 <b>지금 적용</b>합니다.
+- 리눅스는 기본적으로 **자기한테 온 패킷만 처리**하고, 다른 서버로 넘기지 않습니다.
+- `ip_forward=1`로 바꾸면 **받은 패킷을 다른 서버로 넘길 수 있습니다**. 라우터 역할을 하게 되는 것입니다.
+- `echo ... >`는 설정을 **파일로 저장**합니다(재부팅해도 유지).
+- `sysctl -p`는 저장한 설정을 **지금 적용**합니다.
 
 ```txt
 firewall-cmd --permanent --add-forward-port=port=80:proto=tcp:toaddr=192.0.2.105:toport=80
 ```
 
-- <b>DNAT(포트포워딩)</b> 설정입니다.
-- NAT 서버의 <b>80번 포트</b>로 들어온 TCP 요청을 <b>192.0.2.105(HAProxy)의 80번</b>으로 넘깁니다.
-- 패킷의 <b>도착지 주소</b>가 <code>.106</code>에서 <code>.105</code>로 바뀝니다.
+- **DNAT(포트포워딩)** 설정입니다.
+- NAT 서버의 **80번 포트**로 들어온 TCP 요청을 **192.0.2.105(HAProxy)의 80번**으로 넘깁니다.
+- 패킷의 **도착지 주소**가 `.106`에서 `.105`로 바뀝니다.
 
 ```txt
 firewall-cmd --permanent --add-masquerade
 ```
 
-- <b>MASQUERADE(출발지 변환)</b> 설정입니다.
-- NAT를 거쳐 나가는 패킷의 <b>출발지 주소</b>를 Windows에서 <b>NAT 자신(.106)</b>으로 바꿉니다.
-- 이 설정이 없으면 HAProxy가 응답을 Windows로 바로 보내고, Windows는 요청을 보낸 적 없는 <code>.105</code>의 응답이라 버립니다. 그래서 접속이 멈춥니다.
+- **MASQUERADE(출발지 변환)** 설정입니다.
+- NAT를 거쳐 나가는 패킷의 **출발지 주소**를 Windows에서 **NAT 자신(.106)**으로 바꿉니다.
+- 이 설정이 없으면 HAProxy가 응답을 Windows로 바로 보내고, Windows는 요청을 보낸 적 없는 `.105`의 응답이라 버립니다. 그래서 접속이 멈춥니다.
 
 ```txt
 firewall-cmd --reload
 firewall-cmd --list-all
 ```
 
-- 설정을 적용하고, <code>masquerade: yes</code>와 <code>forward-ports</code> 줄이 생겼는지 확인합니다.
+- 설정을 적용하고, `masquerade: yes`와 `forward-ports` 줄이 생겼는지 확인합니다.
 
 ---
 
@@ -637,12 +630,10 @@ firewall-cmd --list-all
 
 | 서버 | 핵심 명령/설정 | 역할 |
 | --- | --- | --- |
-| WEB1/WEB2 | <code>dnf install httpd</code>, /var/www/html/index.html | 실제 웹 페이지 제공 |
-| HAProxy | <code>balance roundrobin</code>, <code>check</code> | 요청 분산 + 헬스체크 |
-| NAT | <code>ip_forward</code>, <code>add-forward-port</code>, <code>add-masquerade</code> | 외부 요청을 내부로 전달 + 주소 변환 |
-| 모든 서버 | <code>firewall-cmd --add-...</code>, <code>--reload</code> | 필요한 포트만 열기 |
-
-\[원본 이미지: 원본 페이지에서 확인\]
+| WEB1/WEB2 | `dnf install httpd`, /var/www/html/index.html | 실제 웹 페이지 제공 |
+| HAProxy | `balance roundrobin`, `check` | 요청 분산 + 헬스체크 |
+| NAT | `ip_forward`, `add-forward-port`, `add-masquerade` | 외부 요청을 내부로 전달 + 주소 변환 |
+| 모든 서버 | `firewall-cmd --add-...`, `--reload` | 필요한 포트만 열기 |
 
 
 </details>
@@ -946,7 +937,7 @@ chmod 700 /home/user1/deploy.sh
 ```
 
 
-# UMASK
+## UMASK
 
 ```bash
 [공개 제외: 인증·접속 관련 내용]
@@ -999,7 +990,7 @@ umask 077
 umask는 앞으로 만들어질 파일의 기본 권한을 제한
 ```
 
-# SUID=4000  SGID= 2000 스티키비트
+## SUID=4000  SGID= 2000 스티키비트
 
 ```bash
 SUID = 사용자의 권한이 아니라 소유자 권한으로
@@ -1224,7 +1215,7 @@ Checking for forbidden s[ug]id items:
 
 
 
-# 접근제어 ACL
+## 접근제어 ACL
 
 ```bash
 [root@server1 ~]# useradd jeff
@@ -1846,7 +1837,7 @@ umask -S
 [공개 제외: 인증·접속 관련 내용]
 ```
 
-# UMASK를 써야 하는 이유 ?
+## UMASK를 써야 하는 이유 ?
 
 ```bash
 [공개 제외: 인증·접속 관련 내용]
@@ -1903,7 +1894,7 @@ IAM → 계정보안  = 인증(ID/Pass) + 인가(chmod,setfacl)
 
 [공개 제외: 인증·접속 관련 내용]
 
-\[원본 이미지: 원본 페이지에서 확인\]
+
 
 ㄴ
 
@@ -1922,14 +1913,14 @@ IAM → 계정보안  = 인증(ID/Pass) + 인가(chmod,setfacl)
 
 [공개 제외: 인증·접속 관련 내용]
 
-사용자 계정 정보는 콜론(<code>:</code>)으로 구분되며, 총 7개 필드로 구성됩니다.
+사용자 계정 정보는 콜론(`:`)으로 구분되며, 총 7개 필드로 구성됩니다.
 
-예시: <code>root:x:0:0:root:/root:/bin/bash</code>
+예시: `root:x:0:0:root:/root:/bin/bash`
 
 | 번호 | ① | ② | ③ | ④ | ⑤ | ⑥ | ⑦ |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 [공개 제외: 인증·접속 관련 내용]
-| 값 | <code>root</code> | <code>x</code> | <code>0</code> | <code>0</code> | <code>root</code> | <code>/root</code> | <code>/bin/bash</code> |
+| 값 | `root` | `x` | `0` | `0` | `root` | `/root` | `/bin/bash` |
 [공개 제외: 인증·접속 관련 내용]
 
 ### 핵심 정리
@@ -1938,18 +1929,18 @@ IAM → 계정보안  = 인증(ID/Pass) + 인가(chmod,setfacl)
 | --- | --- |
 [공개 제외: 인증·접속 관련 내용]
 [공개 제외: 인증·접속 관련 내용]
-| UID | 사용자 식별 번호, root는 <code>0</code> |
+| UID | 사용자 식별 번호, root는 `0` |
 | GID | 사용자가 속한 기본 그룹의 번호 |
-| <code>/root</code> | root 계정의 홈 디렉터리 |
-| <code>/bin/bash</code> | 로그인 시 실행되는 Bash 셸 |
+| `/root` | root 계정의 홈 디렉터리 |
+| `/bin/bash` | 로그인 시 실행되는 Bash 셸 |
 
 ## 3. UID 번호 구분
 
 | UID 범위 | 사용자 유형 | 설명 |
 | --- | --- | --- |
-| <code>0</code> | root | 시스템 최고 관리자 |
-| <code>1~999</code> | 시스템 계정 | 서비스 및 데몬 실행에 주로 사용 |
-| <code>1000~</code> | 일반 사용자 | 일반 사용자 계정에 주로 할당 |
+| `0` | root | 시스템 최고 관리자 |
+| `1~999` | 시스템 계정 | 서비스 및 데몬 실행에 주로 사용 |
+| `1000~` | 일반 사용자 | 일반 사용자 계정에 주로 할당 |
 
 ## 4. 실습 명령어
 
@@ -1958,9 +1949,9 @@ IAM → 계정보안  = 인증(ID/Pass) + 인가(chmod,setfacl)
 [공개 제외: 인증·접속 관련 내용]
 [공개 제외: 인증·접속 관련 내용]
 [공개 제외: 인증·접속 관련 내용]
-| <code>id user1</code> | user1의 UID, GID, 그룹 확인 |
-| <code>whoami</code> | 현재 사용자 이름 확인 |
-| <code>useradd user1</code> | 새로운 사용자 생성 |
+| `id user1` | user1의 UID, GID, 그룹 확인 |
+| `whoami` | 현재 사용자 이름 확인 |
+| `useradd user1` | 새로운 사용자 생성 |
 [공개 제외: 인증·접속 관련 내용]
 [공개 제외: 인증·접속 관련 내용]
 
@@ -1972,29 +1963,29 @@ IAM → 계정보안  = 인증(ID/Pass) + 인가(chmod,setfacl)
 [공개 제외: 인증·접속 관련 내용]
 | UID란? | 사용자를 구분하는 번호 |
 | GID란? | 기본 그룹을 구분하는 번호 |
-| root의 UID는? | <code>0</code> |
-| 일반 사용자 UID는? | 보통 <code>1000</code>부터 |
-| <code>/bin/bash</code>란? | 사용자 명령어를 해석하고 실행하는 셸 |
+| root의 UID는? | `0` |
+| 일반 사용자 UID는? | 보통 `1000`부터 |
+| `/bin/bash`란? | 사용자 명령어를 해석하고 실행하는 셸 |
 [공개 제외: 인증·접속 관련 내용]
 
 기본권한인 파일들을 수정하면 권한문제가 생길수도 있어서 
 systemctl status audit → 누가 접근했는지 볼수 있다.
 
-# Linux Audit란?
+## Linux Audit란?
 
 - \*Audit(감사)\*\*는 리눅스 시스템에서 누가, 언제, 어떤 파일이나 시스템 자원에 접근하고 어떤 작업을 했는지 기록하는 보안 기능이야
 
-\[원본 이미지: 원본 페이지에서 확인\]
+
 
 ## 2. Audit 관련 명령어
 
 | 명령어 | 역할 |
 | --- | --- |
-| <code>auditd</code> | 감사 이벤트를 로그 파일에 저장하는 데몬 |
-| <code>auditctl</code> | 커널 감사 규칙 등록, 삭제 및 조회 |
-| <code>ausearch</code> | 감사 로그에서 특정 사건 검색 |
-| <code>aureport</code> | 감사 로그 통계 및 보고서 출력 |
-| <code>augenrules</code> | 영구 규칙 파일들을 합쳐 커널에 적용 |
+| `auditd` | 감사 이벤트를 로그 파일에 저장하는 데몬 |
+| `auditctl` | 커널 감사 규칙 등록, 삭제 및 조회 |
+| `ausearch` | 감사 로그에서 특정 사건 검색 |
+| `aureport` | 감사 로그 통계 및 보고서 출력 |
+| `augenrules` | 영구 규칙 파일들을 합쳐 커널에 적용 |
 
 사용자와 관련된 파일과 디렉터리
 
@@ -2006,9 +1997,9 @@ systemctl status audit → 누가 접근했는지 볼수 있다.
 
 ---
 
-<p>
+
   6\) /etc/skel
-</p>
+
 
 실제는 루트로 작업 안한다 사용자계정으로 생성후 권한을 준다 sudo를 쓰려면 또 그에맞는 권한을 줘야 한다
 

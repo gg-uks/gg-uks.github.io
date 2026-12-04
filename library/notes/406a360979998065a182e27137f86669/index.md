@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "10/26 수업"
+title: "10/26 · 사용자와 그룹 관리"
 permalink: /library/notes/406a360979998065a182e27137f86669/
 render_with_liquid: false
 toc: true
@@ -8,11 +8,20 @@ library_group: linux
 library_order: 14
 library_archive: false
 library_empty: false
+library_summary: "계정 정책, 잠금, 기본·보조 그룹"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/linux/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+계정 정책, 잠금, 기본·보조 그룹.
+
+## 핵심 정리
+
+- /etc/passwd, /etc/shadow, /etc/group, /etc/login.defs의 역할을 구분한다.
+- 기본 그룹과 보조 그룹, 계정 잠금 및 유효기간을 확인한다.
+- 관리자 권한은 필요한 범위만 위임한다.
+
+## 세부 필기와 실습
 
 10/26(월)\~
 
@@ -22,11 +31,6 @@ library_empty: false
 
 
 [공개 제외: 인증·접속 관련 내용]
-
-
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
 
 
 → 로그인 실패한거 조회하고 BACKUP/authn.failed.log에 저장하기
@@ -75,10 +79,6 @@ useradd와 usermod 옵션 같음
 find / -user 1000 -exec ls -l; rm -r \{\} \\; > uid1000-rm.txt : 홈이 아닌 다른 곳에 위치한 사용자 계정 소유의 파일 검색하여 삭제하는 것이 좋다 → 문서화 작업(이건 kevin?root? 삭제 예시라 우리가 실습하지 말기!!!)
 
 groupdel(그룹 삭제): 소속된 계정들 모두 삭제하고 실행하기!
-
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
 
 
 - oracle2라는 owner ID 설정하고 메인 그룹, 서브 그룹 만들고 grep으로 /bin/bash, /etc/group 확인하기
@@ -154,10 +154,6 @@ chgrp : 소속된 그룹 변경 / 보안 - 관리적 & 물리적 & 기술적
 [공개 제외: 인증·접속 관련 내용]
 
 
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
-
-
 [공개 제외: 인증·접속 관련 내용]
 
 [공개 제외: 인증·접속 관련 내용]
@@ -189,13 +185,6 @@ last(/var/log/wtmp): → 사용자 접속 성공!에 관한 정보 출력 , last
 PoLP: principles of least privelage: 업무적으로 필요한 권한만 부여하라! = 최소 권한의 원칙
 
 
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
-
-
 → 특정 사용자에게 특별 권한 및 전체 관리자 권한(sudo) 실습
 
 중간에 vi 안되면 visudo로 하기!
@@ -214,19 +203,19 @@ PoLP: principles of least privelage: 업무적으로 필요한 권한만 부여�
 4시 48분 사진 → 그룹 사용자 권한 관리하기
 
 
-<p>
+
 [공개 제외: 인증·접속 관련 내용]
 
 [공개 제외: 인증·접속 관련 내용]
-</p>
+
 
 
 - chown: 소유권 변경
 - SSH(22) vs Telnet(23)
 
-<p>
+
 [공개 제외: 인증·접속 관련 내용]
-</p>
+
 
 반드시 SSH 접근만 허용된다! → 22번 포트 사용 금지!(누구나 22번인걸 아니까..) → ssh를 이용한 root 접근 차단!
 

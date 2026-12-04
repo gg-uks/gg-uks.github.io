@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "스케줄러"
+title: "스케줄러 · cron, at, SSH 키와 시간 동기화"
 permalink: /library/notes/401a360979998049bff4cd117faa5f17/
 render_with_liquid: false
 toc: true
@@ -8,11 +8,20 @@ library_group: linux
 library_order: 11
 library_archive: false
 library_empty: false
+library_summary: "예약 작업, 원격 작업, Chrony"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/linux/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+예약 작업, 원격 작업, Chrony.
+
+## 핵심 정리
+
+- cron은 정기 작업, at은 한 번 실행하는 작업에 사용한다.
+- 예약 작업은 실행 경로·시간·권한·로그를 확인한다.
+- 서버 간 로그를 비교하려면 시간 동기화가 필요하고, SSH 키는 안전하게 관리한다.
+
+## 세부 필기와 실습
 
 ```bash
 특정한 시간에 작업을 수행하도록 예약할 수 있는 두가지 방법
@@ -227,27 +236,23 @@ chrony-sync.sh                                100% 1011     2.5MB/s   00:00
 
 | 분 (Minute) | 시 (Hour) | 일 (Day) | 월 (Month) | 요일 (Week) | 명령어 |
 | --- | --- | --- | --- | --- | --- |
-| <code>0~59</code> | <code>0~23</code> | <code>1~31</code> | <code>1~12</code> | <code>0~7</code> | 실행할 명령어 |
-| <code>*</code> | <code>*</code> | <code>*</code> | <code>*</code> | <code>*</code> | <code>command</code> |
+| `0~59` | `0~23` | `1~31` | `1~12` | `0~7` | 실행할 명령어 |
+| `*` | `*` | `*` | `*` | `*` | `command` |
 | 분 설정 | 시간 설정 | 날짜 설정 | 월 설정 | 요일 설정 | 실행 작업 |
 
-요일: <code>0,7=일</code> / <code>1=월</code> / <code>2=화</code> / <code>3=수</code> / <code>4=목</code> / <code>5=금</code> / <code>6=토</code>
+요일: `0,7=일` / `1=월` / `2=화` / `3=수` / `4=목` / `5=금` / `6=토`
 
 ## Crontab 실행 예시
 
 | 분 | 시 | 일 | 월 | 요일 | 실행 시간 |
 | --- | --- | --- | --- | --- | --- |
-| <code>*</code> | <code>*</code> | <code>*</code> | <code>*</code> | <code>*</code> | 매분 |
-| <code>*/5</code> | <code>*</code> | <code>*</code> | <code>*</code> | <code>*</code> | 5분마다 |
-| <code>0</code> | <code>*</code> | <code>*</code> | <code>*</code> | <code>*</code> | 매시간 정각 |
-| <code>0</code> | <code>9</code> | <code>*</code> | <code>*</code> | <code>*</code> | 매일 오전 9시 |
-| <code>30</code> | <code>9</code> | <code>*</code> | <code>*</code> | <code>1-5</code> | 평일 오전 9시 30분 |
-| <code>0</code> | <code>0</code> | <code>1</code> | <code>*</code> | <code>*</code> | 매월 1일 자정 |
-| <code>0</code> | <code>0</code> | <code>*</code> | <code>*</code> | <code>0</code> | 매주 일요일 자정 |
-
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
+| `*` | `*` | `*` | `*` | `*` | 매분 |
+| `*/5` | `*` | `*` | `*` | `*` | 5분마다 |
+| `0` | `*` | `*` | `*` | `*` | 매시간 정각 |
+| `0` | `9` | `*` | `*` | `*` | 매일 오전 9시 |
+| `30` | `9` | `*` | `*` | `1-5` | 평일 오전 9시 30분 |
+| `0` | `0` | `1` | `*` | `*` | 매월 1일 자정 |
+| `0` | `0` | `*` | `*` | `0` | 매주 일요일 자정 |
 
 
 ### HotSpot 현상이란?
@@ -256,20 +261,20 @@ HotSpot(핫스팟) 현상은 특정 디스크나 저장 영역에 I/O 요청이 
 
 ### 3. /var/log와 HotSpot의 관계
 
-리눅스의 <code>/var/log</code> 디렉터리에는 시스템과 서비스에서 발생하는 로그가 저장돼.
+리눅스의 `/var/log` 디렉터리에는 시스템과 서비스에서 발생하는 로그가 저장돼.
 
 | 로그 파일/디렉터리 | 역할 |
 | --- | --- |
-| <code>/var/log/messages</code> | 시스템 메시지 기록 |
-| <code>/var/log/secure</code> | SSH 로그인 및 인증 기록 |
-| <code>/var/log/cron</code> | Crontab 실행 기록 |
-| <code>/var/log/maillog</code> | 메일 서비스 기록 |
-| <code>/var/log/audit/</code> | 보안 감사 로그 |
+| `/var/log/messages` | 시스템 메시지 기록 |
+| `/var/log/secure` | SSH 로그인 및 인증 기록 |
+| `/var/log/cron` | Crontab 실행 기록 |
+| `/var/log/maillog` | 메일 서비스 기록 |
+| `/var/log/audit/` | 보안 감사 로그 |
 
 예를 들어 서버에서 오류가 반복적으로 발생하면:
 
 1. 오류가 계속 발생함
-2. <code>/var/log</code>에 로그가 지속적으로 기록됨
+2. `/var/log`에 로그가 지속적으로 기록됨
 3. 디스크 쓰기 I/O가 증가함
 4. 디스크 처리 한계를 초과하면 I/O 대기가 증가함
 5. 서버 성능이 저하될 수 있음
@@ -280,20 +285,20 @@ HotSpot(핫스팟) 현상은 특정 디스크나 저장 영역에 I/O 요청이 
 
 | 명령어 | 설명 |
 | --- | --- |
-| <code>iostat -x 2 5</code> | 디스크 I/O 사용량 및 대기시간 확인 |
-| <code>df -h</code> | 디스크 전체 사용률 확인 |
-| <code>du -sh /var/log</code> | 로그 디렉터리 용량 확인 |
-| <code>du -ah /var/log \| sort -rh \| head</code> | 용량이 큰 로그 파일 확인 |
-| <code>journalctl --disk-usage</code> | systemd 저널 로그 사용량 확인 |
+| `iostat -x 2 5` | 디스크 I/O 사용량 및 대기시간 확인 |
+| `df -h` | 디스크 전체 사용률 확인 |
+| `du -sh /var/log` | 로그 디렉터리 용량 확인 |
+| `du -ah /var/log \| sort -rh \| head` | 용량이 큰 로그 파일 확인 |
+| `journalctl --disk-usage` | systemd 저널 로그 사용량 확인 |
 
 ### 5. 해결 방법
 
 | 방법 | 설명 |
 | --- | --- |
-| <code>logrotate</code> | 오래된 로그를 순환·압축·삭제하여 용량 관리 |
+| `logrotate` | 오래된 로그를 순환·압축·삭제하여 용량 관리 |
 | 로그 레벨 조정 | 불필요한 로그 기록 감소 |
 | 디스크 분리 | 로그와 주요 데이터의 I/O 부하 분산 |
-| I/O 모니터링 | <code>iostat</code>으로 병목 확인 |
+| I/O 모니터링 | `iostat`으로 병목 확인 |
 | 저장장치 성능 개선 | 디스크 처리 성능 향상 |
 
 <h3>
@@ -305,22 +310,17 @@ HotSpot 현상
 
 특정 디스크에 I/O(Read/Write) 요청이 집중되어 병목현상이 발생하고 서버 성능이 저하되는 현상.
 
-리눅스에서는 <code>/var/log</code>에 로그가 과도하게 기록될 경우 디스크 쓰기 I/O가 증가할 수 있다.
+리눅스에서는 `/var/log`에 로그가 과도하게 기록될 경우 디스크 쓰기 I/O가 증가할 수 있다.
 
 - I/O 집중 → 요청 처리 지연 → 서버 성능 저하
 - 로그 누적 → 디스크 용량 부족 가능
-- 확인: <code>iostat</code>, <code>df</code>, <code>du</code>
-- 관리: <code>logrotate</code>, 로그 레벨 조정, 디스크 부하 분산
+- 확인: `iostat`, `df`, `du`
+- 관리: `logrotate`, 로그 레벨 조정, 디스크 부하 분산
 
 핵심: 디스크 용량이 꽉 차는 것과 HotSpot으로 I/O 성능이 저하되는 것은 구분해야 한다.
 
 
-# SSH\_Key 생성
-
-
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
+## SSH\_Key 생성
 
 
 ```bash

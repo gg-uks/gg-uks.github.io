@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Database 강의 필기"
+title: "Database · SQL과 데이터 관리"
 permalink: /library/notes/40da360979998012b1c4e79e5d159e8e/
 render_with_liquid: false
 toc: true
@@ -8,11 +8,20 @@ library_group: database
 library_order: 1
 library_archive: false
 library_empty: false
+library_summary: "정형·비정형, SQL, 트랜잭션, 인덱스"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/database/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+정형·비정형, SQL, 트랜잭션, 인덱스.
+
+## 핵심 정리
+
+- SELECT는 열 선택, WHERE는 행 필터링, GROUP BY는 그룹화, HAVING은 집계 조건이다.
+- NULL은 IS NULL로 검사한다. 인덱스 사용 여부는 옵티마이저의 비용 판단에 따라 달라진다.
+- 트랜잭션의 잠금·undo·읽기 일관성, 백업 주기와 복원 전략을 함께 이해한다.
+
+## 세부 필기와 실습
 
 ㄴ Data 다루는 곳
 
@@ -57,9 +66,9 @@ Performance → DBMS의 성능 저하 1순위? 잘못 작성된 Query (80%)
 
 BigData → 3v → Volume, Variety , velocity  → value
 
-<p>
+
 NoSQL = Not only = 정형데이터가 아닌 
-</p>
+
 
 데이터 → 정보 → 지식 → 지혜 → 경쟁우위 → 생존
 
@@ -68,10 +77,10 @@ OS가 설치된 경로에는 DB와 대량의 Block IO가 발생하는 SW는 피�
 
 Oracle관리자 → SYS (system) → oracle
 
-<p>
+
 sys( 최고관리자, 모든권한자) 접속 시 
 → 반드시 뒤에 as sysdba(role,역할)와 함께 연결 
-</p>
+
 
 [공개 제외: 인증·접속 관련 내용]
 
@@ -82,11 +91,11 @@ sys( 최고관리자, 모든권한자) 접속 시
 [공개 제외: 인증·접속 관련 내용]
 
 
-# 순서
+## 순서
 
-<p>
+
 select   ⇒ 함수 , 서브쿼리 
-</p>
+
 
 from    ⇒ 테이블(집합) , subquery(select)  select에 의해 집합되는것
 
@@ -140,10 +149,10 @@ order by department\_id , salary desc;  첫번째꺼에 해당되는 것을 정�
 online(hot) \| offline(cold) 
 시간 / 일 / 주 / 월 / 분기 /상하반기 / 일년
 
-<p>
+
  schema → user boundry → ID →  account
 바운더리가 있는데 접근을 하려면 그해당 유저.테이블 이런식으로 조회해야 한다.
-</p>
+
 
 index 도입? → create index emp\_lname\_idx on employees(last\_name);
 ㄴ 어디에 생성?
@@ -153,33 +162,20 @@ index 도입? → create index emp\_lname\_idx on employees(last\_name);
 인덱스 스캔 =  주소를 직접 보고 조회함
 풀 스캔  = 주소를 모르고 전체 조회 할때
 
-<p>
+
 셀렉할때 옵티마리저가 인덱스 유무를 확인한다 NO - >풀스캔 FTS 풀 테이블 스캔 - > 있다→ 인덱스 스캔  ㄴ 코스트 계산해서 어떤 스캔할지 결정한다 
-</p>
 
 
-<p>
 Claud 3 요소 
 SaaS software as a service → 서비스를 위한 소프트 웨어
 Pass platform
 IaaS infrastructure 
-</p>
+
 
 27017  몽고디비포트번호 
 3306  mysql mriadb 포트번호
 3151 oracle 포트번호
 
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
 
 ---
 

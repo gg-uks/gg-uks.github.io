@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "10/27 사용자 명령"
+title: "10/27 · SSH 및 사용자 명령"
 permalink: /library/notes/406a3609799980d786c2db59ae752de5/
 render_with_liquid: false
 toc: true
@@ -8,27 +8,25 @@ library_group: linux
 library_order: 15
 library_archive: false
 library_empty: false
+library_summary: "SSH 키, 포트 변경, SELinux"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/linux/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+SSH 키, 포트 변경, SELinux.
 
-> 원본 이미지·첨부자료 위치 (파일 미이전)
+## 핵심 정리
 
+- SSH 키 인증과 서비스 설정을 확인한다.
+- 포트를 바꾸면 sshd 설정, 방화벽, SELinux 정책을 함께 점검한다.
+- sshd -t, ss -lntp, 실제 SSH 접속으로 결과를 확인한다.
 
+## 세부 필기와 실습
 
-<p>
 이파일에 로그인 을 할수 있는 설정이 있다
 PermitRootLogin yes
 [공개 제외: 인증·접속 관련 내용]
 요거를 다 반대로 설정하면된다 
-</p>
-
-
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
 
 
 2222 설정 하면 222번으로 설정가능하다 근데 다만 설정할게 남아있다.
@@ -211,27 +209,23 @@ Last login: Tue Oct 27 11:18:59 2026 from 192.0.2.103
 
 | 파일 | 역할 |
 | --- | --- |
-| <code>my_rock_key</code> | 내 신원을 증명하기 위한 개인키 |
-| <code>authorized_keys</code> | 이 서버에 접속하도록 허용한 공개키 목록 |
+| `my_rock_key` | 내 신원을 증명하기 위한 개인키 |
+| `authorized_keys` | 이 서버에 접속하도록 허용한 공개키 목록 |
 
 ## 2. 각 명령어의 역할
 
 | 명령어 | 수행한 작업 | 필요한 이유 |
 | --- | --- | --- |
-| <code>dnf install policycoreutils-python-utils -y</code> | SELinux 관리 도구 설치 | <code>semanage</code> 사용 |
-| <code>semanage port -a -t ssh_port_t -p tcp 2222</code> | SELinux에 SSH 포트 등록 | sshd가 2222를 바인딩하도록 허용 |
-| <code>semanage port -l \| grep ssh</code> | SSH 허용 포트 확인 | 22, 2222 등록 검증 |
-| <code>fw_enavle.sh</code> | 방화벽 2222/tcp 허용 | 외부 접속 가능하도록 설정 |
-| <code>systemctl restart sshd</code> | SSH 서비스 재시작 | 변경된 설정 적용 |
-| <code>ssh -p 2222 root@localhost</code> | 로컬 접속 테스트 | 2222 포트 동작 확인 |
-| <code>ssh-keygen -t ed25519 -f ~/.ssh/my_rock_key</code> | SSH 키 쌍 생성 | 공개키 인증 준비 |
-| <code>ssh-copy-id -i ... root@server2</code> | Server2에 공개키 등록 | Server1에서 Server2로 키 인증 |
-| <code>vi /etc/ssh/sshd_config</code> | SSH 설정 편집 | 포트와 인증 정책 설정 |
-| <code>vi /root/.ssh/authorized_keys</code> | 접속 허용 키 편집 | Server1에 접속할 클라이언트의 키 등록 |
-
-
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
+| `dnf install policycoreutils-python-utils -y` | SELinux 관리 도구 설치 | `semanage` 사용 |
+| `semanage port -a -t ssh_port_t -p tcp 2222` | SELinux에 SSH 포트 등록 | sshd가 2222를 바인딩하도록 허용 |
+| `semanage port -l \| grep ssh` | SSH 허용 포트 확인 | 22, 2222 등록 검증 |
+| `fw_enavle.sh` | 방화벽 2222/tcp 허용 | 외부 접속 가능하도록 설정 |
+| `systemctl restart sshd` | SSH 서비스 재시작 | 변경된 설정 적용 |
+| `ssh -p 2222 root@localhost` | 로컬 접속 테스트 | 2222 포트 동작 확인 |
+| `ssh-keygen -t ed25519 -f ~/.ssh/my_rock_key` | SSH 키 쌍 생성 | 공개키 인증 준비 |
+| `ssh-copy-id -i ... root@server2` | Server2에 공개키 등록 | Server1에서 Server2로 키 인증 |
+| `vi /etc/ssh/sshd_config` | SSH 설정 편집 | 포트와 인증 정책 설정 |
+| `vi /root/.ssh/authorized_keys` | 접속 허용 키 편집 | Server1에 접속할 클라이언트의 키 등록 |
 
 
 ```javascript
@@ -251,13 +245,13 @@ vi /etc/ssh/sshd_config
 
 ## 1. 두 설정 파일의 차이
 
-| 구분 | <code>/etc/pam.d/su</code> | <code>/etc/ssh/sshd_config</code> |
+| 구분 | `/etc/pam.d/su` | `/etc/ssh/sshd_config` |
 | --- | --- | --- |
 | 담당 | PAM 인증 정책 | SSH 서버 설정 |
-| 주요 명령 | <code>su</code>, <code>su -</code> | <code>ssh</code>, <code>scp</code>, <code>sftp</code> |
+| 주요 명령 | `su`, `su -` | `ssh`, `scp`, `sftp` |
 | 목적 | 사용자 계정 전환 제어 | 원격 로그인 제어 |
 [공개 제외: 인증·접속 관련 내용]
-| 적용 시점 | <code>su</code> 실행 시 | SSH 연결 및 인증 시 |
+| 적용 시점 | `su` 실행 시 | SSH 연결 및 인증 시 |
 | 재시작 | 일반적으로 불필요 | 설정 변경 후 sshd 재로드 또는 재시작 |
 
 ---

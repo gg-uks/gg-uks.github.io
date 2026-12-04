@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "패키지"
+title: "패키지 관리 · RPM과 DNF"
 permalink: /library/notes/406a3609799980bd82eef93d52006644/
 render_with_liquid: false
 toc: true
@@ -8,11 +8,20 @@ library_group: linux
 library_order: 16
 library_archive: false
 library_empty: false
+library_summary: "패키지 조회, 저장소, 의존성"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/linux/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+패키지 조회, 저장소, 의존성.
+
+## 핵심 정리
+
+- RPM은 패키지 형식 및 관리 도구, DNF는 저장소와 의존성 관리에 활용한다.
+- 설치 전 dnf search·info, 설치 후 rpm -q로 확인한다.
+- 버전과 의존성은 서비스 호환성에 영향을 준다.
+
+## 세부 필기와 실습
 
 ```javascript
 online 자동 install ? RedHat(yum, dnf), Debian(apt)
