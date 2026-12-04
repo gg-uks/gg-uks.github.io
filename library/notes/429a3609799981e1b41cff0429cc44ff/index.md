@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Monitoring 통합 필기"
+title: "Monitoring 통합 실습 기록"
 permalink: /library/notes/429a3609799981e1b41cff0429cc44ff/
 render_with_liquid: false
 toc: true
@@ -8,13 +8,21 @@ library_group: monitoring
 library_order: 90
 library_archive: true
 library_empty: false
+library_summary: "Cacti, 로그 수집, 메트릭, 백업"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/monitoring/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+Cacti, 로그 수집, 메트릭, 백업.
 
-# 05. Monitoring & Operations
+## 핵심 정리
+
+- 모니터링·로그·백업 관련 개별 실습을 통합한 자료다.
+- 자주 보는 명령은 과목별 개별 글에서 찾고, 아래 통합 기록에서 설치 문맥을 확인한다.
+
+## 세부 필기와 실습
+
+## 05. Monitoring & Operations
 
 서버 상태 수집, 시각화, 로그 관리 및 백업을 학습한다.
 
@@ -43,7 +51,7 @@ systemctl status snmpd
 
 ---
 
-# 상세 학습 자료
+## 상세 학습 자료
 
 
 
@@ -461,7 +469,7 @@ default-character-set = utf8mb4
 
 ```
 
-<code>/etc/php.ini</code>에 입력할 주요 설정:
+`/etc/php.ini`에 입력할 주요 설정:
 
 ```bash
 
@@ -480,7 +488,7 @@ date.timezone = Asia/Seoul
 
 ```
 
-<code>/var/www/html/cacti/include/config.php</code>에서 수정할 부분:
+`/var/www/html/cacti/include/config.php`에서 수정할 부분:
 
 ```bash
 
@@ -729,7 +737,7 @@ snmpwalk -v2c \
 
 ```
 
-SNMP 설정 예시 (<code>/etc/snmp/snmpd.conf</code>):
+SNMP 설정 예시 (`/etc/snmp/snmpd.conf`):
 
 ```bash
 
@@ -892,7 +900,7 @@ Tape = 시퀀스 엑세스 메소드 기법
 aws Glacier = 테입 장치
 
 
-<p>
+
 tar 옵션 파일명.tar.확장자 대상경로
 tar -cvf file.tar   묶음
       -tvf file.tar   묶음보기
@@ -907,7 +915,7 @@ tar -cvf file.tar   묶음
       -xvzf
 —————-
       -uvf   
-</p>
+
 
 BCP. 비즈니스 컨티뉴스 플랜  ⇒ 업무 연속성 계획
 

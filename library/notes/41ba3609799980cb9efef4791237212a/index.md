@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Python Project 원본 설계"
+title: "OMM 프로젝트 기획 및 실습 기록"
 permalink: /library/notes/41ba3609799980cb9efef4791237212a/
 render_with_liquid: false
 toc: true
@@ -8,11 +8,20 @@ library_group: projects
 library_order: 1
 library_archive: false
 library_empty: false
+library_summary: "팀 역할, 서버 설계, 데이터 분석 계획"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/projects/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+팀 역할, 서버 설계, 데이터 분석 계획.
+
+## 핵심 정리
+
+- OMM은 레시피 데이터와 사용자의 상황을 활용하는 추천 서비스다.
+- DB·Elasticsearch·Python 분석 담당 영역과 전체 팀의 역할을 구분한다.
+- 아래 서버 계획과 작업 분담은 기획 기록이다. 실제 구현 및 검증 결과는 Projects 상세 페이지를 참고한다.
+
+## 세부 필기와 실습
 
 <details markdown="1">
 <summary>역할분담</summary>
@@ -665,12 +674,6 @@ swap
 
 <details markdown="1">
 <summary>자료(flow chart, sitemap, 명세서, 네트워크 아키텍처)</summary>
-
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
 
 
 </details>

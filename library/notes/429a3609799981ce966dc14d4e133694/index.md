@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Projects 통합 필기"
+title: "프로젝트 통합 기록"
 permalink: /library/notes/429a3609799981ce966dc14d4e133694/
 render_with_liquid: false
 toc: true
@@ -8,13 +8,21 @@ library_group: projects
 library_order: 90
 library_archive: true
 library_empty: false
+library_summary: "프로젝트별 실습, OMM, 데이터 설계"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/projects/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+프로젝트별 실습, OMM, 데이터 설계.
 
-# 06. Projects
+## 핵심 정리
+
+- 팀 프로젝트와 관련 실습을 모아 둔 통합 기록이다.
+- 면접용 상세 페이지에는 프로젝트 목적, 개인 기여, 아키텍처 및 확인된 검증 결과를 별도로 정리했다.
+
+## 세부 필기와 실습
+
+## 06. Projects
 
 학습한 기술을 실제 서비스 및 인프라 설계와 연결한 기록이다.
 
@@ -40,7 +48,7 @@ library_empty: false
 
 ---
 
-# 상세 학습 자료
+## 상세 학습 자료
 
 
 
@@ -703,11 +711,6 @@ swap
 
 <details markdown="1">
 <summary>자료(flow chart, sitemap, 명세서, 네트워크 아키텍처)</summary>
-
-
-[원본 이미지 위치 — 파일 미이전]
-
-[원본 이미지 위치 — 파일 미이전]
 
 
 </details>

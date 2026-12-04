@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Prometheus & Grafana workbook"
+title: "Prometheus와 Grafana 구축 실습"
 permalink: /library/notes/40ba36097999809c92def290e446792b/
 render_with_liquid: false
 toc: true
@@ -8,11 +8,20 @@ library_group: monitoring
 library_order: 6
 library_archive: false
 library_empty: false
+library_summary: "node_exporter, scrape, systemd, 대시보드"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/monitoring/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+node_exporter, scrape, systemd, 대시보드.
+
+## 핵심 정리
+
+- node_exporter가 서버 지표를 제공하고 Prometheus가 수집하며 Grafana에서 시각화한다.
+- 서버별 사용자·디렉터리·서비스·방화벽을 설정한 후 수집 대상을 확인한다.
+- promtool로 설정을 점검하고 Grafana 데이터 소스와 대시보드에서 지표를 확인한다.
+
+## 세부 필기와 실습
 
 1. 프로메테우스 구축(192.0.2.102)
 
@@ -320,13 +329,13 @@ curl -s http://192.0.2.102:9090/-/ready     # "Prometheus Server is Ready." 나�
 
 #### 6-1. 대시보드 Import(우리는 id 1860)
 
-1. 브라우저에서 <code>http://192.0.2.106:3000</code> 접속 후 로그인
-2. 왼쪽 메뉴 <b>Dashboards</b> 클릭
-3. 오른쪽 위 <b>New → Import</b> 클릭
-4. <b>Find and import dashboards...</b> 칸에 <code>1860</code> 입력 → <b>Load</b> 클릭
-5. 대시보드 이름이 <b>Node Exporter Full</b>인지 확인
-6. 아래 <b>Prometheus</b> 선택 칸에서 5단계에서 등록한 <code>Prometheus</code> 선택
-7. <b>Import</b> 클릭 → 대시보드 화면이 열리면 완료
+1. 브라우저에서 `http://192.0.2.106:3000` 접속 후 로그인
+2. 왼쪽 메뉴 **Dashboards** 클릭
+3. 오른쪽 위 **New → Import** 클릭
+4. **Find and import dashboards...** 칸에 `1860` 입력 → **Load** 클릭
+5. 대시보드 이름이 **Node Exporter Full**인지 확인
+6. 아래 **Prometheus** 선택 칸에서 5단계에서 등록한 `Prometheus` 선택
+7. **Import** 클릭 → 대시보드 화면이 열리면 완료
 
 
 6-2. 패널 추가

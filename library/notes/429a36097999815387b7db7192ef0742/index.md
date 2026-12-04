@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Python 통합 필기"
+title: "Python 통합 학습 기록"
 permalink: /library/notes/429a36097999815387b7db7192ef0742/
 render_with_liquid: false
 toc: true
@@ -8,13 +8,21 @@ library_group: python
 library_order: 90
 library_archive: true
 library_empty: false
+library_summary: "프로그래밍, 전처리와 분석"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/python/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+프로그래밍, 전처리와 분석.
 
-# 03. Python
+## 핵심 정리
+
+- 기본 자료구조, 반복문, 함수와 데이터 분석의 기초를 복습한다.
+- 프로젝트에 사용한 Python 분석과 기초 예제는 구분해 확인한다.
+
+## 세부 필기와 실습
+
+## 03. Python
 
 Python의 기본 실행 방식과 데이터 분석을 학습한다.
 
@@ -44,7 +52,7 @@ print(total([10, 20, 30]))
 
 ---
 
-# 상세 학습 자료
+## 상세 학습 자료
 
 
 
@@ -56,18 +64,16 @@ Python (원본 하위 자료)
 
 Python_Project (원본 하위 자료)
 
-\[원본 이미지: 원본 페이지에서 확인\]
 
-<p>
 나중에는 GenAI로 대체 함 
-</p>
+
 
 [Python Tutor - Visualize Code Execution](https://pythontutor.com/)
 
 
-<p>
+
 파이썬 = 인터프리터 언어 
-</p>
+
 
 
 </details>

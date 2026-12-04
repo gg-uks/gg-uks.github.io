@@ -8,11 +8,19 @@ library_group: monitoring
 library_order: 2
 library_archive: false
 library_empty: false
+library_summary: "Glances, Prometheus, Cacti"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/monitoring/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+Glances, Prometheus, Cacti.
+
+## 핵심 정리
+
+- 강의 메모에 적힌 모니터링 도구는 Glances, Prometheus, Cacti다.
+- 각 도구의 상세 설치 및 운영 방법은 Monitoring의 별도 실습 글을 참고한다.
+
+## 세부 필기와 실습
 
 glances ,포로메테우스,카티
 

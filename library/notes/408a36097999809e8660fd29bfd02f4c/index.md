@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "시스템 로그 관리"
+title: "시스템 로그와 장애 분석"
 permalink: /library/notes/408a36097999809e8660fd29bfd02f4c/
 render_with_liquid: false
 toc: true
@@ -8,11 +8,20 @@ library_group: monitoring
 library_order: 4
 library_archive: false
 library_empty: false
+library_summary: "Metric, Event, Log, Trace, RCA"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/monitoring/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+Metric, Event, Log, Trace, RCA.
+
+## 핵심 정리
+
+- 메트릭은 수치, 로그는 발생 기록, 트레이스는 요청 흐름을 살피는 자료다.
+- 시스템 로그와 cron 로그를 구분한다.
+- 서버 외부로 로그를 전송하면 서버 장애 이후에도 로그를 확인할 수 있다. CloudWatch는 강의에서 다룬 예시다.
+
+## 세부 필기와 실습
 
 모니터링
 

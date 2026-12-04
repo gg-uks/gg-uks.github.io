@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Linux Cacti 설치"
+title: "Cacti · SNMP 서버 관제 구축"
 permalink: /library/notes/401a36097999803c80e8f27e6688bbb8/
 render_with_liquid: false
 toc: true
@@ -8,11 +8,20 @@ library_group: monitoring
 library_order: 1
 library_archive: false
 library_empty: false
+library_summary: "Apache, PHP, MariaDB, SNMP, RRDtool"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/monitoring/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+Apache, PHP, MariaDB, SNMP, RRDtool.
+
+## 핵심 정리
+
+- Cacti는 SNMP로 수집한 값을 그래프로 확인하는 관제 도구다.
+- 패키지 저장소와 필요한 서비스, DB, poller 설정을 순서대로 확인한다.
+- 설치 기록은 신규 실습 서버 기준이다. 기존 DB 초기화는 재실행하지 않는다.
+
+## 세부 필기와 실습
 
 ```bash
 
@@ -422,7 +431,7 @@ default-character-set = utf8mb4
 
 ```
 
-<code>/etc/php.ini</code>에 입력할 주요 설정:
+`/etc/php.ini`에 입력할 주요 설정:
 
 ```bash
 
@@ -441,7 +450,7 @@ date.timezone = Asia/Seoul
 
 ```
 
-<code>/var/www/html/cacti/include/config.php</code>에서 수정할 부분:
+`/var/www/html/cacti/include/config.php`에서 수정할 부분:
 
 ```bash
 
@@ -690,7 +699,7 @@ snmpwalk -v2c \
 
 ```
 
-SNMP 설정 예시 (<code>/etc/snmp/snmpd.conf</code>):
+SNMP 설정 예시 (`/etc/snmp/snmpd.conf`):
 
 ```bash
 
