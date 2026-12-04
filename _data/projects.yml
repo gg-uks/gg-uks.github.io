@@ -1,14 +1,14 @@
-- id: omm
-  title: "OMM | 오늘 뭐 먹지"
-  flow: [수집, Kafka, DB, 추천]
-  period: "2026.11"
-  type: "팀 프로젝트 · 데이터 분석 / 서비스 인프라"
-  summary: "레시피, 재료 시세, 식사 기록과 냉장고 정보를 활용하는 메뉴 추천 서비스."
-  role: "DB · Elasticsearch · Python 분석 공동 담당 / 분석 ③·④"
-  stack: [Python, PostgreSQL, MongoDB, Kafka, Elasticsearch, FastAPI]
-  evidence: "분석 코드 2개 · SQL · 데이터 파이프라인"
-  url: "/projects/omm/"
-  repo: "https://github.com/gg-uks/Python_Project"
+- id: nat-haproxy
+  title: "NAT · HAProxy · Nginx"
+  flow: [Client, NAT, LB, Web]
+  period: "2026.10"
+  type: "팀 실습 · 네트워크 / 서버 운영"
+  summary: "하나의 외부 접점에서 3대의 내부 웹 서버로 요청을 분산하는 실습 환경."
+  role: "로드밸런싱 및 NAT 구성 실습 · 상태 확인과 장애 분석"
+  stack: [Linux, VirtualBox, iptables, HAProxy, Nginx, Grafana]
+  evidence: "4가지 분산 방식 · 웹 서버 3대 · 장애 테스트 절차"
+  url: "/projects/nat-haproxy/"
+  repo: "https://github.com/gg-uks/NAT-Haproxy"
 
 - id: playlog
   title: "PLAYLOG | Steam 리뷰 분석"
@@ -22,14 +22,14 @@
   url: "/projects/playlog/"
   repo: "https://github.com/gg-uks/DB_PROJECT"
 
-- id: nat-haproxy
-  title: "NAT · HAProxy · Nginx"
-  flow: [Client, NAT, LB, Web]
-  period: "2026.10"
-  type: "팀 실습 · 네트워크 / 서버 운영"
-  summary: "하나의 외부 접점에서 3대의 내부 웹 서버로 요청을 분산하는 실습 환경."
-  role: "로드밸런싱 및 NAT 구성 실습 · 상태 확인과 장애 분석"
-  stack: [Linux, VirtualBox, iptables, HAProxy, Nginx, Grafana]
-  evidence: "4가지 분산 방식 · 웹 서버 3대 · 장애 테스트 절차"
-  url: "/projects/nat-haproxy/"
-  repo: "https://github.com/gg-uks/NAT-Haproxy"
+- id: omm
+  title: "OMM | 오늘 뭐 먹지"
+  flow: [수집, Kafka, DB, 추천]
+  period: "2026.11"
+  type: "팀 프로젝트 · 데이터 분석 / 서비스 인프라"
+  summary: "레시피, 재료 시세, 식사 기록과 냉장고 정보를 활용하는 메뉴 추천 서비스."
+  role: "DB · Elasticsearch · Python 분석 공동 담당 / 분석 ③·④"
+  stack: [Python, PostgreSQL, MongoDB, Kafka, Elasticsearch, FastAPI]
+  evidence: "분석 코드 2개 · SQL · 데이터 파이프라인"
+  url: "/projects/omm/"
+  repo: "https://github.com/gg-uks/Python_Project"
