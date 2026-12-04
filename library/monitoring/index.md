@@ -1,29 +1,19 @@
 ---
 layout: page
-title: "05. MONITORING"
+title: "05. Monitoring"
 permalink: /library/monitoring/
 toc: false
 ---
 
 {% include library-style.html %}
-[← 전체 기술 서재](/library/) · [요약 학습 기록](/study/)
 
-관측 및 시스템 운영
+[← 기술 서재](/library/)
 
-{% assign notes = site.pages | where: "library_group", "monitoring" | sort: "library_order" %}
-{% assign main_notes = notes | where: "library_archive", false %}
-{% assign archived_notes = notes | where: "library_archive", true %}
-{% if main_notes.size > 0 %}
-<div class="lib-section">원본 개별 학습 자료 ({{ main_notes | size }}개)</div>
-{% for note in main_notes %}
-<div class="lib-row"><a href="{{ note.url | relative_url }}">{{ note.title }}</a><small>{% if note.library_empty %}본문 없음{% else %}원본 필기{% endif %}</small></div>
-{% endfor %}
-{% endif %}
-{% if archived_notes.size > 0 %}
-<div class="lib-section">통합 필기 · 이전 목차 ({{ archived_notes | size }}개)</div>
-<p>개별 자료와 중복되는 내용이 있을 수 있습니다.</p>
-{% for note in archived_notes %}
-<div class="lib-row"><a href="{{ note.url | relative_url }}">{{ note.title }}</a><small>보관본</small></div>
-{% endfor %}
-{% endif %}
+서버 관제, 메트릭, 로그 및 백업.
+
+{% include library-chapters.html group="monitoring" %}
+
+## 주제별 복습 노트
+
+- [Monitoring 복습 글 전체](/study/monitoring/)
 

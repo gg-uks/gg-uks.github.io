@@ -1,13 +1,17 @@
 <div class="lib-grid">
 {% for g in site.data.library_groups %}
+{% if g.id != "overview" %}
 {% assign notes = site.pages | where: "library_group", g.id %}
+{% assign individual = notes | where: "library_archive", false %}
 <a class="lib-card" href="{{ g.url | relative_url }}">
 <div class="lib-cover" style="background:{{ g.color }}"><div class="lib-frame">
 <div class="lib-volume">TECH LIBRARY / VOL. {{ g.volume }}</div>
 <div><div class="lib-title">{{ g.title }}</div><div class="lib-sub">{{ g.subtitle }}</div></div>
 <div class="lib-foot">CLOUD &amp; DEVOPS ENGINEERING</div>
 </div></div>
-<div class="lib-info"><strong>{{ g.volume }}. {{ g.title }}</strong><small>{{ g.description }} · 원본 {{ notes | size }}개</small></div>
+<div class="lib-info"><strong>{{ g.volume }}. {{ g.title }}</strong><small>{{ g.description }} · {{ individual.size }}개 단원</small></div>
 </a>
+{% endif %}
 {% endfor %}
 </div>
+<p class="lib-archive-link"><a href="{{ '/library/overview/' | relative_url }}">전체 학습 목차 및 보관 자료 →</a></p>
