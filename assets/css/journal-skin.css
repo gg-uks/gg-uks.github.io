@@ -139,3 +139,9 @@ body.journal-library-page .docs-grid>.docs-toc{grid-column:1;grid-row:1}
 #main-wrapper main .content .cv-portfolio,#main-wrapper main .content .cv-case-header{background:transparent!important;border:0!important;overflow:visible}
 #main-wrapper main .content .cv-portfolio .cv-links a,#main-wrapper main .content .cv-case-header .cv-links a{color:var(--cv-accent)!important}
 @media(min-width:992px){body.journal-project-page .journal-frame{grid-template-columns:190px minmax(0,1fr)}body.journal-project-page #sidebar{width:190px!important}}
+
+/* Editorial project pages: the existing site sidebar is sufficient. */
+body.journal-project-page .journal-frame{grid-template-columns:216px minmax(0,1fr)}
+@media(min-width:992px){body.journal-project-page #sidebar{width:216px!important}}
+body.journal-project-page #main-wrapper main .content{max-width:780px;margin:0 auto}
+body.journal-project-page #main-wrapper main .content .project-detail-heading{border-bottom:1px solid var(--journal-line)!important}

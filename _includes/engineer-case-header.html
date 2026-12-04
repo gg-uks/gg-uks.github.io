@@ -1,10 +1,9 @@
 {% assign project = site.data.projects | where: "id", include.id | first %}
-{% assign profile = site.data.project_profiles[include.id] %}
 {% include engineer-style.html %}
-<div class="eng-shell cv-case-header"><div class="cv-kicker">PROJECT CASE STUDY / {{ project.period }}</div>
-<h2>{{ project.title | escape }}</h2><p>{{ project.summary }}</p>
-<div class="cv-case-meta"><div><span>분야</span><strong>{{ profile.focus | default: project.type }}</strong></div><div><span>담당 / 실습 범위</span><strong>{{ project.role }}</strong></div></div>
-<div class="cv-tags">{% for tech in project.stack %}<span>{{ tech }}</span>{% endfor %}</div>
-<div class="cv-result"><i class="fas fa-check-circle" aria-hidden="true"></i> {{ profile.result | default: project.evidence }}</div>
-<div class="cv-links"><a href="{{ '/projects/' | relative_url }}">← 프로젝트 이력</a><a href="{{ project.repo }}">GitHub ↗</a></div>
+<div class="eng-shell project-detail-heading">
+<p class="project-detail-back"><a href="{{ '/projects/' | relative_url }}">← 프로젝트 목록</a></p>
+<h2>{{ project.title | escape }}</h2>
+<p class="project-history-type">{{ project.period }} · {{ project.type }}</p>
+<p>{{ project.summary }}</p>
+<p class="project-history-links"><a href="{{ project.repo }}">GitHub 저장소 ↗</a></p>
 </div>

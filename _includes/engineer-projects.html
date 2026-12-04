@@ -1,42 +1,21 @@
 <div class="eng-shell cv-portfolio">
-<header class="cv-intro">
-<div class="cv-kicker">PROJECT PORTFOLIO</div>
-<h2>프로젝트 이력</h2>
-<p>리눅스·네트워크부터 데이터 플랫폼과 데이터 분석까지, 실습과 팀 프로젝트에서 구축한 환경과 맡았던 작업을 진행 순서대로 기록했습니다.</p>
-</header>
-<div class="cv-layout">
-<aside class="cv-profile">
-<div class="cv-profile-mark"><i class="fas fa-terminal" aria-hidden="true"></i></div>
-<div class="cv-profile-name">gg-uks</div>
-<p class="cv-profile-role">Cloud &amp; DevOps<br>Engineering portfolio</p>
-<section class="cv-side-block"><h3>Overview <span>개요</span></h3>
-<dl><dt>교육 과정</dt><dd>더비즈온 8기</dd><dt>프로젝트</dt><dd>{{ site.data.projects.size }}개</dd><dt>관심 분야</dt><dd>서버 운영 · 인프라 자동화</dd></dl></section>
-<section class="cv-side-block"><h3>Tech stack <span>기술</span></h3>
-<div class="cv-skill"><strong>Infrastructure</strong><span>Linux · iptables · HAProxy · Nginx</span></div>
-<div class="cv-skill"><strong>Database</strong><span>MySQL · PostgreSQL · MongoDB</span></div>
-<div class="cv-skill"><strong>Data &amp; Middleware</strong><span>Kafka · Valkey · Elasticsearch</span></div>
-<div class="cv-skill"><strong>Observability</strong><span>Prometheus · Grafana</span></div>
-<div class="cv-skill"><strong>Development</strong><span>Python · FastAPI</span></div>
-</section>
-<section class="cv-side-block"><h3>Links <span>자료</span></h3><a href="https://github.com/gg-uks"><i class="fab fa-github" aria-hidden="true"></i> GitHub ↗</a><a href="{{ '/library/' | relative_url }}">기술 학습 노트 →</a></section>
-</aside>
-<div class="cv-main">
-<section class="cv-main-block"><h3 class="cv-section-title">Projects <span>프로젝트 이력</span></h3>
-<ol class="cv-timeline">
+<header class="project-page-intro"><h2>프로젝트</h2>
+<p>더비즈온 8기에서 진행한 팀 프로젝트와 인프라 실습입니다.</p></header>
+<ol class="project-history">
 {% for project in site.data.projects %}
 {% assign profile = site.data.project_profiles[project.id] %}
-<li class="cv-timeline-item">
-<div class="cv-date">{{ project.period }}<small>0{{ forloop.index }}</small></div>
-<div class="cv-entry"><div class="cv-entry-label">{{ profile.focus | default: project.type }}</div>
-<h4><a href="{{ project.url | relative_url }}">{{ project.title | escape }}</a></h4>
-<p class="cv-description">{{ project.summary }}</p>
-<div class="cv-subtitle">담당 / 실습 범위</div>
-{% if profile.work %}<ul class="cv-work">{% for task in profile.work %}<li>{{ task | escape }}</li>{% endfor %}</ul>{% else %}<p>{{ project.role }}</p>{% endif %}
-<div class="cv-tags">{% for tech in project.stack %}<span>{{ tech }}</span>{% endfor %}</div>
-{% include project-lanes.html id=project.id %}
-<div class="cv-result"><i class="fas fa-check-circle" aria-hidden="true"></i> {{ profile.result | default: project.evidence }}</div>
-<div class="cv-links"><a href="{{ project.url | relative_url }}">상세 기록 →</a><a href="{{ project.repo }}">GitHub ↗</a></div>
-</div></li>
+<li class="project-history-item">
+<div class="project-history-date"><time>{{ project.period | replace: ".", ". " }}</time></div>
+<article class="project-history-body">
+<h3><a href="{{ project.url | relative_url }}">{{ project.title | escape }}</a></h3>
+<p class="project-history-type">{{ project.type | split: " · " | last }}</p>
+<p class="project-history-description">{{ project.summary }}</p>
+<h4>{% if project.id == 'nat-haproxy' %}실습 내용{% else %}담당 업무{% endif %}</h4>
+{% if profile.work %}<ul>{% for task in profile.work %}<li>{{ task | escape }}</li>{% endfor %}</ul>{% else %}<p>{{ project.role }}</p>{% endif %}
+<p class="project-history-stack"><strong>사용 기술</strong> {{ project.stack | join: ', ' }}</p>
+<p class="project-history-result"><strong>구축 및 검증 기록</strong> {{ project.evidence }}</p>
+<p class="project-history-links"><a href="{{ project.url | relative_url }}">자세히 보기</a><span aria-hidden="true">/</span><a href="{{ project.repo }}">GitHub</a></p>
+</article></li>
 {% endfor %}
-</ol></section>
-</div></div></div>
+</ol>
+</div>
