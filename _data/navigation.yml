@@ -1,0 +1,40 @@
+main:
+  - title: "홈"
+    url: /
+  - title: "학습 기록"
+    url: /study/
+  - title: "기술 노트"
+    url: /library/
+  - title: "프로젝트"
+    url: /projects/
+  - title: "소개"
+    url: /about/
+study:
+  - title: 학습 카테고리
+    children:
+      - title: Linux
+        url: /study/linux/
+      - title: Network
+        url: /study/network/
+      - title: Database
+        url: /study/database/
+      - title: Python
+        url: /study/python/
+      - title: Docker
+        url: /study/docker/
+      - title: Monitoring
+        url: /study/monitoring/
+      - title: Troubleshooting
+        url: /study/troubleshooting/
+  - title: 찾아보기
+    children:
+      - title: 전체 글
+        url: /study/
+      - title: 핵심 키워드
+        url: /library/
+      - title: 프로젝트
+        url: /projects/
+      - title: 날짜별 기록
+        url: /archives/
+      - title: 태그
+        url: /tags/

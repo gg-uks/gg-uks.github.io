@@ -1,15 +1,14 @@
 ---
-layout: page
-title: Posts
-icon: fas fa-pen-nib
-order: 0
-toc: false
+layout: archive
+title: "학습 기록"
 permalink: /study/
+order: 0
+author_profile: true
 ---
 
-<div class="journal-feed">
-<div class="journal-feed-head"><strong>전체 글</strong><span>{{ site.posts.size }}개</span></div>
-{% for post in site.posts %}
-{% include journal-post.html post=post %}
+{% assign posts = site.posts %}
+<div class="entries-list">
+{% for post in posts %}
+  {% include archive-single.html type="list" %}
 {% endfor %}
 </div>

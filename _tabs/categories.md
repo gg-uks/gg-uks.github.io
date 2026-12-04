@@ -1,5 +1,6 @@
 ---
 layout: categories
-icon: fas fa-stream
+title: 카테고리
+permalink: /categories/
 order: 3
 ---

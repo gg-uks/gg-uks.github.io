@@ -1,0 +1,26 @@
+<script>
+(function(){
+ var button=document.getElementById('mm-theme-toggle');
+ if(!button)return;
+ var mode=document.documentElement.dataset.theme;
+ button.setAttribute('aria-label',mode==='dark'?'라이트 모드 전환':'다크 모드 전환');
+ button.querySelector('i').className=mode==='dark'?'fas fa-sun':'fas fa-moon';
+ button.addEventListener('click',function(){
+   try{localStorage.setItem('gguks-theme',mode==='dark'?'light':'dark');}catch(e){}
+   location.reload();
+ });
+ if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){if(r.active&&/\/sw\.js$/.test(new URL(r.active.scriptURL).pathname))r.unregister();});}).catch(function(){});}
+})();
+</script>
+{% if page.mermaid %}
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs';
+mermaid.initialize({startOnLoad:false,theme:document.documentElement.dataset.theme==='dark'?'dark':'default',securityLevel:'strict'});
+const nodes=[];
+document.querySelectorAll('code.language-mermaid, .language-mermaid code').forEach(function(code){
+ const block=code.closest('div.highlighter-rouge')||code.closest('pre');if(!block||!block.isConnected)return;
+ const pre=document.createElement('pre');pre.className='mermaid';pre.textContent=code.textContent;block.replaceWith(pre);nodes.push(pre);
+});
+if(nodes.length)mermaid.run({nodes}).catch(console.warn);
+</script>
+{% endif %}

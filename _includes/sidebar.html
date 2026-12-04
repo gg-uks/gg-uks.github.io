@@ -1,81 +1,21 @@
-<!-- The Side Bar -->
-
-<aside aria-label="Sidebar" id="sidebar" class="d-flex flex-column align-items-end">
-  <header class="profile-wrapper">
-    <a href="{{ '/' | relative_url }}" id="avatar" class="rounded-circle">
-      {%- if site.avatar != empty and site.avatar -%}
-        {%- capture avatar_url -%}
-          {% include media-url.html src=site.avatar %}
-        {%- endcapture -%}
-        <img src="{{- avatar_url -}}" width="112" height="112" alt="avatar" onerror="this.style.display='none'">
-      {%- endif -%}
-    </a>
-
-    <a class="site-title d-block" href="{{ '/' | relative_url }}">{{ site.title }}</a>
-    <p class="site-subtitle fst-italic mb-0">{{ site.tagline }}</p>
-  </header>
-  <!-- .profile-wrapper -->
-  <p class="journal-profile-desc">Linux · Cloud · DevOps<br>직접 구축하고 배운 내용을 기록합니다.</p>
-
-  <nav class="flex-column flex-grow-1 w-100 ps-0">
-    {% include journal-categories.html %}
-    <div class="journal-side-secondary"><div class="journal-cat-title">빠른 링크</div>
-    <a href="{{ '/library/' | relative_url }}"><i class="fa-fw fas fa-book-open" aria-hidden="true"></i> 핵심 키워드</a>
-    <a href="{{ '/archives/' | relative_url }}"><i class="fa-fw fas fa-clock" aria-hidden="true"></i> 날짜별 기록</a>
-    <a href="{{ '/tags/' | relative_url }}"><i class="fa-fw fas fa-tags" aria-hidden="true"></i> 태그</a>
-    </div>
-  </nav>
-
-  <div class="sidebar-bottom d-flex flex-wrap align-items-center w-100">
-    {% for entry in site.data.contact %}
-      {%- assign url = null -%}
-
-      {% case entry.type %}
-        {% when 'github', 'twitter' %}
-          {%- unless site[entry.type].username -%}
-            {%- continue -%}
-          {%- endunless -%}
-          {%- capture url -%}
-            https://{{ entry.type }}.com/{{ site[entry.type].username }}
-          {%- endcapture -%}
-        {% when 'email' %}
-          {%- unless site.social.email -%}
-            {%- continue -%}
-          {%- endunless -%}
-          {%- assign email = site.social.email | split: '@' -%}
-          {%- capture url -%}
-            javascript:void(location.href = 'mailto:' + ['{{ email[0] }}','{{ email[1] }}'].join('@'))
-          {%- endcapture -%}
-        {% when 'rss' %}
-          {% assign url = '/feed.xml' | relative_url %}
-        {% else %}
-          {% assign url = entry.url %}
-      {% endcase %}
-
-      {% if url %}
-        <a
-          href="{{ url }}"
-          aria-label="{{ entry.type }}"
-          {% assign link_types = '' %}
-
-          {% unless entry.noblank %}
-            target="_blank"
-            {% assign link_types = 'noopener noreferrer' %}
-          {% endunless %}
-
-          {% if entry.type == 'mastodon' %}
-            {% assign link_types = link_types | append: ' me' | strip %}
-          {% endif %}
-
-          {% unless link_types == empty %}
-            rel="{{ link_types }}"
-          {% endunless %}
-        >
-          <i class="{{ entry.icon }}"></i>
-        </a>
+{% assign locale = include.locale | default: site.locale %}
+{% if page.author_profile or layout.author_profile or page.sidebar %}
+  <div class="sidebar sticky">
+  {% if page.author_profile or layout.author_profile %}{% include author-profile.html locale=locale %}{% endif %}
+  {% if page.sidebar %}
+    {% for s in page.sidebar %}
+      {% if s.image %}
+        <img src="{{ s.image | relative_url }}"
+             alt="{% if s.image_alt %}{{ s.image_alt }}{% endif %}">
       {% endif %}
+      {% if s.title %}<h3>{{ s.title }}</h3>{% endif %}
+      {% if s.text %}{{ s.text | markdownify }}{% endif %}
+      {% if s.nav %}{% include nav_list locale=locale nav=s.nav %}{% endif %}
     {% endfor %}
+    {% if page.sidebar.nav %}
+      {% include nav_list locale=locale nav=page.sidebar.nav %}
+    {% endif %}
+  {% endif %}
+  {% include sidebar-custom.html %}
   </div>
-  <!-- .sidebar-bottom -->
-</aside>
-<!-- #sidebar -->
+{% endif %}

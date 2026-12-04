@@ -1,0 +1,15 @@
+/* Small compatibility layer for the existing study indexes and case studies. */
+:root{--journal-paper:#fff;--journal-soft:#f5f6f7;--journal-line:#dfe3e6;--journal-text:#343a40;--journal-muted:#646b73;--journal-accent:#27668a;--journal-accent-soft:#eef4f7;--journal-teal:#277b69;--main-border-color:var(--journal-line);--text-color:var(--journal-text);--text-muted-color:var(--journal-muted);--heading-color:var(--journal-text);--main-bg:var(--journal-paper)}
+html[data-theme=dark]{--journal-paper:#252a34;--journal-soft:#303640;--journal-line:#49515d;--journal-text:#eaecee;--journal-muted:#b0b9c2;--journal-accent:#91c8e8;--journal-accent-soft:#303d49;--journal-teal:#8fd2c2}
+.mm-theme-toggle{border:0;background:transparent;color:inherit;padding:.5rem .65rem;cursor:pointer;flex:none;font-size:.85em}
+.mm-theme-toggle:hover,.mm-theme-toggle:focus-visible{color:var(--journal-accent)}
+.page__content .lib-note,.page__content .lib-article,.page__content .docs-nav a{text-decoration:none}
+.page__content .docs-shell .docs-nav{display:none}
+.page__content .docs-shell .docs-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem}
+.page__content .docs-shell .docs-grid>.docs-main{grid-column:1;grid-row:2}
+.page__content .docs-shell .docs-grid>.docs-toc{grid-column:1;grid-row:1}
+.page__content .lib-key dd{margin:0}
+.page__content .lib-key[hidden],.page__content .lib-key-section[hidden],.page__content .lib-note[hidden],.page__content .lib-article[hidden]{display:none!important}
+.page__content .mermaid{background:transparent;text-align:center;overflow:auto}
+.page__content .mermaid svg{max-width:100%;height:auto}
+.project-detail-heading h2{display:none}

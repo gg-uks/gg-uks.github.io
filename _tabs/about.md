@@ -1,6 +1,7 @@
 ---
-# the default layout is 'page'
-icon: fas fa-info-circle
+layout: single
+title: 소개
+permalink: /about/
 order: 6
 ---
 

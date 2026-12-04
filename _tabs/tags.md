@@ -1,5 +1,6 @@
 ---
 layout: tags
-icon: fas fa-tags
+title: 태그
+permalink: /tags/
 order: 4
 ---

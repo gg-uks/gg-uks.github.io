@@ -1,0 +1,11 @@
+<script>
+(function(){
+  var mode;
+  try{mode=localStorage.getItem('gguks-theme')||localStorage.getItem('theme');}catch(e){}
+  if(mode!=='dark'&&mode!=='light')mode=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+  document.documentElement.dataset.theme=mode;
+  var style=document.querySelector('link[rel="stylesheet"][href$="/assets/css/main.css"]');
+  if(style&&mode==='dark')style.href={{ '/assets/css/dark.css' | relative_url | jsonify }};
+})();
+</script>
+<link rel="stylesheet" href="{{ '/assets/css/study-compat.css' | relative_url }}">

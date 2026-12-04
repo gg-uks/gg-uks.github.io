@@ -1,10 +1,21 @@
 ---
-layout: page
-title: Projects
-icon: fas fa-briefcase
+layout: single
+title: "프로젝트"
+permalink: /projects/
 order: 2
 toc: false
 ---
 
-{% include engineer-style.html %}
-{% include engineer-projects.html %}
+더비즈온 8기에서 진행한 팀 프로젝트와 인프라 실습입니다.
+
+{% for project in site.data.projects %}
+{% assign profile = site.data.project_profiles[project.id] %}
+<h2><a href="{{ project.url | relative_url }}">{{ project.title | escape }}</a></h2>
+<p><small>{{ project.period }} · {{ project.type }}</small></p>
+<p>{{ project.summary }}</p>
+<h3>담당 및 실습 내용</h3>
+{% if profile.work %}<ul>{% for task in profile.work %}<li>{{ task | escape }}</li>{% endfor %}</ul>{% else %}<p>{{ project.role }}</p>{% endif %}
+<p><strong>사용 기술:</strong> {{ project.stack | join: ', ' }}</p>
+<p><strong>구축 및 검증:</strong> {{ project.evidence }}</p>
+<p><a href="{{ project.url | relative_url }}">상세 기록</a> · <a href="{{ project.repo }}">GitHub</a></p>
+{% endfor %}
