@@ -518,6 +518,12 @@
   "docker": [
     {
       "section": "기본 개념",
+      "keyword": "Docker 명령어 정리",
+      "definition": "이미지와 컨테이너 CLI 명령어, 주요 옵션, 백업 및 복구 예제를 모아둔 참조 문서다.",
+      "url": "/library/docker/commands/"
+    },
+    {
+      "section": "기본 개념",
       "keyword": "Image / Container",
       "definition": "이미지는 실행 환경의 템플릿이고 컨테이너는 이미지로 만들어진 실행 단위다.",
       "url": "/library/notes/42aa360979998104aa22d454f97dd051/"
