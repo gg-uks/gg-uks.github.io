@@ -8,7 +8,7 @@ library_group: docker
 library_order: 5
 library_archive: false
 library_empty: false
-library_summary: "CI, PID 1, tini, 컨테이너 명령어, commit, Docker Hub 배포"
+library_summary: "CI, PID 1, tini, commit, Registry 배포, export/import와 CMD 복구"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/docker/) · [4일차 실습 기록](/posts/docker-day-4/)
@@ -131,11 +131,43 @@ HostOS01에서 웹 소스를 컨테이너에 복사하고 commit으로 새 이�
 
 [서버별 전체 명령어 및 오류 해결 기록](/posts/docker-day-4/)
 
+## Export / Import — 컨테이너 파일시스템 백업 및 복구
+
+Nginx의 Registry 배포와 별도로 Node.js 컨테이너의 파일시스템을 TAR로 추출하고 원격 서버에서 이미지로 복구하는 실습을 진행했다.
+
+| 구분 | HostOS01 | HostOS02 |
+|---|---|---|
+| 이미지 | noderun:1.1 | noderun:1.2 |
+| 컨테이너 | runnode1-1 | runnode1-2 (복구 대상) |
+| 포트 매핑 | 6061:6060 | 6002:6060 |
+
+134 MB의 TAR 파일을 SCP로 전송하고 import에 성공했으나, CMD와 ENTRYPOINT가 없는 상태에서 실행하여 `no command specified` 오류가 발생했다.
+
+`docker export`는 파일시스템만 추출한다. `docker import`로 생성한 이미지에는 기존 CMD, ENTRYPOINT, WORKDIR, EXPOSE 등의 설정과 레이어 이력이 자동 복원되지 않는다. 볼륨 데이터도 export 대상이 아니다.
+
+~~~bash
+cat runnode1-1.tar | docker import - noderun:1.2
+~~~
+
+파이프 뒤의 `-`는 STDIN에서 TAR 데이터를 읽으라는 인자다. 파일명을 직접 지정할 경우 생략한다.
+
+복구 방법은 세 가지다.
+
+- Import 시 `--change 'CMD ["node", "/app/runapp.js"]'`로 기본 실행 명령을 추가한다.
+- Import한 이미지를 FROM으로 사용해 Dockerfile에서 실행 설정을 재구성한다.
+- docker run의 이미지 이름 뒤에 실행 명령을 직접 지정한다. 이 경우 이미지의 기본 CMD는 변경되지 않는다.
+
+CMD만 추가하면 Node.js를 실행할 수 있는 기본 명령은 복구되지만 기존 tini 진입점과 작업 경로는 자동 복구되지 않는다. 최종 실행 여부는 별도 로그 및 HTTP 응답 확인이 필요하다.
+
+[서버별 백업·복구 명령어와 오류 해결](/posts/docker-day-4/)
+
 ## 참고 자료
 
 - [Dockerfile reference](https://docs.docker.com/reference/dockerfile/)
 - [Docker container commands](https://docs.docker.com/reference/cli/docker/container/)
 - [Docker run](https://docs.docker.com/reference/cli/docker/container/run/)
+- [docker export](https://docs.docker.com/reference/cli/docker/container/export/)
+- [docker import](https://docs.docker.com/reference/cli/docker/image/import/)
 - [PID namespaces — Linux manual](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html)
 
 
