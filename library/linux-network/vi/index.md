@@ -56,7 +56,7 @@ yy → 복사
 ---
 
 ssh root@LAB-IP-56-102  → ssh에서 다른 서버에 들어갈수 있음 exit 로 빠져 나올수 있음  
-ssh root@server1   or  ssh [[계정 주소 생략]](mailto:[계정 주소 생략]) 으로 원격 접속이 가능함
+ssh root@server1   or  ssh `[계정 주소 생략]` 으로 원격 접속이 가능함
 
 
 
@@ -67,7 +67,7 @@ ssh root@server1   or  ssh [[계정 주소 생략]](mailto:[계정 주소 생략
 # 모든 연결 방식 가능해짐!
 
 \[root@server1 LABs\]# ssh root@server2  
-\[root@server1 LABs\]# ssh [[계정 주소 생략]](mailto:[계정 주소 생략])
+\[root@server1 LABs\]# ssh `[계정 주소 생략]`
 
 
 

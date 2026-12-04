@@ -41,7 +41,7 @@ chmod -R 700 dir-test -> dir-test 디렉터리 하위에 모든 파일에 상속
 
 Q) 방화벽 관련 shellscript를 생성했다. 이 스크립트는 관리자(소유자)인
 나만 읽고,쓰고,실행 가능해야 한다.
--> chmod 700 [abc.sh](http://abc.sh/)
+-> chmod 700 `abc.sh`
 
 ---
 

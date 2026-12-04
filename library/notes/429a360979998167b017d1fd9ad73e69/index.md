@@ -375,14 +375,14 @@ yy → 복사
 ---
 
 ssh root@192.0.2.102  → ssh에서 다른 서버에 들어갈수 있음 exit 로 빠져 나올수 있음
-ssh root@server1   or  ssh [user@example.invalid](mailto:user@example.invalid) 으로 원격 접속이 가능함
+ssh root@server1   or  ssh `user@example.invalid` 으로 원격 접속이 가능함
 
 \[원본 이미지: 원본 페이지에서 확인\]
 
 # 모든 연결 방식 가능해짐!
 
 \[root@server1 LABs\]# ssh root@server2
-\[root@server1 LABs\]# ssh [user@example.invalid](mailto:user@example.invalid)
+\[root@server1 LABs\]# ssh `user@example.invalid`
 
 
 shell prompt = 입력하는 창
@@ -4903,7 +4903,7 @@ LAN카드 → NIC카드 → 네트워크 인터페이스 카드 network interfac
 \[원본 이미지: 원본 페이지에서 확인\]
 
 복제후 hostname 및 ip 변경
-hostnamectl set-hostname [server3.cloud.com](http://server3.cloud.com)  -호스트네임 변경
+hostnamectl set-hostname `server3.cloud.com`  -호스트네임 변경
 hostname  - 지금호스트네임이 뭔지
 ifconfig  - 인터페이스 구성
 ping 192.0.2.1 -c 2   - 핑테스트 카운트 2번
@@ -5523,7 +5523,7 @@ chmod -R 700 dir-test -> dir-test 디렉터리 하위에 모든 파일에 상속
 
 Q) 방화벽 관련 shellscript를 생성했다. 이 스크립트는 관리자(소유자)인
 나만 읽고,쓰고,실행 가능해야 한다.
--> chmod 700 [abc.sh](http://abc.sh/)
+-> chmod 700 `abc.sh`
 
 ---
 

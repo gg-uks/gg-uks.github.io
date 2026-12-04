@@ -203,7 +203,7 @@ ls -lh
 | --- | --- |
 | phpserver1.tar | 143M |
 | phpserver1.tar.gz | 141M |
-| [phpserver1.tar.bz](http://phpserver1.tar.bz)2 | 142M |
+| `phpserver1.tar.bz`2 | 142M |
 | myweb1.tar.gz | 61M |
 
 TAR는 파일 경로·데이터·메타데이터를 묶는 아카이브 형식이고, gzip/bzip2는 압축 기술이다. Docker save는 이미지 레이어·설정·태그를 담으므로 load로 이미지를 복원할 수 있다. 압축률은 원본 데이터에 따라 달라진다.
@@ -352,7 +352,7 @@ docker compose
 docker stack
 
 docker pull 198.51.100.201:5000/httpd:2.4
-docker pull [gcr.io/sample/httpd:2.4](http://gcr.io/sample/httpd:2.4)
+docker pull `gcr.io/sample/httpd:2.4`
 
 docker search
 

@@ -372,7 +372,7 @@ docker version
 | --- | --- |
 | docker-ce | Docker Engine |
 | docker-ce-cli | Docker 명령어 인터페이스 |
-| [containerd.io](http://containerd.io) | 컨테이너 런타임 |
+| `containerd.io` | 컨테이너 런타임 |
 | docker-buildx-plugin | 이미지 빌드 도구 |
 | docker-compose-plugin | 다중 컨테이너 서비스 관리 |
 

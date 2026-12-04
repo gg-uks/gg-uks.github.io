@@ -19,7 +19,7 @@ LAN카드 → NIC카드 → 네트워크 인터페이스 카드 network interfac
 
 
 복제후 hostname 및 ip 변경  
-hostnamectl set-hostname [server3.cloud.com](http://server3.cloud.com)  -호스트네임 변경  
+hostnamectl set-hostname `server3.cloud.com`  -호스트네임 변경  
 hostname  - 지금호스트네임이 뭔지  
 ifconfig  - 인터페이스 구성  
 ping LAB-IP-56-1 -c 2   - 핑테스트 카운트 2번  
