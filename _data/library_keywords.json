@@ -589,6 +589,24 @@
       "url": "/library/notes/42aa3609799981bca0a6d895d1c68572/"
     },
     {
+      "section": "이미지와 실행",
+      "keyword": "PID 1 / tini",
+      "definition": "메인 프로세스의 수명이 컨테이너 실행 상태를 결정하며 tini는 시그널 전달과 프로세스 회수를 담당한다.",
+      "url": "/library/notes/42ca3609799980b59035d41c66c46e6c/"
+    },
+    {
+      "section": "이미지와 실행",
+      "keyword": "docker diff / attach",
+      "definition": "diff는 파일시스템 변경 사항을 확인하고 attach는 기존 프로세스의 입출력에 연결한다.",
+      "url": "/library/notes/42ca3609799980b59035d41c66c46e6c/"
+    },
+    {
+      "section": "이미지와 실행",
+      "keyword": "docker kill / stop",
+      "definition": "kill은 기본적으로 강제 종료 시그널을 보내고 stop은 정상 종료를 요청한 뒤 필요시 강제 종료한다.",
+      "url": "/library/notes/42ca3609799980b59035d41c66c46e6c/"
+    },
+    {
       "section": "네트워크",
       "keyword": "Bridge",
       "definition": "한 Docker 호스트에서 컨테이너를 연결하는 가상 네트워크 방식이다.",
@@ -605,6 +623,12 @@
       "keyword": "Overlay",
       "definition": "여러 Docker 호스트에 걸쳐 컨테이너 네트워크를 구성하는 방식이다.",
       "url": "/library/notes/42aa3609799981bca0a6d895d1c68572/"
+    },
+    {
+      "section": "네트워크",
+      "keyword": "Sandbox",
+      "definition": "컨테이너의 네트워크 인터페이스와 라우팅 등을 격리하는 설정 공간이다.",
+      "url": "/library/notes/42ca3609799980b59035d41c66c46e6c/"
     },
     {
       "section": "저장소와 배포",
@@ -635,6 +659,24 @@
       "keyword": "export / import",
       "definition": "컨테이너 파일시스템을 내보내거나 새 이미지로 가져오는 명령이다.",
       "url": "/library/notes/42aa3609799980998588fc2952b25219/"
+    },
+    {
+      "section": "저장소와 배포",
+      "keyword": "docker cp / commit",
+      "definition": "cp는 파일을 복사하고 commit은 변경된 컨테이너에서 새 이미지를 생성한다.",
+      "url": "/library/notes/42ca3609799980b59035d41c66c46e6c/"
+    },
+    {
+      "section": "저장소와 배포",
+      "keyword": "CI / 이미지 보안",
+      "definition": "CI는 코드 검사와 이미지 빌드를 자동화하고 보안 도구는 취약점 등을 검증한다.",
+      "url": "/library/notes/42ca3609799980b59035d41c66c46e6c/"
+    },
+    {
+      "section": "저장소와 배포",
+      "keyword": "Image Digest",
+      "definition": "레지스트리에서 이미지 매니페스트의 콘텐츠를 식별하는 해시값이다.",
+      "url": "/library/notes/42ca3609799980b59035d41c66c46e6c/"
     },
     {
       "section": "오케스트레이션",
