@@ -5,7 +5,8 @@
   if(mode!=='dark'&&mode!=='light')mode=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
   document.documentElement.dataset.theme=mode;
   var style=document.querySelector('link[rel="stylesheet"][href$="/assets/css/main.css"]');
-  if(style&&mode==='dark')style.href={{ '/assets/css/dark.css' | relative_url | jsonify }};
+  var revision={{ site.time | date: '%s' | jsonify }};
+  if(style)style.href=(mode==='dark'?{{ '/assets/css/dark.css' | relative_url | jsonify }}:{{ '/assets/css/main.css' | relative_url | jsonify }})+'?v='+revision;
 })();
 </script>
-<link rel="stylesheet" href="{{ '/assets/css/study-compat.css' | relative_url }}">
+<link rel="stylesheet" href="{{ '/assets/css/study-compat.css' | relative_url }}?v={{ site.time | date: '%s' }}">

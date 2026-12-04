@@ -1,3 +1,8 @@
-// Retire the previous theme's offline worker so the new site is not held in its cache.
-self.addEventListener('install',()=>self.skipWaiting());
-self.addEventListener('activate',event=>event.waitUntil(self.registration.unregister().then(()=>self.clients.claim())));
+// Retire legacy Chirpy offline caches; all other storage is preserved.
+self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+  const keys=await caches.keys();
+  await Promise.all(keys.filter(key=>key.startsWith('chirpy-')).map(key=>caches.delete(key)));
+  await self.clients.claim();
+  await self.registration.unregister();
+})()));
