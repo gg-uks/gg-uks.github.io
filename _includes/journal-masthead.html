@@ -1,0 +1,13 @@
+<header class="journal-masthead">
+<div class="journal-masthead-inner">
+<div class="journal-brand"><a href="{{ '/' | relative_url }}">gg-uks.dev</a><span>서버 구축과 운영 기록</span></div>
+<div class="journal-header-link"><a href="https://github.com/gg-uks" aria-label="GitHub"><i class="fab fa-github" aria-hidden="true"></i> GitHub</a></div>
+</div>
+<nav class="journal-topnav" aria-label="블로그 메뉴">
+<a href="{{ '/' | relative_url }}"{% if page.url == '/' %} aria-current="page"{% endif %}>블로그 홈</a>
+<a href="{{ '/study/' | relative_url }}"{% if page.url contains '/study/' or page.url contains '/posts/' %} aria-current="page"{% endif %}>전체 글</a>
+<a href="{{ '/library/' | relative_url }}"{% if page.url contains '/library/' %} aria-current="page"{% endif %}>기술 노트</a>
+<a href="{{ '/projects/' | relative_url }}"{% if page.url contains '/projects/' %} aria-current="page"{% endif %}>프로젝트</a>
+<a href="{{ '/about/' | relative_url }}"{% if page.url == '/about/' %} aria-current="page"{% endif %}>소개</a>
+</nav>
+</header>

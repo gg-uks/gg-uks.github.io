@@ -1,0 +1,10 @@
+<div class="journal-cat"><div class="journal-cat-title">카테고리</div>
+<a class="journal-all" href="{{ '/study/' | relative_url }}">전체 글 <span>{{ site.posts.size }}</span></a>
+{% for g in site.data.study_groups %}
+{% assign items = site.categories[g.id] %}
+{% unless g.id == 'Study' or g.id == 'Projects' %}
+<a href="{{ g.url | relative_url }}"{% if page.url == g.url or page.categories contains g.id %} class="journal-cat-active"{% endif %}>{{ g.title }} <span>{{ items.size | default: 0 }}</span></a>
+{% endunless %}
+{% endfor %}
+<a href="{{ '/projects/' | relative_url }}">프로젝트 <span>{{ site.data.projects.size }}</span></a>
+</div>
