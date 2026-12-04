@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Docker 2일차 상세 학습 노트"
+title: "Docker 2일차 · 이미지, 런타임과 네트워크"
 permalink: /library/notes/42aa3609799981bca0a6d895d1c68572/
 render_with_liquid: false
 toc: true
@@ -8,11 +8,21 @@ library_group: docker
 library_order: 3
 library_archive: false
 library_empty: false
+library_summary: "이미지 불변성, CLI→커널, veth pair, bridge"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/docker/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+이미지 불변성, CLI→커널, veth pair, bridge.
+
+## 핵심 정리
+
+- 이미지는 읽기 전용 레이어, 컨테이너는 실행 환경과 개별 쓰기 레이어를 갖는다.
+- CLI → dockerd → containerd → runc → Linux Kernel 흐름으로 실행 원리를 복습한다.
+- veth pair는 서로 연결된 가상 NIC 두 개다. 호스트 bridge와 컨테이너 네임스페이스를 연결한다.
+- docker network inspect, ip link, ip route, uname -r 등으로 실제 동작을 확인한다.
+
+## 세부 필기와 실습
 
 ## 강의 필기
 
@@ -27,7 +37,7 @@ library_empty: false
 | Packaging | 실행에 필요한 요소를 묶는 작업 | 실행 환경을 일관되게 구성한다. |
 | Layer | 이미지를 구성하는 계층 | 여러 레이어를 조합하여 이미지를 구성한다. |
 
-<b>이미지 종류 및 표준</b>
+**이미지 종류 및 표준**
 
 | 종류 | 규격·형식 | 용도 |
 | --- | --- | --- |
@@ -38,26 +48,17 @@ library_empty: false
 보충: OVF는 Open Virtualization Format이며, OVA는 OVF 관련 파일을 묶은 아카이브이다. 컨테이너 생성 시에는 읽기 전용 이미지 위에 쓰기 가능한 레이어가 추가된다.
 
 
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
-
-
 ### 2. Docker 기본 작업 순서
 
 | 순서 | 명령어 | 역할 |
 | --- | --- | --- |
-| 1 | <code>docker login</code> | 이미지 저장소에 로그인 |
-| 2 | <code>docker pull nginx</code> | Nginx 이미지 다운로드 |
-| 3 | <code>docker images</code> | 로컬 이미지 목록 확인 |
-| 4 | <code>docker run -d --name web nginx</code> | 이미지로 컨테이너 생성 및 실행 |
-| 5 | <code>docker ps</code> | 실행 중인 컨테이너 확인 |
+| 1 | `docker login` | 이미지 저장소에 로그인 |
+| 2 | `docker pull nginx` | Nginx 이미지 다운로드 |
+| 3 | `docker images` | 로컬 이미지 목록 확인 |
+| 4 | `docker run -d --name web nginx` | 이미지로 컨테이너 생성 및 실행 |
+| 5 | `docker ps` | 실행 중인 컨테이너 확인 |
 
 보충: 공개 이미지는 로그인 없이 내려받을 수 있으며, 로컬에 이미지가 없다면 기본적으로 docker run 과정에서 다운로드한다.
-
-
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
 
 
 ### 3. Container 실행 원리
@@ -81,7 +82,7 @@ Host OS — Linux Kernel
 
 ※ 이해를 위한 간략한 흐름이며 containerd-shim 등 중간 구성 요소는 생략했다.
 
-<b>Docker 구성 요소</b>
+**Docker 구성 요소**
 
 | 용어 | 개념 | 역할 |
 | --- | --- | --- |
@@ -90,7 +91,7 @@ Host OS — Linux Kernel
 | containerd | 컨테이너 런타임 | 컨테이너 수명 주기 관리 |
 | runc | 저수준 OCI 런타임 | Linux 커널 기능으로 컨테이너 프로세스 실행 |
 
-<b>Linux 커널 기술</b>
+**Linux 커널 기술**
 
 | 용어 | 개념 | 역할 |
 | --- | --- | --- |
@@ -104,17 +105,11 @@ Host OS — Linux Kernel
 핵심: Docker는 별도의 게스트 커널을 실행하는 대신 호스트 Linux 커널을 공유하며 격리된 프로세스를 실행한다.
 
 
-<p>
-아래 사진 설명
-</p>
+
+동작 흐름
 
 
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
-
-
-### 사진 설명 — Container 생성 및 결과 전달 과정 (①\~⑦)
+### Container 생성 및 결과 전달 과정 (①\~⑦)
 
 사진의 화살표는 docker run 명령이 전달되어 컨테이너가 생성되고, 실행 결과가 다시 전달되는 과정을 나타낸다.
 
@@ -128,7 +123,7 @@ Host OS — Linux Kernel
 | ⑥ | runc → containerd | 실행 결과가 런타임 관리 계층으로 전달된다. containerd가 실행 상태와 수명 주기를 관리한다. |
 | ⑦ | containerd → dockerd | 컨테이너 실행 결과와 상태가 Docker 데몬에 전달되고, CLI로 응답이 반환된다. |
 
-<b>요청 방향과 결과 반환 방향</b>
+**요청 방향과 결과 반환 방향**
 
 ```txt
 요청: CLI → dockerd → containerd → runc → Kernel
@@ -151,9 +146,9 @@ docker run은 컨테이너를 생성하고 실행하는 요청이고, docker ps�
 ※ ①\~⑦은 강의 사진을 바탕으로 정리한 개념적 흐름이다. 실제 Docker에서는 containerd-shim이 runc 호출 및 실행 상태 관리를 중개하며, runc가 계속 실행되면서 컨테이너를 관리하는 것은 아니다. 파일시스템 격리에는 mount namespace와 pivot\_root 등도 사용된다.
 
 
-<p>
+
 dockerd 의 역할 
-</p>
+
 
 <ol>
 <li>
@@ -181,11 +176,6 @@ DXT → Docker Contents Trust → 보안 설정
 Image 관리 Layer들의 결합 (merge)
 </li>
 </ol>
-
-
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
 
 
 [공개 제외: 인증·접속 관련 내용]
@@ -278,20 +268,8 @@ http://192.0.2.101 접속.
 ```
 
 
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
-
-
 #경량의 이미지를 생성해라  alpine 이 붙은걸쓰면 경량유지 가능 근데 안되는것들도 있으니 참고!!
 → MSA
-
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
 
 
 ```javascript
@@ -805,7 +783,7 @@ kevin@hostos01:~$
 
 ### 4. Docker 네트워크 내부 동작 — Libnetwork와 Linux Kernel
 
-<b>핵심:</b> Docker는 Ubuntu 호스트의 Linux 커널을 복사하거나 별도로 설치하는 것이 아니라, 실행 중인 호스트 커널을 공유한다. Libnetwork가 커널의 네트워크 기능을 이용하여 컨테이너의 네트워크 환경을 자동으로 구성한다.
+**핵심:** Docker는 Ubuntu 호스트의 Linux 커널을 복사하거나 별도로 설치하는 것이 아니라, 실행 중인 호스트 커널을 공유한다. Libnetwork가 커널의 네트워크 기능을 이용하여 컨테이너의 네트워크 환경을 자동으로 구성한다.
 
 | 핵심 기술 | 개념 | 역할 및 특징 |
 | --- | --- | --- |
@@ -887,16 +865,16 @@ Ubuntu 호스트와 Rocky Linux 10 컨테이너의 커널 버전이 동일함을
 
 | 명령어 | 확인할 내용 |
 | --- | --- |
-| <code>uname -r</code> | 호스트의 실행 중인 커널 버전 |
-| <code>docker exec -it rocky10 uname -r</code> | 컨테이너가 사용하는 커널 버전 |
-| <code>docker exec -it rocky10 cat /etc/os-release</code> | 컨테이너 배포판 정보 |
-| <code>ip link show type veth</code> | 호스트 네임스페이스의 veth 인터페이스 |
-| <code>bridge link</code> | Bridge 포트 연결 상태 |
-| <code>ip link show master docker0</code> | docker0에 연결된 인터페이스 |
-| <code>docker network inspect bridge</code> | 기본 Bridge 네트워크의 IPAM 및 컨테이너 연결 정보 |
-| <code>ip route</code> | 호스트 라우팅 테이블 |
+| `uname -r` | 호스트의 실행 중인 커널 버전 |
+| `docker exec -it rocky10 uname -r` | 컨테이너가 사용하는 커널 버전 |
+| `docker exec -it rocky10 cat /etc/os-release` | 컨테이너 배포판 정보 |
+| `ip link show type veth` | 호스트 네임스페이스의 veth 인터페이스 |
+| `bridge link` | Bridge 포트 연결 상태 |
+| `ip link show master docker0` | docker0에 연결된 인터페이스 |
+| `docker network inspect bridge` | 기본 Bridge 네트워크의 IPAM 및 컨테이너 연결 정보 |
+| `ip route` | 호스트 라우팅 테이블 |
 
-<b>한 줄 정리:</b> Libnetwork는 Docker의 네트워크 관리자이고, Netlink는 커널에 설정을 전달하는 인터페이스이며, 실제 veth Pair를 생성하고 프레임을 전달하는 기능은 호스트 Linux Kernel이 제공한다.
+**한 줄 정리:** Libnetwork는 Docker의 네트워크 관리자이고, Netlink는 커널에 설정을 전달하는 인터페이스이며, 실제 veth Pair를 생성하고 프레임을 전달하는 기능은 호스트 Linux Kernel이 제공한다.
 
 [공개 제외: 인증·접속 관련 내용]
 

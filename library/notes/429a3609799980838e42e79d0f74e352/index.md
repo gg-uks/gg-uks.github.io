@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Docker 1일차 원본"
+title: "Docker 1일차 · 최초 강의 기록"
 permalink: /library/notes/429a3609799980838e42e79d0f74e352/
 render_with_liquid: false
 toc: true
@@ -8,17 +8,25 @@ library_group: docker
 library_order: 1
 library_archive: false
 library_empty: false
+library_summary: "컨테이너, 가상화, Docker 설치"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/docker/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+컨테이너, 가상화, Docker 설치.
 
-<p>
+## 핵심 정리
+
+- VM과 컨테이너는 커널 공유 여부와 실행 단위가 다르다.
+- Namespace는 격리, cgroups는 자원 제어에 활용한다.
+- 전용 디스크 마운트와 Docker 설치 후 실제 저장 경로를 확인한다.
+
+## 세부 필기와 실습
+
 Docker . docks  \<- 참조해서 
-</p>
 
-이미지 : <b>애플리케이션을 실행하기 위한 패키지</b>
+
+이미지 : **애플리케이션을 실행하기 위한 패키지**
 
 컨테이너: 이미지를 기반으로 생성된 격리된 실행 환경.
 한마디로 = 프로세스다
@@ -29,7 +37,7 @@ Docker . docks  \<- 참조해서
 Docker → Kubernetes
      ㄴ orchestration tools
 
-pod : <b>파드(Pod)</b>는 [<b>쿠버네티스(Kubernetes)</b>](https://kubernetes.io/ko/docs/concepts/workloads/pods/)에서 생성하고 관리하는 <b>가장 작은 배포·실행 단위</b>로, <b>1개 이상의 컨테이너를 감싸는 논리적 그룹</b>
+pod : **파드(Pod)**는 [**쿠버네티스(Kubernetes)**](https://kubernetes.io/ko/docs/concepts/workloads/pods/)에서 생성하고 관리하는 **가장 작은 배포·실행 단위**로, **1개 이상의 컨테이너를 감싸는 논리적 그룹**
 
 규격화  (표준) Layout 을 제공
 
@@ -37,9 +45,9 @@ pod : <b>파드(Pod)</b>는 [<b>쿠버네티스(Kubernetes)</b>](https://kuberne
 
 이미지 → 고정된 환경
 
-<p>
+
 컨테이너의 실체 
-</p>
+
 
 실체는 image 복제본을 Host Os 에 생성
 
@@ -54,13 +62,13 @@ pod : <b>파드(Pod)</b>는 [<b>쿠버네티스(Kubernetes)</b>](https://kuberne
 | PID | 프로세스를 식별하는 고유 번호 |
 | nohup | 터미널 종료 후에도 프로세스를 유지하는 명령어 |
 
-<p>
+
 독립성 = 독립된 프로세스
 격리성 =  iptables 
-</p>
 
-- <b>독립성(Independence)</b> : 각 컨테이너가 독립된 프로세스로 실행되는 특성.
-- <b>격리성(Isolation)</b> : Namespace와 iptables 등의 기술을 통해 컨테이너 간 프로세스, 파일 시스템, 네트워크 접근을 분리하는 특성.
+
+- **독립성(Independence)** : 각 컨테이너가 독립된 프로세스로 실행되는 특성.
+- **격리성(Isolation)** : Namespace와 iptables 등의 기술을 통해 컨테이너 간 프로세스, 파일 시스템, 네트워크 접근을 분리하는 특성.
 
 컨테이너는 게이트웨이가 있다.
 
@@ -73,13 +81,13 @@ stataless : 휘발성
 init = PID1  ←올드버전
 systemd = PID1
 
-<p>
-컨테이너는 PID1번은 애플리케이션 이다 
-</p>
 
-<p>
+컨테이너는 PID1번은 애플리케이션 이다 
+
+
+
 컨테이너는 여러개 생성 가능 근데 호스트 OS에 제약에 맞춰서 생성이 가능하다 
-</p>
+
 
 컨테이너는 크게 3가지 종류있다
 
@@ -87,9 +95,9 @@ systemd = PID1
 
 커널있는 우분투 → docker(도커 데몬이 자원을 넘겨줌)→ 컨테이너
 
-<p>
+
 컨테이너화 
-</p>
+
 
 롤링업데이트 = 점진적 업데이트
 블루웨어 업데이트 = 한번에 끄고 한번에 키고 교환하는 업데이트
@@ -100,12 +108,12 @@ Automatic-Bin-packing = 리소스 양만큼 제한으로 할당해준다
 
 CPU = 타임스케쥴링 기법
 
-<b>Cluster > Node > Pod > Container</b>
+**Cluster > Node > Pod > Container**
 
-- <b>Container:</b> 애플리케이션의 실행 환경
-- <b>Pod:</b> 하나 이상의 컨테이너를 묶는 최소 배포 단위
-- <b>Node:</b> 여러 Pod를 실행하는 서버
-- <b>Cluster:</b> Node들을 통합하여 관리하는 환경
+- **Container:** 애플리케이션의 실행 환경
+- **Pod:** 하나 이상의 컨테이너를 묶는 최소 배포 단위
+- **Node:** 여러 Pod를 실행하는 서버
+- **Cluster:** Node들을 통합하여 관리하는 환경
 
 
 MSA - > 그물망 서비스
@@ -123,9 +131,9 @@ Debian 계열 : debian, ubuntu
 
 퓨즈 : 파일시스템 유저 스페이스
 
-<p>
+
 name space = 네트워크와 관련된것들  iptables 만들어준것등등 
-</p>
+
 
 HARBOR → 이미지 저장소
 
@@ -134,23 +142,14 @@ HARBOR → 이미지 저장소
 LXC 기술을 이용하여 도커를 만들었다.
 
 
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
-
-
 CHROOT : 독립된 컨테이너 환경
 cgroups: 생성된 컨테이너에 자원 할당
 network namespaces :  container에 IP등을 배치하여 독립된 가상 환경을 제공한다.
 
 
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
-
 ---
 
-# 12/01 Docker 핵심 용어 및 실습 정리
+## 12/01 Docker 핵심 용어 및 실습 정리
 
 
 기존 강의 필기는 위에 그대로 보존하였다. 아래는 기존 필기의 핵심 단어를 복습하기 쉽게 정리하고, 실제 터미널에서 확인한 실습을 추가한 내용이다. 일부 개념은 정확한 이해를 위해 보충 설명을 덧붙였다.
@@ -220,7 +219,7 @@ network namespaces :  container에 IP등을 배치하여 독립된 가상 환경
 | RHEL 계열 | Red Hat Enterprise Linux와 관련된 Linux 배포판 계열. | Rocky Linux 등에서 RPM/DNF 기반 패키지 관리를 사용한다. |
 | Debian 계열 | Debian 기반 Linux 배포판 계열. | Ubuntu 등에서 DEB/APT 기반 패키지 관리를 사용한다. |
 
-<b>구조 암기:</b> Cluster → Node → Pod → Container
+**구조 암기:** Cluster → Node → Pod → Container
 
 ## 4. 오늘 실습 관련 핵심 용어
 
@@ -243,7 +242,7 @@ network namespaces :  container에 IP등을 배치하여 독립된 가상 환경
 
 ---
 
-# 5. 실습 — Docker 전용 디스크 구성 및 공식 설치
+## 5. 실습 — Docker 전용 디스크 구성 및 공식 설치
 
 실습일: 
 

@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Docker 2일차 이전 페이지"
+title: "Docker 2일차 · 이전 페이지"
 permalink: /library/notes/42aa360979998086bb11f81b7096d44d/
 render_with_liquid: false
 toc: true
@@ -8,11 +8,18 @@ library_group: docker
 library_order: 5
 library_archive: false
 library_empty: true
+library_summary: "일차별 노트 참조"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/docker/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+일차별 노트 참조.
+
+## 핵심 정리
+
+- 이 페이지는 별도 본문이 없는 이전 참조 페이지다. 상세 내용은 Docker 2일차 글을 확인한다.
+
+## 세부 필기와 실습
 
 *조회 가능한 본문 없음.*
 

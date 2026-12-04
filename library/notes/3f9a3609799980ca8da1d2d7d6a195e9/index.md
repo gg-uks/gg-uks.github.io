@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "더비즈온 8기 원본 목차 및 NAT 복습"
+title: "더비즈온 8기 · NAT 복습 및 학습 목차"
 permalink: /library/notes/3f9a3609799980ca8da1d2d7d6a195e9/
 render_with_liquid: false
 toc: true
@@ -8,11 +8,20 @@ library_group: overview
 library_order: 1
 library_archive: false
 library_empty: false
+library_summary: "전체 과목과 SNAT/DNAT 복습"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/overview/)
 
-> Notion 원본 학습 필기. 공개용 접속 정보와 첨부 이미지는 제외합니다.
+전체 과목과 SNAT/DNAT 복습.
+
+## 핵심 정리
+
+- SNAT는 요청의 출발지 주소를 변경한다. 내부 PC의 외부 통신 예시를 떠올린다.
+- DNAT는 목적지 주소를 변경한다. 외부 요청을 내부 웹 서버로 전달하는 예시와 연결한다.
+- 전체 학습 자료는 기술 서재에서 과목별로 찾는다.
+
+## 세부 필기와 실습
 
 [리눅스](/library/notes/3f9a3609799980bb8a4bdcd35ecdd2fd/)
 

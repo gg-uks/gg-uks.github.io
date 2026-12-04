@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "용어 정리 및 면접 질문"
+title: "용어 정리와 면접 질문"
 permalink: /library/notes/401a360979998066b19ede83b6cf1b9f/
 render_with_liquid: false
 toc: true
@@ -8,15 +8,24 @@ library_group: troubleshooting
 library_order: 2
 library_archive: false
 library_empty: false
+library_summary: "스트림 데이터, cgroups, 인프라 면접 복습"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/troubleshooting/)
 
-> Notion 원본 학습 필기. 공개용 접속 정보와 첨부 이미지는 제외합니다.
+스트림 데이터, cgroups, 인프라 면접 복습.
+
+## 핵심 정리
+
+- 스트림 데이터는 연속적으로 유입되는 데이터다. cgroups는 자원 사용량을 관리하는 커널 기능이다.
+- 면접 질문은 RAID, VM과 컨테이너, 서버 성능 저하, 로그 수집 장애, IAM·NACL·SG·ALB·NLB, 하이브리드·멀티클라우드 중심이다.
+- 아래 질문을 실제 프로젝트와 연결해 답변을 연습한다.
+
+## 세부 필기와 실습
 
 스트림 데이터(Stream Data 예방): 흘러들어오는 데이터
 
-> 원본 첨부 이미지: 공개 검토 전이라 미이전
+
 
 cgroup : 자원할당 제어 커널기술
 

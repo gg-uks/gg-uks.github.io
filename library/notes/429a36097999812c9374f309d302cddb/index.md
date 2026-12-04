@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Troubleshooting 통합 필기"
+title: "Troubleshooting · 오류와 면접 복습"
 permalink: /library/notes/429a36097999812c9374f309d302cddb/
 render_with_liquid: false
 toc: true
@@ -8,13 +8,22 @@ library_group: troubleshooting
 library_order: 90
 library_archive: true
 library_empty: false
+library_summary: "실제 오류, 원인·검증, 기술 면접"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/troubleshooting/)
 
-> Notion 원본 학습 필기. 공개용 접속 정보와 첨부 이미지는 제외합니다.
+실제 오류, 원인·검증, 기술 면접.
 
-# 07. Troubleshooting & Interview
+## 핵심 정리
+
+- 재부팅 차단은 로그인 세션, Docker 명령 오류는 오타, 저장 경로 차이는 containerd 저장 방식부터 확인한다.
+- VM과 컨테이너, Namespace와 cgroups, SNAT와 DNAT를 구분한다.
+- 원본의 장애 해결 표와 면접 질문을 아래에 정리한다.
+
+## 세부 필기와 실습
+
+## 07. Troubleshooting & Interview
 
 오류를 해결 과정 중심으로 기록하고 기술 면접을 대비한다.
 
@@ -39,7 +48,7 @@ library_empty: false
 
 ---
 
-# 상세 학습 자료
+## 상세 학습 자료
 
 용어정리
 
@@ -47,7 +56,7 @@ library_empty: false
 
 스트림 데이터(Stream Data 예방): 흘러들어오는 데이터
 
-\[원본 이미지: 원본 페이지에서 확인\]
+
 
 cgroup : 자원할당 제어 커널기술
 

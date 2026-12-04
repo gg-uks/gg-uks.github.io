@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Docker 3일차 상세 학습 노트"
+title: "Docker 3일차 · 이미지 관리와 백업"
 permalink: /library/notes/42aa3609799980998588fc2952b25219/
 render_with_liquid: false
 toc: true
@@ -8,16 +8,26 @@ library_group: docker
 library_order: 4
 library_archive: false
 library_empty: false
+library_summary: "Registry, Dockerfile, Crawler, 자원 제한, 백업"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/docker/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+Registry, Dockerfile, Crawler, 자원 제한, 백업.
 
-# 🐳 Docker 3일차 \| 이미지 관리 · 네트워크 · 백업
+## 핵심 정리
+
+- Registry는 이미지 배포를 담당한다. docker tag·push·pull과 save·load의 목적을 구분한다.
+- Python 크롤러와 MongoDB는 사용자 정의 네트워크에서 컨테이너 이름으로 연결한다.
+- CPU·메모리·I/O 제한과 볼륨의 역할을 확인한다.
+- 백업은 이미지 저장 → 원격 전송 → 복원 → 웹 응답 검증까지 진행했다. 이미지 백업은 DB 데이터 백업과 별개다.
+
+## 세부 필기와 실습
+
+## 🐳 Docker 3일차 \| 이미지 관리 · 네트워크 · 백업
 
 
-<b>오늘의 핵심</b>
+**오늘의 핵심**
 
 이미지의 레이어 구조와 불변성을 이해하고, Registry를 통해 이미지를 관리하며, 컨테이너 네트워크와 자원을 설정한다. 이미지 백업은 저장 → 원격 전송 → 복원 → 서비스 검증까지 수행한다.
 
@@ -49,15 +59,15 @@ Container (실행 프로세스)
 
 | 명령어 | 용도 |
 | --- | --- |
-| <code>docker images</code> | 로컬 이미지 확인 |
-| <code>docker search httpd</code> | Docker Hub 이미지 검색 |
-| <code>docker pull httpd:2.4</code> | 이미지 다운로드 |
-| <code>docker history httpd:2.4</code> | 이미지 생성 이력 및 레이어 관련 정보 확인 (원본 Dockerfile 전체는 아님) |
-| <code>docker image inspect httpd:2.4</code> | OS, 설정, 레이어 등 메타데이터 확인 |
-| <code>docker image inspect --format '{{.Os}}' httpd:2.4</code> | OS 필드만 추출 |
-| <code>docker commit 컨테이너 이미지:태그</code> | 쓰기 레이어의 변경 내용을 새 이미지로 저장 (볼륨 제외) |
-| <code>docker image prune</code> | 미사용 dangling 이미지 정리 |
-| <code>docker system df</code> | Docker 디스크 사용량 확인 |
+| `docker images` | 로컬 이미지 확인 |
+| `docker search httpd` | Docker Hub 이미지 검색 |
+| `docker pull httpd:2.4` | 이미지 다운로드 |
+| `docker history httpd:2.4` | 이미지 생성 이력 및 레이어 관련 정보 확인 (원본 Dockerfile 전체는 아님) |
+| `docker image inspect httpd:2.4` | OS, 설정, 레이어 등 메타데이터 확인 |
+| `docker image inspect --format '{{.Os}}' httpd:2.4` | OS 필드만 추출 |
+| `docker commit 컨테이너 이미지:태그` | 쓰기 레이어의 변경 내용을 새 이미지로 저장 (볼륨 제외) |
+| `docker image prune` | 미사용 dangling 이미지 정리 |
+| `docker system df` | Docker 디스크 사용량 확인 |
 
 ### Registry 업로드 순서
 
@@ -85,7 +95,7 @@ docker pull gcr.io/sample/httpd:2.4
 
 | 방식 | 목적 |
 | --- | --- |
-| <code>docker commit</code> | 실행 중 변경한 컨테이너를 새 이미지로 저장하는 임시 스냅샷 |
+| `docker commit` | 실행 중 변경한 컨테이너를 새 이미지로 저장하는 임시 스냅샷 |
 | Jenkins + Dockerfile | Git 소스 기반으로 동일한 환경을 재현하고 테스트·빌드·배포 자동화 |
 
 ## 03. 네트워크 실습 \| Python Crawler + MongoDB
@@ -142,21 +152,16 @@ db.news_data.find().pretty()
 ### 원본 실습 사진
 
 
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
-
-
 ## 04. 컨테이너 자원 제한
 
 | 리소스 | 옵션 예시 | 의미 |
 | --- | --- | --- |
-| CPU | <code>--cpus=0.5</code> | CPU 0.5개 분량의 실행 시간 제한 |
-| CPU quota | <code>--cpu-period=100000 --cpu-quota=50000</code> | 100ms 중 50ms 사용 허용 |
-| CPU shares | <code>--cpu-shares=512</code> | CPU 경합 시 상대 가중치 |
-| Memory | <code>--memory=512m</code> | 메모리 최대 512MiB |
-| IOPS | <code>--device-read-iops=/dev/sdb:1000</code> | 초당 읽기 I/O 횟수 |
-| BPS | <code>--device-read-bps=/dev/sdb:100mb</code> | 초당 읽기 데이터량 제한 |
+| CPU | `--cpus=0.5` | CPU 0.5개 분량의 실행 시간 제한 |
+| CPU quota | `--cpu-period=100000 --cpu-quota=50000` | 100ms 중 50ms 사용 허용 |
+| CPU shares | `--cpu-shares=512` | CPU 경합 시 상대 가중치 |
+| Memory | `--memory=512m` | 메모리 최대 512MiB |
+| IOPS | `--device-read-iops=/dev/sdb:1000` | 초당 읽기 I/O 횟수 |
+| BPS | `--device-read-bps=/dev/sdb:100mb` | 초당 읽기 데이터량 제한 |
 
 ```bash
 docker run -d --name limited-nginx --cpus=0.5 --memory=512m nginx
@@ -169,7 +174,7 @@ IOPS는 처리 횟수, BPS는 데이터 처리량이다. I/O 제한은 실제 �
 ## 05. 이미지 백업 및 복원 \| HostOS01 → HostOS02
 
 
-<b>실습 결과: 성공</b>
+**실습 결과: 성공**
 
 HostOS01에서 이미지 2개를 압축하여 HostOS02로 전송했다. HostOS02에서 두 이미지를 load했고, PHP 컨테이너를 실행하여 [localhost:8005](http://localhost:8005)에서 HTML 응답까지 확인했다.
 
@@ -238,7 +243,7 @@ docker ps
 curl localhost:8005
 ```
 
-실제 결과: <code>Loaded image: namguk/phpserver:1.0</code>, <code>Loaded image: namguk/myweb:1.0</code>, PHP 컨테이너 Up, HTML 응답에 <code>Welcome to the Container world~!</code> 확인. 이미지 ID도 PHP의 경우 <code>3d38a689b028</code>로 동일했다.
+실제 결과: `Loaded image: namguk/phpserver:1.0`, `Loaded image: namguk/myweb:1.0`, PHP 컨테이너 Up, HTML 응답에 `Welcome to the Container world~!` 확인. 이미지 ID도 PHP의 경우 `3d38a689b028`로 동일했다.
 
 ### 트러블슈팅
 
@@ -287,7 +292,7 @@ GitHub → Jenkins → Harbor → Docker Swarm Cluster
 ```
 
 
-<b>실무 적용 포인트</b>
+**실무 적용 포인트**
 
 백업 전용 서버는 평소 TAR만 보관해도 되며 Docker 설치가 필수는 아니다. load는 복원 가능성 검증 또는 대기 서버 준비에 사용한다. Harbor는 중앙 이미지 배포용이며, Harbor 자체와 DB·볼륨 설정은 별도 백업해야 한다. docker save/load는 컨테이너 실행 상태와 볼륨 데이터를 백업하지 않는다.
 
