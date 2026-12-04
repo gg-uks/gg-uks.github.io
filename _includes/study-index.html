@@ -1,0 +1,6 @@
+{% assign entries = site.categories[include.category] | sort: "study_order" %}
+<p>{{ include.description }} · {{ entries.size }}개 글</p>
+<div class="entries-list">
+{% for post in entries %}{% include archive-single.html type="list" %}{% endfor %}
+</div>
+<p><a href="{{ '/study/' | relative_url }}">← 전체 학습 기록</a></p>

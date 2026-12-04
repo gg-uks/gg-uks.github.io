@@ -18,6 +18,7 @@
               <a
                 href="{{ link.url | relative_url }}"
                 {% if link.description %} title="{{ link.description }}"{% endif %}
+                {% if page.url == link.url %} aria-current="page"{% elsif link.url != '/' and page.url contains link.url %} aria-current="page"{% elsif link.url == '/study/' and page.url contains '/posts/' %} aria-current="page"{% endif %}
                 {% if link.target %} target="{{ link.target }}"{% endif %}
               >{{ link.title }}</a>
             </li>

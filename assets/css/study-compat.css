@@ -13,3 +13,39 @@ html[data-theme=dark]{--journal-paper:#252a34;--journal-soft:#303640;--journal-l
 .page__content .mermaid{background:transparent;text-align:center;overflow:auto}
 .page__content .mermaid svg{max-width:100%;height:auto}
 .project-detail-heading h2{display:none}
+
+/* One shared Minimal Mistakes frame for the archive and article layouts. */
+#main{max-width:1280px;margin-inline:auto;padding-inline:1.25rem}
+#main>.archive,#main>.page{margin-top:1rem;min-width:0}
+#main>.page>.page__inner-wrap{margin-top:0}
+#main .page__title{line-height:1.35;letter-spacing:-.025em;font-size:1.65rem;margin:0 0 .9rem;font-weight:700}
+#main .archive__item-title{font-size:1.14rem;line-height:1.5;letter-spacing:-.015em}
+#main .archive__item-title a{color:var(--journal-accent)}
+#main .archive__item-excerpt{font-size:.86rem;line-height:1.7}
+#main .study-index-item{padding:.85rem 0 1rem;border-bottom:1px solid var(--journal-line)}
+#main .study-index-item h2{margin:.15rem 0 .3rem}
+#main .study-index-item h3{font-size:.93rem;margin:1rem 0 .35rem}
+#main .study-index-item p,#main .study-index-item li{font-size:.88rem;line-height:1.7}
+#main .study-index-meta{font-size:.74rem!important;color:var(--journal-muted)}
+#main .study-back{font-size:.8rem;color:var(--journal-muted)}
+#main .sidebar{opacity:1}
+#main .sidebar .nav__list .nav__sub-title{color:var(--journal-text);font-weight:700}
+#main .page__content .lib-search-area{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;margin:1rem 0 1.25rem}
+#main .lib-search-area label{font-size:.8rem;font-weight:600;margin:0;flex-basis:100%}
+#main .lib-search-area input{flex:1;min-width:0;font-size:.86rem;margin:0;padding:.55rem .7rem;background:var(--journal-paper);color:var(--journal-text);border:1px solid var(--journal-line);border-radius:3px}
+#main .lib-search-area small{font-size:.75rem;color:var(--journal-muted)}
+#main .lib-hint,#main .lib-archive>p{font-size:.82rem;color:var(--journal-muted)}
+#main .lib-key-section h3{font-size:1.02rem;margin:1.4rem 0 .4rem}
+#main .lib-key-list{margin:0}
+#main .lib-key{display:grid;grid-template-columns:minmax(110px,30%) minmax(0,1fr);gap:.75rem;padding:.65rem 0;border-bottom:1px solid var(--journal-line);font-size:.87rem;line-height:1.6}
+#main .lib-key dt,#main .lib-key dd{margin:0;font-size:inherit;min-width:0;overflow-wrap:anywhere}
+#main .lib-key dt{font-weight:600}
+#main .lib-archive{margin:1.3rem 0;padding:.7rem 0;border-block:1px solid var(--journal-line)}
+#main .lib-archive summary{cursor:pointer;font-size:.9rem;font-weight:600}
+#main .lib-article,#main .lib-note{display:block;padding:.55rem 0;border-bottom:1px solid var(--journal-line);font-size:.85rem;line-height:1.5}
+#main .lib-article small,#main .lib-note small{display:block;color:var(--journal-muted);font-size:.75rem;font-weight:400}
+#main .lib-article:last-child,#main .lib-note:last-child{border-bottom:0}
+#main [data-note][hidden],#main .lib-key-section[hidden],#lib-empty[hidden]{display:none!important}
+@media(min-width:1024px){#main{display:grid;grid-template-columns:210px minmax(0,1fr);gap:2rem;align-items:start}#main:after{display:none}#main>.sidebar{grid-column:1;width:auto!important;float:none!important;min-width:0}#main>.archive,#main>.page{grid-column:2;width:100%!important;float:none!important;padding-inline-end:0!important;max-width:none!important}#main>.page .sidebar__right{position:relative;top:auto;float:none;width:auto;margin:0 0 1.2rem;padding:0;inset-inline-end:auto}}
+@media(min-width:1440px){#main>.archive,#main>.page{padding-inline-end:190px!important}#main>.page .sidebar__right{float:inline-end;position:sticky;top:2rem;width:190px;margin-inline-end:-190px;padding-inline-start:1rem}}
+@media(max-width:600px){#main{padding-inline:1rem}#main .page__title{font-size:1.4rem}#main .lib-key{grid-template-columns:1fr;gap:.2rem}}

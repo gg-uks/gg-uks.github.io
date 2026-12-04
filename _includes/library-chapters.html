@@ -31,7 +31,7 @@
 
 <div class="lib-note-list">
 {% for note in main_notes %}
-<a class="lib-note" href="{{ note.url | relative_url }}" data-note="{{ note.title | escape }} {{ note.library_summary | escape }}"><span class="lib-number">{{ forloop.index | prepend: '0' | slice: -2,2 }}</span><span><strong>{{ note.title }}</strong><small>{{ note.library_summary | default: "세부 학습 기록" }}</small></span><span class="lib-arrow" aria-hidden="true">›</span></a>
+<a class="lib-note" href="{{ note.url | relative_url }}" data-note="{{ note.title | escape }} {{ note.library_summary | escape }}"><span><strong>{{ note.title }}</strong><small>{{ note.library_summary | default: "세부 학습 기록" }}</small></span></a>
 {% endfor %}
 </div>
 {% endif %}
@@ -40,7 +40,7 @@
 {% if archived_notes.size > 0 %}
 <details id="lib-archive" class="lib-archive"><summary>통합 필기 및 이전 기록 ({{ archived_notes.size }}개)</summary><p>개별 단원과 중복된 내용이 포함되어 있습니다.</p>
 {% for note in archived_notes %}
-<a class="lib-note" href="{{ note.url | relative_url }}" data-note="{{ note.title | escape }} {{ note.library_summary | escape }}"><span><strong>{{ note.title }}</strong><small>{{ note.library_summary }}</small></span><span class="lib-arrow" aria-hidden="true">›</span></a>
+<a class="lib-note" href="{{ note.url | relative_url }}" data-note="{{ note.title | escape }} {{ note.library_summary | escape }}"><span><strong>{{ note.title }}</strong><small>{{ note.library_summary }}</small></span></a>
 {% endfor %}
 </details>
 {% endif %}

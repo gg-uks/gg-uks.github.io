@@ -1,7 +1,7 @@
 {% assign keywords = site.data.library_keywords[include.group] %}
 {% if keywords.size > 0 %}
 <div class="lib-keywords">
-<div class="lib-section">핵심 키워드 · {{ keywords.size }}개</div>
+<h2>핵심 키워드 · {{ keywords.size }}개</h2>
 <p class="lib-hint">한 줄로 복습하고, 키워드를 눌러 상세 내용을 확인하세요.</p>
 {% assign sections = keywords | group_by: "section" %}
 {% for section in sections %}
