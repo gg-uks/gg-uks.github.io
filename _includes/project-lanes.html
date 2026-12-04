@@ -1,0 +1,13 @@
+{% assign profile = site.data.project_profiles[include.id] %}
+{% if profile %}
+<div class="cv-architecture">
+<div class="cv-arch-heading"><span>구성 요약</span><small>Architecture</small></div>
+{% for lane in profile.lanes %}
+<div class="cv-lane"><span class="cv-lane-label">{{ lane.label }}</span><div class="cv-lane-nodes">
+{% for node in lane.nodes %}
+<span class="cv-node">{{ node | escape }}</span>{% unless forloop.last %}{% if lane.parallel %}<span class="cv-separator" aria-hidden="true">·</span>{% else %}<span class="cv-arrow" aria-hidden="true">→</span>{% endif %}{% endunless %}
+{% endfor %}
+</div></div>
+{% endfor %}
+</div>
+{% endif %}

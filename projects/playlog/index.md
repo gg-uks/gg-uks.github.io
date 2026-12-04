@@ -22,6 +22,8 @@ toc: true
 
 ## 2. 아키텍처
 
+<div class="cv-case-header" style="padding:0!important;border:0!important">{% include project-lanes.html id="playlog" %}</div>
+
 ~~~mermaid
 flowchart TD
     U[Client] --> N[NAT Gateway]

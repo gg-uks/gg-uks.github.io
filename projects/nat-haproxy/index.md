@@ -22,6 +22,8 @@ toc: true
 
 ## 2. 아키텍처
 
+<div class="cv-case-header" style="padding:0!important;border:0!important">{% include project-lanes.html id="nat-haproxy" %}</div>
+
 ~~~mermaid
 flowchart TD
     C[외부 클라이언트] --> N[NAT Gateway]
