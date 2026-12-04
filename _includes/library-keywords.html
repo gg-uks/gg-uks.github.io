@@ -5,7 +5,7 @@
 <p class="lib-hint">한 줄로 복습하고, 키워드를 눌러 상세 내용을 확인하세요.</p>
 {% assign sections = keywords | group_by: "section" %}
 {% for section in sections %}
-<section class="lib-key-section"><h3>{{ section.name }}</h3>
+<section class="lib-key-section" id="keyword-{{ forloop.index }}"><h3>{{ section.name }}</h3>
 <dl class="lib-key-list">
 {% for item in section.items %}
 <div class="lib-key" data-note="{{ item.keyword | escape }} {{ item.definition | escape }}"><dt><a href="{{ item.url | relative_url }}">{{ item.keyword }}</a></dt><dd>{{ item.definition }}</dd></div>

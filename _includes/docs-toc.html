@@ -1,0 +1,7 @@
+{% assign keyset = site.data.library_keywords[include.group] %}
+{% assign keysections = keyset | group_by: "section" %}
+<aside class="docs-toc" aria-label="이 페이지의 목차"><div class="docs-nav-label">이 페이지에서</div><nav>
+{% for section in keysections %}<a href="#keyword-{{ forloop.index }}">{{ section.name | escape }}</a>{% endfor %}
+{% if keysections.size > 0 %}<a href="#docs-articles">기술 글 및 실습</a>{% endif %}
+<a href="#docs-full">상세 필기</a><a href="#docs-archive">통합 기록</a>
+</nav></aside>

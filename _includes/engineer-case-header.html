@@ -1,0 +1,9 @@
+{% assign project = site.data.projects | where: "id", include.id | first %}
+{% include engineer-style.html %}
+<div class="eng-shell eng-detail"><header class="eng-hero"><div class="eng-topline">Case study / {{ project.period }}</div>
+<h2>{{ project.title | escape }}</h2><p>{{ project.summary }}</p>
+<p class="eng-role"><strong>담당 / 실습 범위</strong>{{ project.role }}</p>
+<div class="eng-stack">{% for tech in project.stack %}<span>{{ tech }}</span>{% endfor %}</div>
+<div class="eng-evidence">{{ project.evidence }}</div>
+<div class="eng-nav"><a href="{{ '/projects/' | relative_url }}">← 전체 프로젝트</a><a href="{{ project.repo }}">GitHub ↗</a></div>
+</header></div>

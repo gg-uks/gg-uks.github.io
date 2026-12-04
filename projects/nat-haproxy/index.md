@@ -6,7 +6,7 @@ mermaid: true
 toc: true
 ---
 
-[← 프로젝트 목록](/projects/) · [GitHub 원본](https://github.com/gg-uks/NAT-Haproxy)
+{% include engineer-case-header.html id="nat-haproxy" %}
 
 | 구분 | 내용 |
 | --- | --- |

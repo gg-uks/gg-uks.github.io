@@ -40,4 +40,25 @@
 .blog-project .blog-links{margin-top:.65rem;font-size:.78rem}
 .blog-subintro{margin:1rem 0 1.5rem;line-height:1.7;max-width:40rem}
 @media(max-width:560px){.blog-topic-grid{grid-template-columns:1fr}.blog-project{grid-template-columns:1fr;gap:.25rem}.blog-project .blog-period{padding-top:0}.blog-intro{padding-top:.7rem}.blog-feature{padding:1.1rem}}
+
+.blog-shell{--blog-accent:#2563a4;max-width:760px}
+[data-mode=dark] .blog-shell{--blog-accent:#91b8ed}
+@media(prefers-color-scheme:dark){html:not([data-mode=light]) .blog-shell{--blog-accent:#91b8ed}}
+.blog-intro{padding:1.3rem 0 2rem}
+.blog-intro h2{font-size:clamp(1.9rem,4.3vw,2.9rem)!important;letter-spacing:-.045em}
+.blog-intro p{font-size:.98rem;line-height:1.85}
+.blog-feature{border:0!important;border-left:3px solid var(--blog-accent)!important;border-radius:0;background:transparent;padding:.2rem 0 .2rem 1.3rem}
+.blog-feature:hover{background:transparent}
+.blog-topic-grid{gap:0 1.5rem}
+.blog-topic{border:0!important;border-bottom:1px solid var(--blog-border)!important;border-radius:0;padding:.85rem 0}
+.blog-topic strong{font-weight:650;text-transform:none}
+.blog-entry{padding:1.15rem 0}
+.blog-section{margin:2.65rem 0}
+.blog-section-head h2{font-size:1.22rem!important}
+.blog-entry h3{font-size:1.16rem!important;letter-spacing:-.025em}
+.blog-home .blog-project{padding:1rem 0}
+.blog-home .blog-project .blog-role,.blog-home .blog-project .blog-tech{display:none}
+.blog-home .blog-project .blog-links{margin-top:.45rem}
+.blog-home .blog-project .blog-links a:last-child{display:none}
+.blog-kicker{letter-spacing:.11em}
 </style>

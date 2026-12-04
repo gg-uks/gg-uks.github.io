@@ -6,7 +6,7 @@ mermaid: true
 toc: true
 ---
 
-[← 프로젝트 목록](/projects/) · [GitHub 원본](https://github.com/gg-uks/Python_Project)
+{% include engineer-case-header.html id="omm" %}
 
 | 구분 | 내용 |
 | --- | --- |

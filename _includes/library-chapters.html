@@ -2,6 +2,8 @@
 {% assign main_notes = notes | where: "library_archive", false %}
 {% assign archived_notes = notes | where: "library_archive", true %}
 <div class="lib-search-area"><label for="lib-search">단원 검색</label><input id="lib-search" type="search" placeholder="키워드·명령어 검색" autocomplete="off"><small id="lib-count" aria-live="polite">{% assign keywords = site.data.library_keywords[include.group] %}{{ keywords.size | default: 0 }}개 키워드</small></div>
+{% include library-keywords.html group=include.group %}
+<div id="docs-articles"></div>
 {% assign category_names = "" %}
 {% case include.group %}
 {% when "linux" %}{% assign category_names = "Linux,Network" %}
@@ -17,13 +19,13 @@
 {% for name in category_list %}{% assign related = related | concat: site.categories[name] %}{% endfor %}
 {% assign related = related | sort: "study_order" %}
 {% if related.size > 0 %}
-<details class="lib-archive" id="lib-articles" open><summary>기술 글 및 실습 ({{ related.size }}개)</summary>
+<details class="lib-archive" id="lib-articles"><summary>기술 글 및 실습 ({{ related.size }}개)</summary>
 {% for post in related %}
 <a class="lib-article" href="{{ post.url | relative_url }}" data-note="{{ post.title | escape }} {{ post.tags | join: ' ' | escape }}"><strong>{{ post.title | escape }}</strong><small>{{ post.categories | first }}</small></a>
 {% endfor %}
 </details>
 {% endif %}
-{% include library-keywords.html group=include.group %}
+<div id="docs-full"></div>
 {% if main_notes.size > 0 %}
 <details id="lib-full" class="lib-archive"><summary>전체 상세 필기 및 실습 ({{ main_notes.size }}개)</summary>
 
@@ -34,6 +36,7 @@
 </div>
 {% endif %}
 {% if main_notes.size > 0 %}</details>{% endif %}
+<div id="docs-archive"></div>
 {% if archived_notes.size > 0 %}
 <details id="lib-archive" class="lib-archive"><summary>통합 필기 및 이전 기록 ({{ archived_notes.size }}개)</summary><p>개별 단원과 중복된 내용이 포함되어 있습니다.</p>
 {% for note in archived_notes %}

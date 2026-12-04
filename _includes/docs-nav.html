@@ -1,0 +1,7 @@
+<aside class="docs-nav" aria-label="과목 메뉴"><div class="docs-nav-label">Tech notes</div><div class="docs-nav-links">
+<a href="{{ '/library/' | relative_url }}"{% if include.current == "home" %} aria-current="page"{% endif %}>전체 목차</a>
+{% for g in site.data.library_groups %}
+<a href="{{ g.url | relative_url }}"{% if g.id == include.current %} aria-current="page"{% endif %}>{{ g.title | escape }}</a>
+{% endfor %}
+<a href="{{ '/study/' | relative_url }}">모든 기술 글</a>
+</div></aside>
