@@ -4,29 +4,41 @@ title: Home
 toc: false
 ---
 
-{% include portfolio-style.html %}
-{% include library-style.html %}
+{% include blog-style.html %}
 
-<div class="pf-hero">
-  <div class="pf-eyebrow">Cloud &amp; DevOps · gg-uks</div>
-  <div class="pf-heading">Cloud &amp; DevOps Portfolio</div>
-  <p>리눅스 서버 운영, 네트워크, 데이터베이스, 데이터 파이프라인과 컨테이너 인프라를 공부하고 있습니다. 직접 구성한 환경과 문제 해결 과정을 기록합니다.</p>
-  <div class="pf-nav">
-    <a class="pf-primary" href="{{ '/projects/' | relative_url }}">프로젝트 보기 →</a>
-    <a class="pf-secondary" href="{{ '/library/' | relative_url }}">기술 서재 · 학습 노트</a>
-    <a class="pf-secondary" href="https://github.com/gg-uks">GitHub</a>
-  </div>
-</div>
-
-<div class="pf-section"><h2>Projects</h2><a href="{{ '/projects/' | relative_url }}">전체 보기</a></div>
-{% include portfolio-cards.html %}
-
-<div class="pf-section"><h2>TECH LIBRARY</h2><a href="{{ '/library/' | relative_url }}">전체 학습 노트</a></div>
-{% include library-cards.html %}
-<p><a href="{{ '/study/' | relative_url }}">주제별 빠른 복습</a></p>
-
-<div class="pf-section"><h2>최근 학습 기록</h2></div>
-{% assign study_posts = site.posts | where_exp: "post", "post.categories contains 'Docker'" %}
-{% for post in study_posts limit: 5 %}
-<div class="pf-study-row"><a href="{{ post.url | relative_url }}">{{ post.title }}</a><time>{{ post.date | date: "%Y.%m.%d" }}</time></div>
+<div class="blog-shell">
+<header class="blog-intro">
+  <div class="blog-kicker">GG-UKS · ENGINEERING LOG</div>
+  <h2>기록하며 배우는<br>인프라와 DevOps.</h2>
+  <p>서버를 직접 구축하고 운영하면서 배운 내용을 기록합니다. 명령어의 동작 원리부터 장애 해결, 데이터 플랫폼과 컨테이너 실습까지 정리하고 있습니다.</p>
+  <div class="blog-links"><a href="{{ '/study/' | relative_url }}">전체 글 →</a><a href="{{ '/library/' | relative_url }}">기술 노트</a><a href="{{ '/projects/' | relative_url }}">프로젝트</a><a href="https://github.com/gg-uks">GitHub ↗</a></div>
+</header>
+<section class="blog-section">
+<div class="blog-section-head"><h2>대표 글</h2></div>
+<a class="blog-feature" href="{{ '/posts/docker-day-3/' | relative_url }}">
+<div class="blog-meta"><span class="blog-category">Docker</span><span>실습 기록 · 2026.12.03</span></div>
+<h3>Docker 이미지, 다른 서버에서 어떻게 복구할까?</h3>
+<p>docker save로 이미지를 저장하고 원격 서버로 옮겨 서비스를 다시 실행했다. Registry와 이미지 백업은 어떤 차이가 있는지도 정리했다.</p>
+<span class="blog-read">글 읽기 →</span>
+</a>
+</section>
+<section class="blog-section">
+<div class="blog-section-head"><h2>최근 학습 기록</h2><a class="blog-more" href="{{ '/study/' | relative_url }}">전체 글 →</a></div>
+{% assign displayed = 0 %}
+{% for post in site.posts %}
+{% unless post.categories contains 'Study' or post.categories contains 'Projects' or post.url == '/posts/docker-day-3/' %}
+{% include blog-post-row.html post=post %}
+{% assign displayed = displayed | plus: 1 %}
+{% if displayed >= 6 %}{% break %}{% endif %}
+{% endunless %}
 {% endfor %}
+</section>
+<section class="blog-section">
+<div class="blog-section-head"><h2>주제별 기술 노트</h2><a class="blog-more" href="{{ '/library/' | relative_url }}">기술 노트 전체 →</a></div>
+{% include blog-topic-list.html %}
+</section>
+<section class="blog-section">
+<div class="blog-section-head"><h2>프로젝트</h2><a class="blog-more" href="{{ '/projects/' | relative_url }}">포트폴리오 →</a></div>
+{% include blog-project-list.html %}
+</section>
+</div>

@@ -1,0 +1,8 @@
+<div class="blog-topic-grid">
+{% for g in site.data.library_groups %}
+{% if g.id != 'overview' %}
+{% assign keys = site.data.library_keywords[g.id] %}
+<a class="blog-topic" href="{{ g.url | relative_url }}"><strong>{{ g.title | escape }}</strong><small>{{ g.description }}</small><span>{{ keys.size }}개 →</span></a>
+{% endif %}
+{% endfor %}
+</div>

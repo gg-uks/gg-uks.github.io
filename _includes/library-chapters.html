@@ -2,6 +2,27 @@
 {% assign main_notes = notes | where: "library_archive", false %}
 {% assign archived_notes = notes | where: "library_archive", true %}
 <div class="lib-search-area"><label for="lib-search">단원 검색</label><input id="lib-search" type="search" placeholder="키워드·명령어 검색" autocomplete="off"><small id="lib-count" aria-live="polite">{% assign keywords = site.data.library_keywords[include.group] %}{{ keywords.size | default: 0 }}개 키워드</small></div>
+{% assign category_names = "" %}
+{% case include.group %}
+{% when "linux" %}{% assign category_names = "Linux,Network" %}
+{% when "database" %}{% assign category_names = "Database" %}
+{% when "python" %}{% assign category_names = "Python" %}
+{% when "docker" %}{% assign category_names = "Docker" %}
+{% when "monitoring" %}{% assign category_names = "Monitoring" %}
+{% when "projects" %}{% assign category_names = "Projects" %}
+{% when "troubleshooting" %}{% assign category_names = "Troubleshooting" %}
+{% endcase %}
+{% assign category_list = category_names | split: "," %}
+{% assign related = "" | split: "," %}
+{% for name in category_list %}{% assign related = related | concat: site.categories[name] %}{% endfor %}
+{% assign related = related | sort: "study_order" %}
+{% if related.size > 0 %}
+<details class="lib-archive" id="lib-articles" open><summary>기술 글 및 실습 ({{ related.size }}개)</summary>
+{% for post in related %}
+<a class="lib-article" href="{{ post.url | relative_url }}" data-note="{{ post.title | escape }} {{ post.tags | join: ' ' | escape }}"><strong>{{ post.title | escape }}</strong><small>{{ post.categories | first }}</small></a>
+{% endfor %}
+</details>
+{% endif %}
 {% include library-keywords.html group=include.group %}
 {% if main_notes.size > 0 %}
 <details id="lib-full" class="lib-archive"><summary>전체 상세 필기 및 실습 ({{ main_notes.size }}개)</summary>
@@ -28,6 +49,7 @@ const count=document.getElementById("lib-count");
 const empty=document.getElementById("lib-empty");
 const archive=document.getElementById("lib-archive");
 const full=document.getElementById("lib-full");
+const articles=document.getElementById("lib-articles");
 if(!input||!count)return;
 const rows=Array.from(document.querySelectorAll("[data-note]"));
 input.addEventListener("input",function(){
@@ -35,6 +57,7 @@ const query=input.value.trim().toLocaleLowerCase();let n=0;let keyCount=0;let fo
 rows.forEach(function(row){const match=row.dataset.note.toLocaleLowerCase().includes(query);row.hidden=!match;if(match){n++;if(row.classList.contains("lib-key"))keyCount++;if(full&&full.contains(row))foundFull=true;if(archive&&archive.contains(row))foundArchive=true;}});
 if(query&&archive&&foundArchive)archive.open=true;
 if(query&&full&&foundFull)full.open=true;
+if(query&&articles&&Array.from(articles.querySelectorAll("[data-note]")).some(r=>!r.hidden))articles.open=true;
 document.querySelectorAll(".lib-key-section").forEach(s=>{s.hidden=!Array.from(s.querySelectorAll(".lib-key")).some(v=>!v.hidden);});
 count.textContent=query?n+"개 검색 결과":keyCount+"개 키워드";empty.hidden=n!==0;
 });

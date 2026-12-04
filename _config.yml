@@ -14,9 +14,9 @@ timezone: Asia/Seoul
 # jekyll-seo-tag settings › https://github.com/jekyll/jekyll-seo-tag/blob/master/docs/usage.md
 # ↓ --------------------------
 
-title: Cloud & DevOps Lab
+title: gg-uks.dev
 
-tagline: Infrastructure · Automation · Engineering
+tagline: Linux · Cloud · DevOps
 
 description: >- # used by seo meta and the atom feed
   Linux, Network, Database, Docker, Kubernetes 및 Cloud 인프라 학습과 실습 기록.

@@ -1,0 +1,10 @@
+{% for project in site.data.projects %}
+<article class="blog-project"><div class="blog-period">{{ project.period }}</div><div>
+<div class="blog-meta">{{ project.type }}</div>
+<h3><a href="{{ project.url | relative_url }}">{{ project.title | escape }}</a></h3>
+<p>{{ project.summary }}</p>
+<p class="blog-role">담당 · {{ project.role }}</p>
+<div class="blog-tech">{% for tech in project.stack %}<span>{{ tech }}</span>{% endfor %}</div>
+<div class="blog-links"><a href="{{ project.url | relative_url }}">프로젝트 기록 →</a><a href="{{ project.repo }}">GitHub ↗</a></div>
+</div></article>
+{% endfor %}

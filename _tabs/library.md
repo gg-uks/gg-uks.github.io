@@ -7,12 +7,10 @@ toc: false
 permalink: /library/
 ---
 
-{% include library-style.html %}
+{% include blog-style.html %}
 
-더비즈온 8기에서 공부한 내용을 과목별로 정리했습니다. 각 단원의 핵심 개념을 먼저 읽고, 필요한 명령어와 실습 기록을 이어서 확인할 수 있습니다.
-
-{% include library-cards.html %}
-
-[주제별 빠른 복습](/study/) · [프로젝트 포트폴리오](/projects/)
-
-공개용 학습 노트로 구성했으며 사진과 첨부파일, 인증 정보 및 개인 접속 정보는 제외했습니다. 실습 명령은 환경에 맞게 확인한 후 사용합니다.
+<div class="blog-shell">
+<p class="blog-subintro">수업과 실습에서 자주 확인하는 기술 개념을 한 문장으로 정리했습니다. 각 과목에서 키워드를 검색하고, 관련 명령어와 실습 기록을 찾아볼 수 있습니다.</p>
+{% include blog-topic-list.html %}
+<p class="blog-links" style="margin-top:1.4rem"><a href="{{ '/study/' | relative_url }}">전체 학습 글 →</a><a href="{{ '/library/overview/' | relative_url }}">통합 필기 및 보관 자료</a></p>
+</div>
