@@ -1,15 +1,18 @@
 {% assign notes = site.pages | where: "library_group", include.group | sort: "library_order" %}
 {% assign main_notes = notes | where: "library_archive", false %}
 {% assign archived_notes = notes | where: "library_archive", true %}
-<div class="lib-search-area"><label for="lib-search">단원 검색</label><input id="lib-search" type="search" placeholder="제목 또는 기술 키워드" autocomplete="off"><small id="lib-count" aria-live="polite">{{ notes.size }}개 단원</small></div>
+<div class="lib-search-area"><label for="lib-search">단원 검색</label><input id="lib-search" type="search" placeholder="키워드·명령어 검색" autocomplete="off"><small id="lib-count" aria-live="polite">{% assign keywords = site.data.library_keywords[include.group] %}{{ keywords.size | default: 0 }}개 키워드</small></div>
+{% include library-keywords.html group=include.group %}
 {% if main_notes.size > 0 %}
-<div class="lib-section">학습 단원</div>
+<details id="lib-full" class="lib-archive"><summary>전체 상세 필기 및 실습 ({{ main_notes.size }}개)</summary>
+
 <div class="lib-note-list">
 {% for note in main_notes %}
 <a class="lib-note" href="{{ note.url | relative_url }}" data-note="{{ note.title | escape }} {{ note.library_summary | escape }}"><span class="lib-number">{{ forloop.index | prepend: '0' | slice: -2,2 }}</span><span><strong>{{ note.title }}</strong><small>{{ note.library_summary | default: "세부 학습 기록" }}</small></span><span class="lib-arrow" aria-hidden="true">›</span></a>
 {% endfor %}
 </div>
 {% endif %}
+{% if main_notes.size > 0 %}</details>{% endif %}
 {% if archived_notes.size > 0 %}
 <details id="lib-archive" class="lib-archive"><summary>통합 필기 및 이전 기록 ({{ archived_notes.size }}개)</summary><p>개별 단원과 중복된 내용이 포함되어 있습니다.</p>
 {% for note in archived_notes %}
@@ -24,13 +27,16 @@ const input=document.getElementById("lib-search");
 const count=document.getElementById("lib-count");
 const empty=document.getElementById("lib-empty");
 const archive=document.getElementById("lib-archive");
+const full=document.getElementById("lib-full");
 if(!input||!count)return;
-const rows=Array.from(document.querySelectorAll(".lib-note[data-note]"));
+const rows=Array.from(document.querySelectorAll("[data-note]"));
 input.addEventListener("input",function(){
-const query=input.value.trim().toLocaleLowerCase();let n=0;let foundArchive=false;
-rows.forEach(function(row){const match=row.dataset.note.toLocaleLowerCase().includes(query);row.hidden=!match;if(match){n++;if(archive&&archive.contains(row))foundArchive=true;}});
+const query=input.value.trim().toLocaleLowerCase();let n=0;let keyCount=0;let foundArchive=false;let foundFull=false;
+rows.forEach(function(row){const match=row.dataset.note.toLocaleLowerCase().includes(query);row.hidden=!match;if(match){n++;if(row.classList.contains("lib-key"))keyCount++;if(full&&full.contains(row))foundFull=true;if(archive&&archive.contains(row))foundArchive=true;}});
 if(query&&archive&&foundArchive)archive.open=true;
-count.textContent=n+"개 단원";empty.hidden=n!==0;
+if(query&&full&&foundFull)full.open=true;
+document.querySelectorAll(".lib-key-section").forEach(s=>{s.hidden=!Array.from(s.querySelectorAll(".lib-key")).some(v=>!v.hidden);});
+count.textContent=query?n+"개 검색 결과":keyCount+"개 키워드";empty.hidden=n!==0;
 });
 })();
 </script>

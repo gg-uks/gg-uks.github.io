@@ -1,0 +1,838 @@
+{
+  "linux": [
+    {
+      "section": "서버 기초",
+      "keyword": "CPU",
+      "definition": "명령을 처리하는 연산 장치다.",
+      "url": "/library/notes/3f9a3609799980bb8a4bdcd35ecdd2fd/"
+    },
+    {
+      "section": "서버 기초",
+      "keyword": "RAM / Memory",
+      "definition": "프로세스가 실행 중에 사용하는 작업 공간이다.",
+      "url": "/library/notes/3fba36097999808e8bc7dae2d63c8078/"
+    },
+    {
+      "section": "서버 기초",
+      "keyword": "Disk",
+      "definition": "전원이 꺼져도 데이터를 보관하는 저장 장치다.",
+      "url": "/library/notes/3fba36097999808e8bc7dae2d63c8078/"
+    },
+    {
+      "section": "서버 기초",
+      "keyword": "Hypervisor",
+      "definition": "물리 서버의 자원을 여러 VM에 나누어 할당한다.",
+      "url": "/library/notes/3f9a360979998045abd5f14dbf82e793/"
+    },
+    {
+      "section": "서버 기초",
+      "keyword": "DevOps",
+      "definition": "개발과 운영이 협업해 배포와 운영을 개선하는 방식이다.",
+      "url": "/library/notes/3f9a3609799980bb8a4bdcd35ecdd2fd/"
+    },
+    {
+      "section": "서버 기초",
+      "keyword": "DevSecOps / FinOps / AIOps",
+      "definition": "각각 보안 통합, 클라우드 비용 관리, AI 기반 운영에 초점을 둔다.",
+      "url": "/library/notes/3f9a3609799980bb8a4bdcd35ecdd2fd/"
+    },
+    {
+      "section": "파일과 셸",
+      "keyword": "vi / vim",
+      "definition": "파일을 편집할 때 쓰며 i로 입력하고 Esc로 돌아와 :wq로 저장한다.",
+      "url": "/library/notes/3faa3609799980ff8d6cf48c899899e1/"
+    },
+    {
+      "section": "파일과 셸",
+      "keyword": "inode",
+      "definition": "파일의 메타데이터와 데이터 블록 위치를 관리하는 자료구조다.",
+      "url": "/library/notes/3ffa3609799980a89dfbf736bff9d880/"
+    },
+    {
+      "section": "파일과 셸",
+      "keyword": "Hard link / Symbolic link",
+      "definition": "하드 링크는 같은 inode를, 심볼릭 링크는 다른 파일의 경로를 참조한다.",
+      "url": "/library/notes/3ffa3609799980a89dfbf736bff9d880/"
+    },
+    {
+      "section": "파일과 셸",
+      "keyword": "grep / find",
+      "definition": "grep은 내용에서 문자열을 찾고 find는 조건에 맞는 파일이나 경로를 찾는다.",
+      "url": "/library/notes/3ffa3609799980a89dfbf736bff9d880/"
+    },
+    {
+      "section": "파일과 셸",
+      "keyword": "df / du",
+      "definition": "df는 파일시스템 사용량, du는 파일이나 디렉터리 사용량을 확인한다.",
+      "url": "/library/notes/3ffa3609799980a89dfbf736bff9d880/"
+    },
+    {
+      "section": "파일과 셸",
+      "keyword": "file / stat",
+      "definition": "파일의 유형과 상세 메타데이터를 확인한다.",
+      "url": "/library/notes/3ffa3609799980a89dfbf736bff9d880/"
+    },
+    {
+      "section": "파일과 셸",
+      "keyword": "noclobber",
+      "definition": "현재 셸에서 리다이렉션으로 기존 파일을 덮어쓰는 일을 막는다.",
+      "url": "/library/notes/3fea36097999809e87d0c542eb806532/"
+    },
+    {
+      "section": "파일과 셸",
+      "keyword": "chattr +i",
+      "definition": "파일에 변경 제한 속성을 설정해 덮어쓰기나 삭제를 막는다.",
+      "url": "/library/notes/3fea36097999809e87d0c542eb806532/"
+    },
+    {
+      "section": "파일과 셸",
+      "keyword": "alias / PATH",
+      "definition": "alias는 명령어 별칭, PATH는 실행 파일을 찾는 디렉터리 목록이다.",
+      "url": "/library/notes/3fea36097999809e87d0c542eb806532/"
+    },
+    {
+      "section": "파일과 셸",
+      "keyword": "Bash script",
+      "definition": "반복되는 서버 점검이나 방화벽 작업을 명령어와 조건문으로 자동화한다.",
+      "url": "/library/notes/3fea36097999809e87d0c542eb806532/"
+    },
+    {
+      "section": "프로세스와 운영",
+      "keyword": "Process / Thread",
+      "definition": "프로세스는 실행 중인 프로그램이고 스레드는 그 안의 실행 흐름이다.",
+      "url": "/library/notes/400a36097999806d80a4efd1f7b84a54/"
+    },
+    {
+      "section": "프로세스와 운영",
+      "keyword": "PID / PPID",
+      "definition": "현재 프로세스와 부모 프로세스를 구분하는 번호다.",
+      "url": "/library/notes/400a36097999806d80a4efd1f7b84a54/"
+    },
+    {
+      "section": "프로세스와 운영",
+      "keyword": "ps / top",
+      "definition": "ps는 프로세스 목록을, top은 실시간 자원 사용 상태를 확인한다.",
+      "url": "/library/notes/400a36097999806d80a4efd1f7b84a54/"
+    },
+    {
+      "section": "프로세스와 운영",
+      "keyword": "sar / vmstat / iostat",
+      "definition": "CPU와 메모리, 디스크 I/O의 병목을 확인하는 도구다.",
+      "url": "/library/notes/3fea36097999809e87d0c542eb806532/"
+    },
+    {
+      "section": "프로세스와 운영",
+      "keyword": "SIGTERM / SIGKILL",
+      "definition": "SIGTERM은 정상 종료를 요청하고 SIGKILL은 즉시 종료시킨다.",
+      "url": "/library/notes/400a36097999806d80a4efd1f7b84a54/"
+    },
+    {
+      "section": "프로세스와 운영",
+      "keyword": "systemd / systemctl",
+      "definition": "systemd는 서비스와 부팅을 관리하고 systemctl은 이를 제어하는 명령이다.",
+      "url": "/library/notes/401a3609799980858731d7dda5efdce0/"
+    },
+    {
+      "section": "프로세스와 운영",
+      "keyword": "start / enable",
+      "definition": "start는 지금 서비스를 실행하고 enable은 부팅 시 자동 시작을 설정한다.",
+      "url": "/library/notes/401a3609799980858731d7dda5efdce0/"
+    },
+    {
+      "section": "프로세스와 운영",
+      "keyword": "GRUB / initramfs",
+      "definition": "GRUB은 커널을 로드하고 initramfs는 실제 루트 파일시스템을 준비한다.",
+      "url": "/library/notes/401a3609799980858731d7dda5efdce0/"
+    },
+    {
+      "section": "프로세스와 운영",
+      "keyword": "cron / at",
+      "definition": "cron은 반복 작업, at은 지정된 시간에 한 번 실행할 작업을 예약한다.",
+      "url": "/library/notes/401a360979998049bff4cd117faa5f17/"
+    },
+    {
+      "section": "프로세스와 운영",
+      "keyword": "Chrony",
+      "definition": "서버의 시간을 동기화해 로그와 예약 작업의 시각을 맞춘다.",
+      "url": "/library/notes/401a360979998049bff4cd117faa5f17/"
+    },
+    {
+      "section": "프로세스와 운영",
+      "keyword": "RPM / DNF",
+      "definition": "RPM은 패키지 관리의 기본 도구이고 DNF는 저장소와 의존성까지 처리한다.",
+      "url": "/library/notes/406a3609799980bd82eef93d52006644/"
+    },
+    {
+      "section": "스토리지",
+      "keyword": "Partition / Filesystem",
+      "definition": "파티션은 디스크 영역을 나누고 파일시스템은 그 공간의 데이터를 관리한다.",
+      "url": "/library/notes/6c7a36097999828fa9e1015ff6e138d0/"
+    },
+    {
+      "section": "스토리지",
+      "keyword": "ext4 / XFS",
+      "definition": "Linux에서 자주 사용하는 저널링 파일시스템이다.",
+      "url": "/library/notes/6c7a36097999828fa9e1015ff6e138d0/"
+    },
+    {
+      "section": "스토리지",
+      "keyword": "mount / fstab",
+      "definition": "mount는 저장소를 디렉터리에 연결하고 fstab은 영구 마운트 설정을 관리한다.",
+      "url": "/library/notes/6c7a36097999828fa9e1015ff6e138d0/"
+    },
+    {
+      "section": "스토리지",
+      "keyword": "UUID",
+      "definition": "장치 이름이 바뀌어도 파일시스템을 식별하는 데 사용할 수 있는 고유 식별자다.",
+      "url": "/library/notes/407a36097999809a8d13e00d925deb51/"
+    },
+    {
+      "section": "스토리지",
+      "keyword": "IOPS / Throughput / Latency",
+      "definition": "초당 I/O 횟수, 초당 처리 데이터량, 작업 응답 시간을 구분하는 지표다.",
+      "url": "/library/notes/3ffa3609799980a89dfbf736bff9d880/"
+    },
+    {
+      "section": "스토리지",
+      "keyword": "Swap",
+      "definition": "메모리 압박 시 일부 페이지를 저장할 수 있는 보조 공간이다.",
+      "url": "/library/notes/407a36097999809a8d13e00d925deb51/"
+    },
+    {
+      "section": "스토리지",
+      "keyword": "NFS",
+      "definition": "다른 서버의 디렉터리를 네트워크 파일시스템으로 마운트하는 방식이다.",
+      "url": "/library/notes/407a36097999809a8d13e00d925deb51/"
+    },
+    {
+      "section": "스토리지",
+      "keyword": "RAID 0 / 1 / 5 / 10",
+      "definition": "스트라이핑, 미러링, 패리티, 미러링과 스트라이핑 조합을 구분한다.",
+      "url": "/library/notes/5efa36097999829195240122ee7983b6/"
+    },
+    {
+      "section": "스토리지",
+      "keyword": "mdadm / mdstat",
+      "definition": "Linux 소프트웨어 RAID를 구성하고 배열 및 복구 상태를 확인한다.",
+      "url": "/library/notes/5efa36097999829195240122ee7983b6/"
+    },
+    {
+      "section": "보안",
+      "keyword": "Authentication / Authorization",
+      "definition": "인증은 누구인지, 인가는 어떤 작업을 할 수 있는지 확인한다.",
+      "url": "/library/notes/402a3609799980838fe2e17eb02ba2bf/"
+    },
+    {
+      "section": "보안",
+      "keyword": "UID / GID",
+      "definition": "사용자와 그룹을 식별하는 번호다.",
+      "url": "/library/notes/402a3609799980838fe2e17eb02ba2bf/"
+    },
+    {
+      "section": "보안",
+      "keyword": "/etc/passwd / /etc/shadow",
+      "definition": "계정 기본 정보와 비밀번호 해시·정책을 각각 보관한다.",
+      "url": "/library/notes/402a3609799980838fe2e17eb02ba2bf/"
+    },
+    {
+      "section": "보안",
+      "keyword": "chmod / chown",
+      "definition": "chmod는 권한, chown은 파일 소유자와 그룹을 변경한다.",
+      "url": "/library/notes/400a3609799980d398f0d3a58fdf2039/"
+    },
+    {
+      "section": "보안",
+      "keyword": "ACL",
+      "definition": "기본 소유자·그룹 권한 외에 사용자별 접근 권한을 추가한다.",
+      "url": "/library/notes/400a3609799980d398f0d3a58fdf2039/"
+    },
+    {
+      "section": "보안",
+      "keyword": "sudo / Audit",
+      "definition": "필요한 관리 권한을 위임하고 시스템 접근 기록을 추적한다.",
+      "url": "/library/notes/402a3609799980838fe2e17eb02ba2bf/"
+    },
+    {
+      "section": "보안",
+      "keyword": "SELinux",
+      "definition": "일반 파일 권한과 별도로 보안 정책에 따라 접근을 제어한다.",
+      "url": "/library/notes/406a3609799980d786c2db59ae752de5/"
+    },
+    {
+      "section": "네트워크",
+      "keyword": "OSI 7계층",
+      "definition": "통신을 물리 계층부터 응용 계층까지 나누어 이해하는 모델이다.",
+      "url": "/library/notes/3faa36097999805a9f95de74e2ca52f9/"
+    },
+    {
+      "section": "네트워크",
+      "keyword": "TCP / UDP",
+      "definition": "TCP는 연결과 신뢰성 있는 전송을 제공하고 UDP는 연결 없이 데이터그램을 전송한다.",
+      "url": "/library/notes/3faa36097999805a9f95de74e2ca52f9/"
+    },
+    {
+      "section": "네트워크",
+      "keyword": "IP / MAC",
+      "definition": "IP는 네트워크상의 논리 주소, MAC은 데이터 링크 계층 주소다.",
+      "url": "/library/notes/3faa36097999805a9f95de74e2ca52f9/"
+    },
+    {
+      "section": "네트워크",
+      "keyword": "Gateway / Routing",
+      "definition": "게이트웨이는 다른 네트워크로 나가는 경로이고 라우팅은 패킷 전달 경로를 결정한다.",
+      "url": "/library/notes/3fba360979998060a237ea0e36e56339/"
+    },
+    {
+      "section": "네트워크",
+      "keyword": "SNAT / DNAT",
+      "definition": "SNAT는 출발지 주소를, DNAT는 목적지 주소를 바꾼다.",
+      "url": "/library/notes/3fba360979998060a237ea0e36e56339/"
+    },
+    {
+      "section": "네트워크",
+      "keyword": "iptables / firewalld",
+      "definition": "Linux 패킷 필터링 및 방화벽 정책을 설정하는 도구다.",
+      "url": "/library/notes/3fea36097999809e87d0c542eb806532/"
+    },
+    {
+      "section": "네트워크",
+      "keyword": "SSH / SCP",
+      "definition": "SSH는 암호화된 원격 접속, SCP는 SSH 기반 파일 전송에 사용한다.",
+      "url": "/library/notes/406a3609799980d786c2db59ae752de5/"
+    },
+    {
+      "section": "네트워크",
+      "keyword": "HAProxy / Nginx",
+      "definition": "여러 백엔드에 요청을 분산하거나 리버스 프록시로 연결할 수 있다.",
+      "url": "/library/notes/3fea36097999805f8cf9c6f2a0d6ecad/"
+    },
+    {
+      "section": "네트워크",
+      "keyword": "Round Robin / Weighted",
+      "definition": "순서대로 요청을 보내거나 서버별 가중치에 따라 분산한다.",
+      "url": "/library/notes/400a3609799980588d4fd9b55add47b0/"
+    },
+    {
+      "section": "네트워크",
+      "keyword": "Least Connections / Source Hash",
+      "definition": "연결 수가 적은 서버를 선택하거나 출발지 주소를 기준으로 분산한다.",
+      "url": "/library/notes/400a3609799980588d4fd9b55add47b0/"
+    },
+    {
+      "section": "네트워크",
+      "keyword": "Health check",
+      "definition": "백엔드 상태를 확인해 장애 서버로 요청이 전달되는 일을 줄인다.",
+      "url": "/library/notes/3fba360979998060a237ea0e36e56339/"
+    }
+  ],
+  "database": [
+    {
+      "section": "SQL과 설계",
+      "keyword": "RDBMS / NoSQL",
+      "definition": "관계형 DB는 테이블과 관계 중심, NoSQL은 데이터 모델에 따라 유연하게 저장한다.",
+      "url": "/study/database/"
+    },
+    {
+      "section": "SQL과 설계",
+      "keyword": "SELECT / WHERE",
+      "definition": "SELECT는 조회할 열을, WHERE는 조회할 행의 조건을 정한다.",
+      "url": "/library/notes/40da360979998012b1c4e79e5d159e8e/"
+    },
+    {
+      "section": "SQL과 설계",
+      "keyword": "GROUP BY / HAVING",
+      "definition": "GROUP BY는 행을 묶고 HAVING은 집계 결과에 조건을 건다.",
+      "url": "/library/notes/40da360979998012b1c4e79e5d159e8e/"
+    },
+    {
+      "section": "SQL과 설계",
+      "keyword": "JOIN",
+      "definition": "테이블 사이의 관계를 이용해 필요한 데이터를 함께 조회한다.",
+      "url": "/study/database/"
+    },
+    {
+      "section": "SQL과 설계",
+      "keyword": "NULL / LIKE",
+      "definition": "NULL은 IS NULL로 검사하고 LIKE는 문자열 패턴을 검색한다.",
+      "url": "/library/notes/40da360979998012b1c4e79e5d159e8e/"
+    },
+    {
+      "section": "SQL과 설계",
+      "keyword": "PK / FK",
+      "definition": "기본 키는 행을 식별하고 외래 키는 테이블 사이의 참조 관계를 표현한다.",
+      "url": "/study/database/"
+    },
+    {
+      "section": "SQL과 설계",
+      "keyword": "정규화 / 반정규화",
+      "definition": "정규화는 중복과 이상 현상을 줄이고 반정규화는 조회 효율을 위해 일부 중복을 허용한다.",
+      "url": "/study/database/"
+    },
+    {
+      "section": "SQL과 설계",
+      "keyword": "Index / EXPLAIN",
+      "definition": "인덱스는 검색 비용을 줄일 수 있고 EXPLAIN은 실행 계획을 보여준다.",
+      "url": "/study/database/"
+    },
+    {
+      "section": "SQL과 설계",
+      "keyword": "ACID",
+      "definition": "트랜잭션의 원자성·일관성·격리성·지속성을 뜻한다.",
+      "url": "/study/database/"
+    },
+    {
+      "section": "운영과 복구",
+      "keyword": "MySQL Source / Replica",
+      "definition": "쓰기 원본의 변경을 복제본에 전달해 읽기 분산과 장애 대비에 활용한다.",
+      "url": "/study/database/"
+    },
+    {
+      "section": "운영과 복구",
+      "keyword": "GTID / binlog",
+      "definition": "GTID는 트랜잭션 식별자, binlog는 변경 이벤트를 기록하는 로그다.",
+      "url": "/projects/playlog/"
+    },
+    {
+      "section": "운영과 복구",
+      "keyword": "MongoDB Replica Set",
+      "definition": "여러 노드에 데이터 사본을 유지하고 필요 시 Primary를 선출한다.",
+      "url": "/study/database/"
+    },
+    {
+      "section": "운영과 복구",
+      "keyword": "BSON / Collection",
+      "definition": "BSON 문서는 MongoDB의 저장 단위이며 컬렉션은 문서의 모음이다.",
+      "url": "/study/database/"
+    },
+    {
+      "section": "운영과 복구",
+      "keyword": "Aggregation",
+      "definition": "여러 처리 단계를 연결해 문서를 필터링하고 그룹별로 집계한다.",
+      "url": "/study/database/"
+    },
+    {
+      "section": "운영과 복구",
+      "keyword": "pg_dump / mongodump",
+      "definition": "PostgreSQL과 MongoDB의 논리 백업에 사용하는 도구다.",
+      "url": "/study/database/"
+    },
+    {
+      "section": "운영과 복구",
+      "keyword": "PITR",
+      "definition": "전체 백업과 변경 로그를 이용해 특정 시점으로 복구하는 방식이다.",
+      "url": "/projects/playlog/"
+    },
+    {
+      "section": "운영과 복구",
+      "keyword": "Replication / Backup",
+      "definition": "복제는 현재 데이터 사본을 유지하고 백업은 과거 상태를 복원하기 위해 보관한다.",
+      "url": "/study/database/"
+    }
+  ],
+  "python": [
+    {
+      "section": "기초 문법",
+      "keyword": "List / Tuple",
+      "definition": "리스트는 요소를 바꿀 수 있고 튜플은 요소 대입이 불가능하다.",
+      "url": "/study/python/"
+    },
+    {
+      "section": "기초 문법",
+      "keyword": "Dictionary / Set",
+      "definition": "딕셔너리는 키와 값의 매핑, 집합은 중복 없는 원소의 모음이다.",
+      "url": "/study/python/"
+    },
+    {
+      "section": "기초 문법",
+      "keyword": "for / while",
+      "definition": "for는 반복 가능한 대상을 순회하고 while은 조건이 참인 동안 반복한다.",
+      "url": "/study/python/"
+    },
+    {
+      "section": "기초 문법",
+      "keyword": "def / return",
+      "definition": "def로 함수를 정의하고 return으로 호출한 쪽에 결과를 돌려준다.",
+      "url": "/study/python/"
+    },
+    {
+      "section": "기초 문법",
+      "keyword": "지역 변수 / 전역 변수",
+      "definition": "변수를 선언하고 접근할 수 있는 범위가 다르다.",
+      "url": "/study/python/"
+    },
+    {
+      "section": "기초 문법",
+      "keyword": "Class / Instance",
+      "definition": "클래스는 객체의 구조를 정의하고 인스턴스는 그 클래스로 만든 객체다.",
+      "url": "/study/python/"
+    },
+    {
+      "section": "기초 문법",
+      "keyword": "venv / pip",
+      "definition": "가상환경은 프로젝트별 패키지를 격리하고 pip는 패키지를 설치한다.",
+      "url": "/study/python/"
+    },
+    {
+      "section": "데이터 분석",
+      "keyword": "DataFrame",
+      "definition": "행과 열로 구성된 Pandas의 표 형태 자료구조다.",
+      "url": "/study/python/"
+    },
+    {
+      "section": "데이터 분석",
+      "keyword": "전처리",
+      "definition": "문자열 금액, 결측값, 자료형 등을 분석에 맞게 정리한다.",
+      "url": "/study/python/"
+    },
+    {
+      "section": "데이터 분석",
+      "keyword": "groupby / merge",
+      "definition": "groupby는 그룹별 집계를 준비하고 merge는 키를 기준으로 데이터를 결합한다.",
+      "url": "/study/python/"
+    },
+    {
+      "section": "데이터 분석",
+      "keyword": "Matplotlib",
+      "definition": "데이터를 막대그래프나 선그래프 등으로 표현하는 라이브러리다.",
+      "url": "/study/python/"
+    },
+    {
+      "section": "데이터 분석",
+      "keyword": "WordCloud",
+      "definition": "단어의 빈도나 가중치를 글자 크기로 표현한다.",
+      "url": "/study/python/"
+    },
+    {
+      "section": "데이터 분석",
+      "keyword": "Folium",
+      "definition": "위도·경도와 지역별 데이터를 대화형 지도에 시각화한다.",
+      "url": "/study/python/"
+    },
+    {
+      "section": "데이터 분석",
+      "keyword": "Flask / PyMongo",
+      "definition": "Flask는 웹 요청을 처리하고 PyMongo는 Python에서 MongoDB에 접속하는 데 사용한다.",
+      "url": "/study/python/"
+    }
+  ],
+  "docker": [
+    {
+      "section": "기본 개념",
+      "keyword": "Image / Container",
+      "definition": "이미지는 실행 환경의 템플릿이고 컨테이너는 이미지로 만들어진 실행 단위다.",
+      "url": "/library/notes/42aa360979998104aa22d454f97dd051/"
+    },
+    {
+      "section": "기본 개념",
+      "keyword": "VM / Container",
+      "definition": "VM은 독립 게스트 커널을 사용하고 Linux 컨테이너는 호스트 커널을 공유한다.",
+      "url": "/library/notes/42aa360979998104aa22d454f97dd051/"
+    },
+    {
+      "section": "기본 개념",
+      "keyword": "Namespace",
+      "definition": "프로세스가 볼 수 있는 시스템 자원의 범위를 격리한다.",
+      "url": "/library/notes/42aa3609799981bca0a6d895d1c68572/"
+    },
+    {
+      "section": "기본 개념",
+      "keyword": "cgroups",
+      "definition": "컨테이너의 CPU·메모리 등 자원 사용량을 측정하고 제한한다.",
+      "url": "/library/notes/42aa3609799981bca0a6d895d1c68572/"
+    },
+    {
+      "section": "기본 개념",
+      "keyword": "dockerd / containerd / runc",
+      "definition": "Docker 데몬, 컨테이너 수명 관리, 저수준 실행을 맡는 구성 요소다.",
+      "url": "/library/notes/42aa3609799981bca0a6d895d1c68572/"
+    },
+    {
+      "section": "이미지와 실행",
+      "keyword": "Layer / OverlayFS",
+      "definition": "이미지의 여러 읽기 전용 계층과 컨테이너 쓰기 계층을 하나로 보여준다.",
+      "url": "/library/notes/42aa3609799980998588fc2952b25219/"
+    },
+    {
+      "section": "이미지와 실행",
+      "keyword": "Dockerfile",
+      "definition": "이미지를 재현 가능하게 빌드하기 위한 명령을 정의한다.",
+      "url": "/library/notes/42aa3609799980998588fc2952b25219/"
+    },
+    {
+      "section": "이미지와 실행",
+      "keyword": "COPY / WORKDIR",
+      "definition": "COPY는 빌드 컨텍스트의 파일을 복사하고 WORKDIR은 작업 디렉터리를 설정한다.",
+      "url": "/library/notes/42aa3609799980998588fc2952b25219/"
+    },
+    {
+      "section": "이미지와 실행",
+      "keyword": "CMD / ENTRYPOINT",
+      "definition": "컨테이너의 기본 실행 명령과 실행 진입점을 정한다.",
+      "url": "/library/notes/42ca3609799980b59035d41c66c46e6c/"
+    },
+    {
+      "section": "이미지와 실행",
+      "keyword": "EXPOSE / -p",
+      "definition": "EXPOSE는 이미지의 포트 정보이며 -p는 호스트 포트를 컨테이너 포트에 매핑한다.",
+      "url": "/library/notes/42ca3609799980b59035d41c66c46e6c/"
+    },
+    {
+      "section": "이미지와 실행",
+      "keyword": "docker create / run",
+      "definition": "create는 생성만 하고 run은 컨테이너를 생성해 실행한다.",
+      "url": "/library/notes/42ca3609799980b59035d41c66c46e6c/"
+    },
+    {
+      "section": "이미지와 실행",
+      "keyword": "docker exec / logs / inspect",
+      "definition": "실행 중 명령 수행, 로그 조회, 상세 설정 확인에 각각 사용한다.",
+      "url": "/library/notes/42aa3609799981bca0a6d895d1c68572/"
+    },
+    {
+      "section": "네트워크",
+      "keyword": "Bridge",
+      "definition": "한 Docker 호스트에서 컨테이너를 연결하는 가상 네트워크 방식이다.",
+      "url": "/library/notes/42aa3609799981bca0a6d895d1c68572/"
+    },
+    {
+      "section": "네트워크",
+      "keyword": "veth pair",
+      "definition": "서로 연결된 가상 NIC 두 개로 호스트와 컨테이너를 연결한다.",
+      "url": "/library/notes/42aa3609799981bca0a6d895d1c68572/"
+    },
+    {
+      "section": "네트워크",
+      "keyword": "Overlay",
+      "definition": "여러 Docker 호스트에 걸쳐 컨테이너 네트워크를 구성하는 방식이다.",
+      "url": "/library/notes/42aa3609799981bca0a6d895d1c68572/"
+    },
+    {
+      "section": "저장소와 배포",
+      "keyword": "Volume / Bind mount",
+      "definition": "볼륨은 Docker 관리 저장소, 바인드 마운트는 지정된 호스트 경로를 연결한다.",
+      "url": "/library/notes/42aa3609799980998588fc2952b25219/"
+    },
+    {
+      "section": "저장소와 배포",
+      "keyword": "Registry / Harbor",
+      "definition": "Registry는 이미지를 저장하고 배포하며 Harbor는 사설 레지스트리 구축에 활용한다.",
+      "url": "/library/notes/42aa3609799980998588fc2952b25219/"
+    },
+    {
+      "section": "저장소와 배포",
+      "keyword": "push / pull",
+      "definition": "레지스트리에 이미지를 올리거나 내려받는 명령이다.",
+      "url": "/library/notes/42aa3609799980998588fc2952b25219/"
+    },
+    {
+      "section": "저장소와 배포",
+      "keyword": "save / load",
+      "definition": "이미지를 아카이브 파일로 저장하거나 다시 불러온다.",
+      "url": "/library/notes/42aa3609799980998588fc2952b25219/"
+    },
+    {
+      "section": "저장소와 배포",
+      "keyword": "export / import",
+      "definition": "컨테이너 파일시스템을 내보내거나 새 이미지로 가져오는 명령이다.",
+      "url": "/library/notes/42aa3609799980998588fc2952b25219/"
+    },
+    {
+      "section": "오케스트레이션",
+      "keyword": "Docker Compose",
+      "definition": "여러 컨테이너 서비스를 YAML 파일로 정의하고 함께 실행한다.",
+      "url": "/study/docker/"
+    },
+    {
+      "section": "오케스트레이션",
+      "keyword": "Kubernetes / Pod",
+      "definition": "Kubernetes는 컨테이너 워크로드를 관리하고 Pod는 가장 작은 배포 단위다.",
+      "url": "/study/docker/"
+    },
+    {
+      "section": "오케스트레이션",
+      "keyword": "Scale-out",
+      "definition": "동일한 역할의 실행 인스턴스를 늘려 부하를 나누는 방식이다.",
+      "url": "/study/docker/"
+    }
+  ],
+  "monitoring": [
+    {
+      "section": "관측",
+      "keyword": "Metric / Log / Trace",
+      "definition": "수치로 상태를 보고, 이벤트 기록을 읽고, 요청이 지나간 경로를 추적한다.",
+      "url": "/library/notes/408a36097999809e8660fd29bfd02f4c/"
+    },
+    {
+      "section": "관측",
+      "keyword": "RCA",
+      "definition": "장애의 근본 원인을 찾아 다시 발생하지 않도록 개선하는 분석이다.",
+      "url": "/library/notes/408a36097999809e8660fd29bfd02f4c/"
+    },
+    {
+      "section": "관측",
+      "keyword": "SNMP / Cacti",
+      "definition": "SNMP로 장비 지표를 가져오고 Cacti로 상태와 추이를 시각화한다.",
+      "url": "/library/notes/401a36097999803c80e8f27e6688bbb8/"
+    },
+    {
+      "section": "관측",
+      "keyword": "RRDtool",
+      "definition": "고정된 크기의 저장 구조로 시계열 지표를 보관하고 그래프를 생성한다.",
+      "url": "/library/notes/401a36097999803c80e8f27e6688bbb8/"
+    },
+    {
+      "section": "관측",
+      "keyword": "node_exporter / Prometheus",
+      "definition": "Exporter가 서버 지표를 제공하고 Prometheus가 주기적으로 수집한다.",
+      "url": "/library/notes/40ba36097999809c92def290e446792b/"
+    },
+    {
+      "section": "관측",
+      "keyword": "Grafana",
+      "definition": "수집한 지표와 로그 등을 대시보드에서 시각화한다.",
+      "url": "/library/notes/40ba36097999809c92def290e446792b/"
+    },
+    {
+      "section": "로그",
+      "keyword": "Filebeat / Logstash",
+      "definition": "Filebeat가 로그를 전달하고 Logstash가 필요한 필드를 파싱한다.",
+      "url": "/library/notes/aaba36097999829cbfab01daa4f241ba/"
+    },
+    {
+      "section": "로그",
+      "keyword": "Elasticsearch / Kibana",
+      "definition": "Elasticsearch는 로그를 색인하고 검색하며 Kibana는 조회와 시각화를 돕는다.",
+      "url": "/library/notes/aaba36097999829cbfab01daa4f241ba/"
+    },
+    {
+      "section": "로그",
+      "keyword": "Grok",
+      "definition": "로그 문자열에서 사용자명, IP 등 필요한 필드를 추출하는 패턴이다.",
+      "url": "/library/notes/aaba36097999829cbfab01daa4f241ba/"
+    },
+    {
+      "section": "백업",
+      "keyword": "tar / gzip",
+      "definition": "tar는 파일을 묶고 gzip은 데이터를 압축한다.",
+      "url": "/library/notes/408a3609799980c9a885dffa2784c7fb/"
+    },
+    {
+      "section": "백업",
+      "keyword": "RPO / RTO",
+      "definition": "허용 가능한 데이터 손실 범위와 목표 복구 시간을 뜻한다.",
+      "url": "/study/monitoring/"
+    },
+    {
+      "section": "백업",
+      "keyword": "GFS / PITR",
+      "definition": "세대별 백업을 보관하거나 변경 로그를 이용해 특정 시점으로 복구하는 전략이다.",
+      "url": "/projects/playlog/"
+    },
+    {
+      "section": "백업",
+      "keyword": "BCP",
+      "definition": "장애나 재해에도 업무를 이어가기 위한 계획이다.",
+      "url": "/library/notes/408a3609799980c9a885dffa2784c7fb/"
+    }
+  ],
+  "projects": [
+    {
+      "section": "프로젝트",
+      "keyword": "NAT · HAProxy · Nginx",
+      "definition": "외부 단일 접점에서 내부 웹 서버로 트래픽을 분산하는 인프라 실습이다.",
+      "url": "/projects/nat-haproxy/"
+    },
+    {
+      "section": "프로젝트",
+      "keyword": "PLAYLOG",
+      "definition": "Steam 리뷰를 수집해 검색·분석·추천에 활용한 데이터 플랫폼이다.",
+      "url": "/projects/playlog/"
+    },
+    {
+      "section": "프로젝트",
+      "keyword": "OMM",
+      "definition": "레시피와 식재료 데이터를 사용자 상황에 맞춘 메뉴 추천에 활용했다.",
+      "url": "/projects/omm/"
+    },
+    {
+      "section": "프로젝트 기술",
+      "keyword": "Kafka",
+      "definition": "데이터 수집과 처리를 분리하고 이벤트를 파티션 단위로 전달한다.",
+      "url": "/projects/playlog/"
+    },
+    {
+      "section": "프로젝트 기술",
+      "keyword": "Valkey / Redis",
+      "definition": "메모리 기반 저장소를 캐시나 세션 관리 등에 활용한다.",
+      "url": "/projects/playlog/"
+    },
+    {
+      "section": "프로젝트 기술",
+      "keyword": "Function Calling / RAG",
+      "definition": "함수 호출로 기능을 실행하는 방식과 검색 자료를 답변에 활용하는 방식을 구분한다.",
+      "url": "/projects/omm/"
+    },
+    {
+      "section": "프로젝트 기술",
+      "keyword": "Lift",
+      "definition": "전체 사용 비율 대비 특정 맛 그룹의 재료 사용 비율을 비교하는 지표다.",
+      "url": "/projects/omm/"
+    }
+  ],
+  "troubleshooting": [
+    {
+      "section": "오류 해결",
+      "keyword": "Disk Full",
+      "definition": "df·du·inode를 확인하고 어떤 파일이 공간을 차지하는지 먼저 찾는다.",
+      "url": "/study/troubleshooting/"
+    },
+    {
+      "section": "오류 해결",
+      "keyword": "Permission denied",
+      "definition": "소유자, 파일 권한, ACL, SELinux 정책을 확인한다.",
+      "url": "/study/troubleshooting/"
+    },
+    {
+      "section": "오류 해결",
+      "keyword": "502 Bad Gateway",
+      "definition": "프록시와 백엔드 사이의 서비스 상태, 포트, 로그를 확인한다.",
+      "url": "/study/troubleshooting/"
+    },
+    {
+      "section": "오류 해결",
+      "keyword": "Container Exited",
+      "definition": "PID 1의 종료 여부와 docker logs, 종료 코드를 확인한다.",
+      "url": "/study/troubleshooting/"
+    },
+    {
+      "section": "오류 해결",
+      "keyword": "ModuleNotFoundError",
+      "definition": "현재 Python 인터프리터와 패키지가 설치된 환경이 같은지 확인한다.",
+      "url": "/study/troubleshooting/"
+    },
+    {
+      "section": "오류 해결",
+      "keyword": "Logstash 5044 연결 실패",
+      "definition": "리스닝 포트, 로그, 방화벽 및 큐 경로 권한을 차례로 확인한다.",
+      "url": "/library/notes/aaba36097999829cbfab01daa4f241ba/"
+    },
+    {
+      "section": "면접 복습",
+      "keyword": "ALB / NLB",
+      "definition": "ALB는 주로 HTTP 계층, NLB는 전송 계층의 연결을 기준으로 분산한다.",
+      "url": "/library/notes/401a360979998066b19ede83b6cf1b9f/"
+    },
+    {
+      "section": "면접 복습",
+      "keyword": "IAM / SG / NACL",
+      "definition": "접근 권한 관리, 리소스 방화벽, 서브넷 접근 제어를 구분한다.",
+      "url": "/library/notes/401a360979998066b19ede83b6cf1b9f/"
+    },
+    {
+      "section": "면접 복습",
+      "keyword": "Hybrid Cloud / Multi Cloud",
+      "definition": "온프레미스와 클라우드를 연계하거나 여러 클라우드 공급자를 활용하는 구조다.",
+      "url": "/library/notes/401a360979998066b19ede83b6cf1b9f/"
+    }
+  ]
+}

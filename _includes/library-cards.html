@@ -9,7 +9,7 @@
 <div><div class="lib-title">{{ g.title }}</div><div class="lib-sub">{{ g.subtitle }}</div></div>
 <div class="lib-foot">CLOUD &amp; DEVOPS ENGINEERING</div>
 </div></div>
-<div class="lib-info"><strong>{{ g.volume }}. {{ g.title }}</strong><small>{{ g.description }} · {{ individual.size }}개 단원</small></div>
+<div class="lib-info"><strong>{{ g.volume }}. {{ g.title }}</strong><small>{{ g.description }} · {% assign keys = site.data.library_keywords[g.id] %}{{ keys.size | default: 0 }}개 키워드</small></div>
 </a>
 {% endif %}
 {% endfor %}

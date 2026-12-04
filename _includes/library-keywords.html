@@ -1,0 +1,16 @@
+{% assign keywords = site.data.library_keywords[include.group] %}
+{% if keywords.size > 0 %}
+<div class="lib-keywords">
+<div class="lib-section">핵심 키워드 · {{ keywords.size }}개</div>
+<p class="lib-hint">한 줄로 복습하고, 키워드를 눌러 상세 내용을 확인하세요.</p>
+{% assign sections = keywords | group_by: "section" %}
+{% for section in sections %}
+<section class="lib-key-section"><h3>{{ section.name }}</h3>
+<dl class="lib-key-list">
+{% for item in section.items %}
+<div class="lib-key" data-note="{{ item.keyword | escape }} {{ item.definition | escape }}"><dt><a href="{{ item.url | relative_url }}">{{ item.keyword }}</a></dt><dd>{{ item.definition }}</dd></div>
+{% endfor %}
+</dl></section>
+{% endfor %}
+</div>
+{% endif %}
