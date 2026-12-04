@@ -1,0 +1,17 @@
+<style>
+.lib-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1.25rem 0 2rem}
+@media(max-width:600px){.lib-grid{grid-template-columns:1fr}}
+.lib-card{display:block;overflow:hidden;border-radius:10px;border:1px solid var(--main-border-color,#bbb)!important;text-decoration:none!important}
+.lib-card:hover{filter:brightness(1.06)}
+.lib-cover{color:white;padding:1.1rem;min-height:170px;display:flex}
+.lib-frame{width:100%;border:1px solid #ffffff42;padding:1rem;min-height:145px;display:flex;flex-direction:column;justify-content:space-between}
+.lib-volume{font-size:.65rem;letter-spacing:.13em;color:#e3eaf0}
+.lib-title{font-size:clamp(1rem,2.4vw,1.6rem);font-weight:750;letter-spacing:-.02em;color:white;margin:.4rem 0}
+.lib-sub{font-size:.68rem;color:#e3eaf0;text-transform:uppercase}
+.lib-foot{border-top:1px solid #ffffff40;padding-top:.5rem;font-size:.57rem;letter-spacing:.09em;color:#e3eaf0}
+.lib-info{padding:.8rem 1rem;display:grid;gap:.3rem;color:var(--text-color,inherit)}
+.lib-info strong{font-size:.94rem}.lib-info small{font-size:.79rem;color:var(--text-muted-color,#777)}
+.lib-row{display:flex;align-items:center;gap:.65rem;padding:.75rem 0;border-bottom:1px solid var(--main-border-color,#bbb)}
+.lib-row a{flex:1;line-height:1.45}.lib-row small{color:var(--text-muted-color,#777);font-size:.75rem}
+.lib-section{margin:1.4rem 0 .4rem;font-weight:700;font-size:1.1rem}
+</style>

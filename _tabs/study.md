@@ -1,8 +1,8 @@
 ---
 layout: page
-title: Study
+title: Study Notes
 icon: fas fa-book-open
-order: 1
+order: 2
 toc: false
 ---
 
@@ -13,6 +13,7 @@ toc: false
 <p>더비즈온 8기 수업 필기와 실습, 문제 해결 과정을 과목별로 정리합니다. 프로젝트 포트폴리오와 별도로 관리하며 각 과목을 선택하면 전체 단원 목록을 볼 수 있습니다.</p>
 </div>
 
+<p><a href="/library/">Notion 원본 학습 자료는 Tech Library에서 확인 →</a></p>
 {% include study-categories.html %}
 
 <div class="pf-section"><h2>과목별 전체 목차</h2></div>

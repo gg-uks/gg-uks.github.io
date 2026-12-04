@@ -1,7 +1,7 @@
 ---
 # the default layout is 'page'
 icon: fas fa-info-circle
-order: 5
+order: 6
 ---
 
 Cloud & DevOps 엔지니어를 목표로 서버 운영과 네트워크, 데이터 플랫폼, 컨테이너 기술을 공부하고 있습니다.

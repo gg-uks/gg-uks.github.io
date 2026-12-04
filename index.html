@@ -5,6 +5,7 @@ toc: false
 ---
 
 {% include portfolio-style.html %}
+{% include library-style.html %}
 
 <div class="pf-hero">
   <div class="pf-eyebrow">Cloud &amp; DevOps · gg-uks</div>
@@ -12,7 +13,7 @@ toc: false
   <p>리눅스 서버 운영, 네트워크, 데이터베이스, 데이터 파이프라인과 컨테이너 인프라를 공부하고 있습니다. 직접 구성한 환경과 문제 해결 과정을 기록합니다.</p>
   <div class="pf-nav">
     <a class="pf-primary" href="{{ '/projects/' | relative_url }}">프로젝트 보기 →</a>
-    <a class="pf-secondary" href="{{ '/study/' | relative_url }}">학습 기록</a>
+    <a class="pf-secondary" href="{{ '/library/' | relative_url }}">기술 서재 · 전체 필기</a>
     <a class="pf-secondary" href="https://github.com/gg-uks">GitHub</a>
   </div>
 </div>
@@ -20,8 +21,9 @@ toc: false
 <div class="pf-section"><h2>Projects</h2><a href="{{ '/projects/' | relative_url }}">전체 보기</a></div>
 {% include portfolio-cards.html %}
 
-<div class="pf-section"><h2>Study</h2><a href="{{ '/study/' | relative_url }}">전체 보기</a></div>
-{% include study-categories.html %}
+<div class="pf-section"><h2>TECH LIBRARY</h2><a href="{{ '/library/' | relative_url }}">원본 전체 필기</a></div>
+{% include library-cards.html %}
+<p><a href="{{ '/study/' | relative_url }}">주제별 요약 노트</a></p>
 
 <div class="pf-section"><h2>최근 학습 기록</h2></div>
 {% assign study_posts = site.posts | where_exp: "post", "post.categories contains 'Docker'" %}
