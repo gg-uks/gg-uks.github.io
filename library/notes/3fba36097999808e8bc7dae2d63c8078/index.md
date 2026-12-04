@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "10/16 메모리"
+title: "메모리와 디스크"
 permalink: /library/notes/3fba36097999808e8bc7dae2d63c8078/
 render_with_liquid: false
 toc: true
@@ -8,11 +8,19 @@ library_group: linux
 library_order: 5
 library_archive: false
 library_empty: false
+library_summary: "RAM, SSD/HDD, 프로세스"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/linux/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+RAM, SSD/HDD, 프로세스.
+
+## 핵심 정리
+
+- RAM은 실행 중인 작업 공간, SSD/HDD는 영구 저장소다.
+- 전원 차단 시 데이터 유지 여부와 CPU 접근 방식, 속도 및 용량을 비교한다.
+
+## 세부 필기와 실습
 
 주기억 장치 → 메모리
 보조기억장치 → 디스크

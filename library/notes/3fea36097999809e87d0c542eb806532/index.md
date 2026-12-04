@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "리눅스 서버 운용과 셸 스크립트"
+title: "Linux 서버 운영과 셸 스크립트"
 permalink: /library/notes/3fea36097999809e87d0c542eb806532/
 render_with_liquid: false
 toc: true
@@ -8,11 +8,20 @@ library_group: linux
 library_order: 7
 library_archive: false
 library_empty: false
+library_summary: "noclobber, chattr, alias, 방화벽 자동화"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/linux/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+noclobber, chattr, alias, 방화벽 자동화.
+
+## 핵심 정리
+
+- set -o noclobber는 현재 셸의 덮어쓰기 방지, chattr +i는 파일 자체의 변경 제한이다.
+- 시스템·사용자·세션 설정 범위를 구분한다.
+- read, if, 종료 코드와 포트 검증을 조합해 방화벽 스크립트를 작성했다.
+
+## 세부 필기와 실습
 
 운용 →  명령어를 사용해서 구축 한다 
 운영 → 모니터링 시스템을 사용한다 
@@ -395,11 +404,11 @@ vi start-proc.sh
 ```bash
 #!/bin/bash
 
-# 서비스 이름 입력
+## 서비스 이름 입력
 echo 'input service(daemon): '
 read service_name
 
-# 입력한 서비스 상태 확인
+## 입력한 서비스 상태 확인
 systemctl status "$service_name"
 ```
 
@@ -439,28 +448,28 @@ vi fw_enavle.sh
 ```bash
 #!/bin/bash
 
-# 서비스 이름 입력
+## 서비스 이름 입력
 echo 'input service: '
 read serv
 
-# 포트 번호 입력
+## 포트 번호 입력
 echo 'input port: '
 read port
 
-# 프로토콜 입력
+## 프로토콜 입력
 echo 'input protocol[tcp|udp]: '
 read protocol
 
-# 서비스 허용
+## 서비스 허용
 firewall-cmd --permanent --zone=public --add-service="$serv"
 
-# 포트 허용
+## 포트 허용
 firewall-cmd --permanent --zone=public --add-port="$port/$protocol"
 
-# 방화벽 설정 적용
+## 방화벽 설정 적용
 firewall-cmd --reload
 
-# 현재 방화벽 상태 확인
+## 현재 방화벽 상태 확인
 firewall-cmd --zone=public --list-all
 ```
 
@@ -527,28 +536,28 @@ vi fw_disable.sh
 ```bash
 #!/bin/bash
 
-# 서비스 이름 입력
+## 서비스 이름 입력
 echo 'input service: '
 read serv
 
-# 포트 번호 입력
+## 포트 번호 입력
 echo 'input port: '
 read port
 
-# 프로토콜 입력
+## 프로토콜 입력
 echo 'input protocol[tcp|udp]: '
 read protocol
 
-# 서비스 허용 규칙 제거
+## 서비스 허용 규칙 제거
 firewall-cmd --permanent --zone=public --remove-service="$serv"
 
-# 포트 허용 규칙 제거
+## 포트 허용 규칙 제거
 firewall-cmd --permanent --zone=public --remove-port="$port/$protocol"
 
-# 방화벽 설정 적용
+## 방화벽 설정 적용
 firewall-cmd --reload
 
-# 현재 방화벽 상태 확인
+## 현재 방화벽 상태 확인
 firewall-cmd --zone=public --list-all
 ```
 
@@ -677,19 +686,19 @@ vi fw_iptables_enable.sh
 ```bash
 #!/bin/bash
 
-# 서비스 이름 입력
+## 서비스 이름 입력
 echo 'input service: '
 read -r serv
 
-# 포트 번호 입력
+## 포트 번호 입력
 echo 'input port: '
 read -r port
 
-# 프로토콜 입력
+## 프로토콜 입력
 echo 'input protocol[tcp|udp]: '
 read -r protocol
 
-# tcp 또는 udp인지 확인
+## tcp 또는 udp인지 확인
 if [ "$protocol" = "tcp" ] || [ "$protocol" = "udp" ]; then
 
     # 포트 번호가 1~65535인지 확인
@@ -720,7 +729,7 @@ else
     echo "tcp 또는 udp만 입력 가능합니다."
 fi
 
-# 현재 INPUT 체인 규칙 확인
+## 현재 INPUT 체인 규칙 확인
 iptables -L INPUT -n -v --line-numbers
 ```
 
@@ -728,10 +737,10 @@ iptables -L INPUT -n -v --line-numbers
 
 ```bash
 chmod 744 fw_iptables_enable.sh
-# 스크립트에 실행 권한 부여
+## 스크립트에 실행 권한 부여
 
 ./fw_iptables_enable.sh
-# 스크립트 실행
+## 스크립트 실행
 ```
 
 입력 예시:
@@ -833,7 +842,7 @@ read -r port
 echo 'input protocol[tcp|udp]: '
 read -r protocol
 
-# 프로토콜 및 포트 번호 확인
+## 프로토콜 및 포트 번호 확인
 if [[ "$protocol" = "tcp" || "$protocol" = "udp" ]] &&
    [[ "$port" =~ ^[0-9]+$ ]] &&
    (( 10#$port >= 1 && 10#$port <= 65535 )); then
@@ -856,7 +865,7 @@ else
     echo "프로토콜 또는 포트 번호가 올바르지 않습니다."
 fi
 
-# 현재 방화벽 규칙 확인
+## 현재 방화벽 규칙 확인
 iptables -L INPUT -n -v --line-numbers
 ```
 
@@ -1113,9 +1122,9 @@ etc/profile → 시스템 설정 값을 저장
 etc/bashrc → alias, functions 를 설정하는 파일 이다
 
 
-<p>
+
 사용자 환경 파일 
-</p>
+
 
 <ul>
 <li>

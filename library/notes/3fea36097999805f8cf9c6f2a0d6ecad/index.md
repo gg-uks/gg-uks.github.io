@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "NGINX"
+title: "Nginx 웹 서버와 로드밸런서"
 permalink: /library/notes/3fea36097999805f8cf9c6f2a0d6ecad/
 render_with_liquid: false
 toc: true
@@ -8,13 +8,22 @@ library_group: linux
 library_order: 20
 library_archive: false
 library_empty: false
+library_summary: "WEB 3대, upstream, 응답 검증"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/linux/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+WEB 3대, upstream, 응답 검증.
 
-# 흐름도
+## 핵심 정리
+
+- WEB 서버별 식별 페이지를 구성하고 upstream으로 연결했다.
+- nginx -t로 설정을 검사하고 수신 포트와 서비스 상태를 확인한다.
+- 반복 요청을 보내 어떤 서버가 응답하는지 확인한다.
+
+## 세부 필기와 실습
+
+## 흐름도
 
 ```bash
 [외부 PC / 브라우저]
@@ -119,7 +128,7 @@ firewall-cmd --list-services
 ```
 
 
-# 2. WEB3 HTML 파일 업로드 (실제로 사용한 방법)
+## 2. WEB3 HTML 파일 업로드 (실제로 사용한 방법)
 
 ```bash
 
@@ -178,7 +187,7 @@ systemctl is-active nginx
 
 ```
 
-# 3. Nginx 로드밸런서 설정 (192.0.2.101)
+## 3. Nginx 로드밸런서 설정 (192.0.2.101)
 
 ```bash
 
@@ -273,7 +282,7 @@ curl -I http://192.0.2.101:8080
 
 ```
 
-# 4. NAT 서버 설정 (198.51.100.235)
+## 4. NAT 서버 설정 (198.51.100.235)
 
 ```bash
 
@@ -351,7 +360,7 @@ curl -I http://192.0.2.101:8080
 
 ```
 
-# 5. 최종 테스트 (Nginx 로드밸런서 서버에서)
+## 5. 최종 테스트 (Nginx 로드밸런서 서버에서)
 
 ```bash
 

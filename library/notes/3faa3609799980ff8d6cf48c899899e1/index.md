@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "VI 편집기 및 셸 실습"
+title: "VI 편집기와 셸 실습"
 permalink: /library/notes/3faa3609799980ff8d6cf48c899899e1/
 render_with_liquid: false
 toc: true
@@ -8,28 +8,37 @@ library_group: linux
 library_order: 4
 library_archive: false
 library_empty: false
+library_summary: "편집, 검색·치환, 원격 파일 작업"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/linux/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+편집, 검색·치환, 원격 파일 작업.
+
+## 핵심 정리
+
+- i로 입력, Esc로 명령 모드, :wq로 저장 후 종료한다.
+- dd·yy·p는 줄 단위 편집이다. :%s/기존/변경/gc는 확인하면서 치환한다.
+- 셸 변경과 원격 파일 전송 실습도 함께 복습한다.
+
+## 세부 필기와 실습
 
 vi = Linux 에서 일반적으로 사용할 수 있는 화면 편집기 
 i = 인설트 해제 =  esc
 
-<p>
+
 :q  → 수정안됐으면 꺼지는데  되면 수정할거냐고 나옴
 :q! → 강제나가기
 :wa → 저장 나가기 
-</p>
+
 
 :w 파일명→  다른이름으로 저장하기
 10,20 w 10to20.txt  → 10부터 20까지 다른이름으로 저장
 
-<p>
+
 /  → 찾기 위에서 아래로 
 ?  → 아래에서 위로 찾기 
-</p>
+
 
 vi :set nu → 넘버링 하기 
    :100 100번대로 이동 
@@ -44,10 +53,10 @@ U → 통째 언도우
 dw - 단어 삭제 
 
 
-<p>
+
 yy → 복사 
 3yy → 3줄 복사 
-</p>
+
 
 :%s/tcp/korea → 전체 문자 TCP를 치환할거다 korea로 행의 첫번째로 발견되는 것만 치환 
 :%s/tcp/korea/g → 전체 문자 tcp를 전체다 치환할거다 korea로  -대소문자 가림-
@@ -63,12 +72,7 @@ ssh root@192.0.2.102  → ssh에서 다른 서버에 들어갈수 있음 exit �
 ssh root@server1   or  ssh [user@example.invalid](mailto:user@example.invalid) 으로 원격 접속이 가능함
 
 
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
-
-
-# 모든 연결 방식 가능해짐!
+## 모든 연결 방식 가능해짐!
 
 \[root@server1 LABs\]# ssh root@server2
 \[root@server1 LABs\]# ssh [user@example.invalid](mailto:user@example.invalid)
@@ -98,36 +102,36 @@ jeff\:x\:1001:1001::/home/jeff:/bin/bash
 \[root@server1 LABs\]#
 
 
-# 리눅스 사용자 계정 생성 및 셸(Shell) 변경
+## 리눅스 사용자 계정 생성 및 셸(Shell) 변경
 
 ## 1. 명령어 정리
 
 | 명령어 | 설명 |
 | --- | --- |
-| <code>ls</code> | 현재 디렉터리에 있는 파일 및 폴더 목록 확인 |
+| `ls` | 현재 디렉터리에 있는 파일 및 폴더 목록 확인 |
 [공개 제외: 인증·접속 관련 내용]
-| <code>useradd jeff</code> | <code>jeff</code>라는 새로운 사용자 계정 생성 |
+| `useradd jeff` | `jeff`라는 새로운 사용자 계정 생성 |
 [공개 제외: 인증·접속 관련 내용]
-| <code>chsh jeff</code> | <code>jeff</code> 사용자의 기본 로그인 셸 변경 |
-| <code>/bin/bash</code> | Bash 셸로 설정 (다양한 편의 기능 지원) |
-| <code>/bin/sh</code> | sh 셸로 설정 (기본적인 셸 기능 및 호환성 중심) |
-| <code>su - jeff</code> | <code>jeff</code> 사용자로 로그인 환경 전환 |
-| <code>echo $SHELL</code> | 현재 로그인 환경에 설정된 기본 셸 확인 |
-| <code>exit</code> | 현재 셸 종료 및 이전 사용자 환경으로 복귀 |
+| `chsh jeff` | `jeff` 사용자의 기본 로그인 셸 변경 |
+| `/bin/bash` | Bash 셸로 설정 (다양한 편의 기능 지원) |
+| `/bin/sh` | sh 셸로 설정 (기본적인 셸 기능 및 호환성 중심) |
+| `su - jeff` | `jeff` 사용자로 로그인 환경 전환 |
+| `echo $SHELL` | 현재 로그인 환경에 설정된 기본 셸 확인 |
+| `exit` | 현재 셸 종료 및 이전 사용자 환경으로 복귀 |
 
 [공개 제외: 인증·접속 관련 내용]
 
-<code>jeff:x:1001:1001::/home/jeff:/bin/bash</code>
+`jeff:x:1001:1001::/home/jeff:/bin/bash`
 
 | 항목 | 설명 |
 | --- | --- |
-| <code>jeff</code> | 사용자 계정 이름 |
+| `jeff` | 사용자 계정 이름 |
 [공개 제외: 인증·접속 관련 내용]
-| <code>1001</code> (UID) | 사용자 고유 식별 번호 |
-| <code>1001</code> (GID) | 사용자의 기본 그룹 식별 번호 |
+| `1001` (UID) | 사용자 고유 식별 번호 |
+| `1001` (GID) | 사용자의 기본 그룹 식별 번호 |
 | 빈칸 | 사용자 설명 정보 (GECOS) |
-| <code>/home/jeff</code> | 사용자의 홈 디렉터리 경로 |
-| <code>/bin/bash</code> | 사용자가 로그인할 때 실행할 기본 셸 |
+| `/home/jeff` | 사용자의 홈 디렉터리 경로 |
+| `/bin/bash` | 사용자가 로그인할 때 실행할 기본 셸 |
 
 ## 3. 실습 과정
 
@@ -163,21 +167,21 @@ chsh jeff
 
 ## 4. 핵심 개념
 
-- <b>Shell(셸)</b> : 사용자가 입력한 명령어를 해석하고 실행을 요청하는 프로그램
-- <b>Bash</b> : 리눅스에서 많이 사용하는 셸
-- <b>sh</b> : 기본적인 셸 명령어와 스크립트 호환성을 제공하는 셸 인터페이스
-- <b>UID</b> : 사용자를 구분하기 위한 고유 번호
-- <b>GID</b> : 그룹을 구분하기 위한 고유 번호
-- <b>Home Directory</b> : 사용자별 작업 공간
-- <b>root</b> : 시스템 관리 권한을 가진 최고 관리자 계정
+- **Shell(셸)** : 사용자가 입력한 명령어를 해석하고 실행을 요청하는 프로그램
+- **Bash** : 리눅스에서 많이 사용하는 셸
+- **sh** : 기본적인 셸 명령어와 스크립트 호환성을 제공하는 셸 인터페이스
+- **UID** : 사용자를 구분하기 위한 고유 번호
+- **GID** : 그룹을 구분하기 위한 고유 번호
+- **Home Directory** : 사용자별 작업 공간
+- **root** : 시스템 관리 권한을 가진 최고 관리자 계정
 
 [공개 제외: 인증·접속 관련 내용]
 
 \> — 덮어쓰기
 
-<p>
+
 \>> — 추가하기 
-</p>
+
 
 date > today 
 date >> today

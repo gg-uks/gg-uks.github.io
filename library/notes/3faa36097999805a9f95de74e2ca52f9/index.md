@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "OSI 및 네트워크 연결"
+title: "OSI와 네트워크 연결"
 permalink: /library/notes/3faa36097999805a9f95de74e2ca52f9/
 render_with_liquid: false
 toc: true
@@ -8,18 +8,21 @@ library_group: linux
 library_order: 3
 library_archive: false
 library_empty: false
+library_summary: "OSI 계층, 호스트 이름, SSH"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/linux/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+OSI 계층, 호스트 이름, SSH.
+
+## 핵심 정리
+
+- 호스트 이름과 IP 주소, 통신 경로는 서로 다른 설정이다.
+- 원격 접속 시 NIC·IP·라우팅·포트·서비스를 순서대로 확인한다.
+
+## 세부 필기와 실습
 
 LAN카드 → NIC카드 → 네트워크 인터페이스 카드 network interface card
-
-
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
 
 
 복제후 hostname 및 ip 변경
@@ -39,16 +42,8 @@ DNS 192.126.63.1\~3  —— KT DNS
 브릿지모드 로 네부네트워크끼리 같이 쓰고 싶을때
 
 
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
-
-<p>
 터미널에서 설정하는방법 
-</p>
+
 
 yum -y install openssh-server
 
@@ -61,25 +56,7 @@ vi /etc/ssh/sshd\_config
 vi 들어가서 PermitRootLoing yes
 
 
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
-
-
-<p>
 세션클릭 → SSH 
-</p>
-
-
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
 
 
 윈드서퍼 새사이트 누른후 SCP 선택 

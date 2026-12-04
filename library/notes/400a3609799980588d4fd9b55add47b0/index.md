@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "로드밸런싱 순서 요약"
+title: "로드밸런싱 알고리즘 검증"
 permalink: /library/notes/400a3609799980588d4fd9b55add47b0/
 render_with_liquid: false
 toc: true
@@ -8,11 +8,20 @@ library_group: linux
 library_order: 21
 library_archive: false
 library_empty: false
+library_summary: "Round Robin, Weighted, Least Connections, Source Hash"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/linux/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+Round Robin, Weighted, Least Connections, Source Hash.
+
+## 핵심 정리
+
+- Round Robin은 순차, Weighted는 가중치, Least Connections는 현재 연결 수 기준이다.
+- Source Hash는 출발지 주소를 기준으로 선택한다.
+- 실습의 5:3:1 가중치와 서버별 응답 집계를 살펴본다.
+
+## 세부 필기와 실습
 
 구현은 다되있음
 
@@ -20,9 +29,6 @@ library_empty: false
 NAT = 192.0.2.100
 Haproxy & Nginx = 192.0.2.101
 192.0.2.103\~5 = web1,2,3
-
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
 
 
 ```javascript

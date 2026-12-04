@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "10/20 서버 운영 명령어"
+title: "파일 관리와 서버 운영 명령어"
 permalink: /library/notes/3ffa3609799980a89dfbf736bff9d880/
 render_with_liquid: false
 toc: true
@@ -8,11 +8,20 @@ library_group: linux
 library_order: 8
 library_archive: false
 library_empty: false
+library_summary: "디스크 I/O, inode, 링크, grep·find, 백업"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/linux/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+디스크 I/O, inode, 링크, grep·find, 백업.
+
+## 핵심 정리
+
+- Disk Full은 df와 du, 성능 저하는 top·ss 등으로 원인을 좁힌다.
+- IOPS는 작업 수, MB/s는 처리량, Latency는 응답 시간이다.
+- inode와 하드·심볼릭 링크, grep·find, cp·scp의 용도를 구분한다. 운영 파일 삭제나 강제 종료는 원인 확인 후 판단한다.
+
+## 세부 필기와 실습
 
 운용업무?
 
@@ -38,13 +47,13 @@ file → 파일 타입을 볼수 있는 명령어
 file 10to20.txt
 
 
-# 디스크
+## 디스크
 
 디스크를 포맷하는 이유는 파일 시스템을 생성하여 데이터를 체계적으로 저장하고 관리하기 위해서야.
 
 ## 1. 디스크를 포맷하는 이유
 
-- 파일 시스템 종류: <code>ext4</code>, <code>XFS</code>, <code>NTFS</code> 등
+- 파일 시스템 종류: `ext4`, `XFS`, `NTFS` 등
 - 파일 시스템은 데이터를 블록(Block) 단위로 관리
 - 리눅스에서는 파일 시스템 블록 크기로 4KB를 많이 사용
 - 단, 블록 크기는 파일 시스템과 설정에 따라 달라질 수 있음
@@ -102,16 +111,12 @@ OS의 커널에서 관리 한다
 파일은 관련있는 정보들의 집합
 디렉터리는 해당 디렉터리에 저장되는 파일이나 하위 디렉터리에 대한 주소(inode) 정보가 저장
 
-# 바이너리 파일과  텍스트파일
+## 바이너리 파일과  텍스트파일
 
 바이너리는 명령어가 실행되서 저장되는 파일 왜 바이너리파일로 하냐면 텍스트 보다 가볍기 때문이다.
 
 텍스트 파일은 VI 편집기로 언제든지 수정이 가능함
 파일 이동할때 는 각파일의 아이노드: 주소를 보고 이동한다 
-
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
 
 
 ## 링크파일 (hard / soft link)
@@ -124,13 +129,13 @@ OS의 커널에서 관리 한다
 디렉터리 계층 구조  
 </h1>
 
-<p>
+
 / → root
 .. → 상위 디렉터리
 
 현재 경로를 기준으로 이동하는 방식 -?  상대경로 
 무조건  /로부터 출발  -? 절대경로 
-</p>
+
 
 자주 들어가는 파일위치
 >> home → 사용자 홈 디렉터리가 생성되는 디렉터리 
@@ -142,12 +147,12 @@ OS의 커널에서 관리 한다
 >> proc → 프로세스 정보 등 커널 관련 정보가 저장되는 디렉터리이다.
 >> var → 시스템 운영 중에 발생하는 데이터나 로그 등이 저장되는 디렉터리이다.
 
-# ls
+## ls
 
-<p>
+
 ls —help
 man ls   → q로 종료 
-</p>
+
 
 ```bash
 [root@server1 LABs]# ls -l
@@ -180,10 +185,10 @@ d              rwx         r-x      r-x
 ```
 
 
-<p>
+
 mkdir test1 test2 test3   → 이렇게 한칸뛰고 여러개 한번에 만들수 있다 
 예를 들어 한번에 10개 파일에 백업파일을 만드려고 한다 
-</p>
+
 
 mkdir backup\_\{01..10\}  >>이런식으로 만들면 된다.
 응용해서 보면 이렇게 만들수 있다
@@ -418,7 +423,7 @@ alias rm = rm -i   << 이렇게 자체적으로 붙어있어 파일을 삭제할
   디렉터리 삭제 하려면 rm -rf를 붙여 삭제 해야한다
 ```
 
-# 파일링크
+## 파일링크
 
 ```bash
 
@@ -458,7 +463,7 @@ lrwxrwxrwx. 1 root root 7 Feb 23  2026 /usr/sbin/adduser -> useradd
       
 ```
 
-# 하드링크
+## 하드링크
 
 ```bash
 [root@server1 ~]# touch hfile
@@ -514,7 +519,7 @@ ln: hdir: hard link not allowed for directory
 
 ```
 
-# grep
+## grep
 
 ```bash
 [root@server1 ~]# ps -ef | grep httpd
@@ -631,7 +636,7 @@ grep -i 'ERROR' test.txt
 grep -n 'error' test.txt
 ```
 
-# find 명령어
+## find 명령어
 
 ```bash
 find 경로 검색조건 [동작]
@@ -716,7 +721,7 @@ find: ‘/proc/163189/fdinfo/6’: No such file or directory
 
 ```
 
-# 퀴즈
+## 퀴즈
 
 ```bash
 1./etc 디렉토리에서 10k 파일이나 디렉토리의 모든 파일을 찾아 /tmp/findfiles 디렉토
@@ -789,7 +794,7 @@ total 216K
 ㄴ find /etc \( -type d -o -type f \) -user kevyin -exec cp {} /tmp/findfiles \;
 ```
 
-# \$PATH → 절대경로
+## \$PATH → 절대경로
 
 ```bash
 $PATH ($PATH 환경변수)
@@ -840,7 +845,7 @@ fw_disable.sh  fw_enavle.sh  perf_report.sh  start-proc.sh  time.sh
 ```
 
 
-# 오라클 설정방법
+## 오라클 설정방법
 
 ```bash
 설명 ->
@@ -915,7 +920,7 @@ SQL>
 [oracle@server1 ~]$
 ```
 
-# 권한-chmod 777
+## 권한-chmod 777
 
 ```bash
 directory 의 기본 권한은 755 = 777 -022(umask)
@@ -924,7 +929,7 @@ file 의 기본 권한은 644 = 666 -022(umask)
 umask 를 조절할수가 있다 umask 가 올라갈수록 보안이 올라간다
 ```
 
-# IP계산방법 - 2진수
+## IP계산방법 - 2진수
 
 ```bash
 192.0.2.101 -> IP 계산 방법이 2진수로 처리

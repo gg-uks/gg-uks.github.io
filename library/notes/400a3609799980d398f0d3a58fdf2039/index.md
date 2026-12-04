@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "보안과 파일 권한"
+title: "Linux 보안과 접근 제어"
 permalink: /library/notes/400a3609799980d398f0d3a58fdf2039/
 render_with_liquid: false
 toc: true
@@ -8,11 +8,20 @@ library_group: linux
 library_order: 9
 library_archive: false
 library_empty: false
+library_summary: "서버 보안, 계정 인증, 파일 권한"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/linux/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+서버 보안, 계정 인증, 파일 권한.
+
+## 핵심 정리
+
+- 인증은 신원 확인, 인가는 허용된 접근 판단이다.
+- 소유자·그룹·기타 권한을 나누고 필요한 범위만 허용한다.
+- 실습 명령을 운영 서버에 적용하기 전 현재 정책을 확인한다.
+
+## 세부 필기와 실습
 
 보안(security)
  ㄴ IAM (Identity and Access Management)
@@ -306,7 +315,7 @@ chmod 700 /home/user1/deploy.sh
 ```
 
 
-# UMASK
+## UMASK
 
 ```bash
 [공개 제외: 인증·접속 관련 내용]
@@ -359,7 +368,7 @@ umask 077
 umask는 앞으로 만들어질 파일의 기본 권한을 제한
 ```
 
-# SUID=4000  SGID= 2000 스티키비트
+## SUID=4000  SGID= 2000 스티키비트
 
 ```bash
 SUID = 사용자의 권한이 아니라 소유자 권한으로
@@ -584,7 +593,7 @@ Checking for forbidden s[ug]id items:
 
 
 
-# 접근제어 ACL
+## 접근제어 ACL
 
 ```bash
 [root@server1 ~]# useradd jeff
@@ -1206,7 +1215,7 @@ umask -S
 [공개 제외: 인증·접속 관련 내용]
 ```
 
-# UMASK를 써야 하는 이유 ?
+## UMASK를 써야 하는 이유 ?
 
 ```bash
 [공개 제외: 인증·접속 관련 내용]

@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Linux Admin 기초"
+title: "Linux Admin · 서버 운영 기초"
 permalink: /library/notes/3f9a3609799980bb8a4bdcd35ecdd2fd/
 render_with_liquid: false
 toc: true
@@ -8,25 +8,34 @@ library_group: linux
 library_order: 1
 library_archive: false
 library_empty: false
+library_summary: "서버 4대 자원, OS 계열, 가상화"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/linux/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+서버 4대 자원, OS 계열, 가상화.
+
+## 핵심 정리
+
+- CPU는 연산, Memory는 작업 공간, Disk는 영구 저장, Network는 통신을 맡는다.
+- VirtualBox는 VM 구성, MobaXterm·PuTTY는 SSH, WinSCP는 파일 전송에 활용했다.
+- DevOps·DevSecOps·FinOps·AIOps의 관심 영역을 구분한다.
+
+## 세부 필기와 실습
 
 DevOps      개발과 운여의 협업
 DevSecOps  +보안
 FinOps  비용관리
 AIOps    AI 활용
 
-<p>
+
 자주 사용하는 데이터를 클라우드에 
 자주 안쓰는 데이터를 온프레스미스 
 TEST 는 컴퓨터로 
-</p>
 
 
-# Linux ADmin
+
+## Linux ADmin
 
 
 
@@ -108,11 +117,6 @@ KaFka → 데이터 파이프라인 구축
     → IBM AIX
     → HP hp-ux
     → Oracle Solaris
-
-
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
 
 
 1\) Oracle Virtualbox  - 설치 도구

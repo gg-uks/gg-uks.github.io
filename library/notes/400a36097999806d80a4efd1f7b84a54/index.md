@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Process"
+title: "Process · 프로세스 관리"
 permalink: /library/notes/400a36097999806d80a4efd1f7b84a54/
 render_with_liquid: false
 toc: true
@@ -8,11 +8,20 @@ library_group: linux
 library_order: 10
 library_archive: false
 library_empty: false
+library_summary: "PID, 부모·자식 프로세스, 실행 상태"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/linux/)
 
-> Notion 원본 학습 필기. 공개용으로 접속 정보·개인정보를 가렸으며 첨부 이미지와 파일은 이전하지 않았습니다. 실습 당시 기록이므로 운영 환경에 적용하기 전에 검토가 필요합니다.
+PID, 부모·자식 프로세스, 실행 상태.
+
+## 핵심 정리
+
+- PID와 PPID로 실행 단위와 부모 관계를 확인한다.
+- ps, pstree, top을 사용해 실행 상태와 자원 사용량을 본다.
+- 서비스 종료 전 상태와 로그를 확인한다.
+
+## 세부 필기와 실습
 
 자원(CPU,Memory,Disk,Network) 소비에 대한 모니터링
 스케쥴러? 업무 자동화 (특정명령어)
@@ -81,22 +90,13 @@ cwd                 maps               patch_state    statm
 프로세스 간의 컨텍스트 전환은 비용이 더 많이 듭니다.
 스레드 간 통신은 스레드에서 더 빠릅니다.
 
-# 스레드를 쓰는이유
+## 스레드를 쓰는이유
 
-<p>
+
 쿠팡에서 결제처리를 할때 초당 1만건 정도 발생한다 그래서 결제가 실패되면 안되니 그 작업을 스레드에 맡겨서 작업을 한다 트랜젝션이 실패되면 안되서 
-</p>
 
 
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
-
-
-# 프로세스 관리 명령
+## 프로세스 관리 명령
 
 ```bash
 [root@server1 ~]# bash
@@ -179,7 +179,7 @@ top
 2.메모리 증설
 ```
 
-# awk
+## awk
 
 ```bash
 [root@server1 ~]# cd bin/
@@ -260,14 +260,7 @@ Memory          Disk            CPU
 
 ```
 
-# 실습
-
-
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
-
-
-> 원본 이미지·첨부자료 위치 (파일 미이전)
+## 실습
 
 
 <h1>
