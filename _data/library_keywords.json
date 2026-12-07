@@ -656,6 +656,24 @@
     },
     {
       "section": "네트워크",
+      "keyword": "Docker 내장 DNS / 127.0.0.11",
+      "definition": "사용자 정의 네트워크에서 컨테이너 이름을 공통 네트워크의 IP 주소로 해석하는 내장 DNS 주소다.",
+      "url": "/library/notes/42fa3609799980bf88bff3bf072a144e/"
+    },
+    {
+      "section": "네트워크",
+      "keyword": "DNS Resolver",
+      "definition": "컨테이너 내부에서 이름 해석을 요청하고 DNS 응답을 받아 IP 주소를 확인한다.",
+      "url": "/library/notes/42fa3609799980bf88bff3bf072a144e/"
+    },
+    {
+      "section": "네트워크",
+      "keyword": "--network-alias",
+      "definition": "컨테이너에 특정 네트워크에서 사용할 추가 이름을 지정한다.",
+      "url": "/library/notes/42fa3609799980bf88bff3bf072a144e/"
+    },
+    {
+      "section": "네트워크",
       "keyword": "docker network create",
       "definition": "사용자 정의 네트워크를 생성한다. 기본 드라이버는 bridge다.",
       "url": "/library/notes/42fa3609799980bf88bff3bf072a144e/"
