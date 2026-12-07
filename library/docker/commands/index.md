@@ -8,9 +8,9 @@ render_with_liquid: false
 
 [← Docker 기술 서재](/library/docker/) · [Docker 학습 기록](/study/docker/)
 
-Docker Engine에서 이미지와 컨테이너를 관리할 때 사용하는 명령어를 정리했다. 정식 명령어와 자주 사용하는 단축 명령어를 함께 표기하고, 실습에서 사용한 이름과 포트를 예제로 활용했다.
+Docker Engine에서 이미지, 컨테이너와 네트워크를 관리할 때 사용하는 명령어를 정리했다. 정식 명령어와 자주 사용하는 단축 명령어를 함께 표기하고, 실습에서 사용한 이름과 포트를 예제로 활용했다.
 
-[이미지 명령어](#image-commands) · [컨테이너 명령어](#container-commands) · [run 주요 옵션](#run-options) · [실습 예제](#lab-examples) · [오류 해결](#troubleshooting)
+[이미지 명령어](#image-commands) · [컨테이너 명령어](#container-commands) · [run 주요 옵션](#run-options) · [실습 예제](#lab-examples) · [오류 해결](#troubleshooting) · [네트워크 명령어](#network-commands)
 
 예제는 명령어별 독립적인 사용 예시다. 전체 코드를 순서대로 실행하는 스크립트가 아니며, 이름 중복이나 포트 충돌을 확인한 뒤 사용한다. `example/myweb`은 자신의 Registry 저장소 이름으로 변경한다.
 
@@ -327,10 +327,59 @@ Dockerfile로 재빌드하거나 run에 명령어를 직접 전달하는 것도 
 
 `rm`, `rmi`, `prune`, `kill`은 서비스 중단이나 파일시스템 데이터 삭제로 이어질 수 있다. 대상과 백업을 확인하고 실행한다. 특히 데이터베이스는 정상 종료 및 데이터 전용 백업이 필요하다.
 
-## 6. 관련 자료
+## 6. 네트워크 명령어 (docker network) {#network-commands}
+
+| 명령어 | 역할 |
+|---|---|
+| [`docker network ls`](https://docs.docker.com/reference/cli/docker/network/ls/) | 네트워크 목록과 드라이버, 범위 확인 |
+| [`docker network create`](https://docs.docker.com/reference/cli/docker/network/create/) | 사용자 정의 네트워크 생성 |
+| [`docker network inspect`](https://docs.docker.com/reference/cli/docker/network/inspect/) | IPAM 대역, 게이트웨이, 연결된 컨테이너 조회 |
+| [`docker network connect`](https://docs.docker.com/reference/cli/docker/network/connect/) | 기존 컨테이너에 네트워크 추가 연결 |
+| [`docker network disconnect`](https://docs.docker.com/reference/cli/docker/network/disconnect/) | 지정된 네트워크 연결 해제 |
+| [`docker network rm`](https://docs.docker.com/reference/cli/docker/network/rm/) | 사용하지 않는 지정 네트워크 제거 |
+| [`docker network prune`](https://docs.docker.com/reference/cli/docker/network/prune/) | 사용하지 않는 네트워크 정리 |
+
+~~~bash
+# 5일차 실습: 생성과 조회
+docker network create mynet
+docker network ls
+docker network inspect mynet
+
+# 별도 예제: 대역을 명시하여 생성 (기존 대역과 중복되지 않아야 함)
+docker network create --driver bridge --subnet 172.30.0.0/24 app-net
+
+# 생성 시 연결 / 실행 중 추가 연결
+docker run -d --name net-web --network app-net nginx:alpine
+docker network connect mynet net-web
+docker network inspect mynet
+docker network disconnect mynet net-web
+
+# 예제 정리: 해당 예제 컨테이너 및 네트워크만 제거
+docker rm -f net-web
+docker network rm app-net
+~~~
+
+`--network`는 생성 시 연결할 네트워크를 지정하고, `connect`는 기존 연결을 유지한 채 새 네트워크를 추가한다. 사용자 정의 bridge에서는 같은 네트워크에 연결된 컨테이너 이름으로 통신할 수 있다. 네트워크를 삭제하거나 prune하기 전 연결 상태와 서비스 의존성을 확인한다.
+
+### Linux 네트워크 검증 명령어
+
+| 명령어 | 역할 |
+|---|---|
+| `docker exec myos4 ifconfig eth0` | 컨테이너 eth0 주소 확인 (net-tools 필요) |
+| `docker exec myos4 ip a show eth0` | IP 및 상대 인터페이스 index 확인 (iproute2 필요) |
+| `docker exec myos4 cat /sys/class/net/eth0/iflink` | 컨테이너 veth의 상대 index 확인 |
+| `cat /sys/class/net/vethdc3aced/ifindex` | 호스트 측 veth index 확인 (이름은 환경별로 다름) |
+| `ip -o link show` | 호스트 네트워크 인터페이스 및 index 조회 |
+| `bridge link show` | Linux bridge 포트 소속 조회 |
+| `route` / `ip route` | 호스트 라우팅 테이블 조회 |
+
+[Docker 5일차 실습 기록](/posts/docker-day-5/)에서 실제 IP 및 iflink 출력과 사용자 정의 bridge 생성 결과를 확인할 수 있다.
+
+## 7. 관련 자료
 
 - [Docker 공식 문서 — Image CLI](https://docs.docker.com/reference/cli/docker/image/)
 - [Docker 공식 문서 — Container CLI](https://docs.docker.com/reference/cli/docker/container/)
+- [Docker 공식 문서 — Network CLI](https://docs.docker.com/reference/cli/docker/network/)
 - [Docker 공식 문서 — docker run](https://docs.docker.com/reference/cli/docker/container/run/)
 - [참고: Docker 컨테이너 명령어 정리 (Open-Closed Principle)](https://kimjh0727.tistory.com/entry/Docker-%EC%BB%A8%ED%85%8C%EC%9D%B4%EB%84%88-%EB%AA%85%EB%A0%B9%EC%96%B4-%EC%A0%95%EB%A6%AC)
 
