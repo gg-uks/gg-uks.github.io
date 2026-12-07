@@ -519,7 +519,7 @@
     {
       "section": "기본 개념",
       "keyword": "Docker 명령어 정리",
-      "definition": "이미지와 컨테이너 CLI 명령어, 주요 옵션, 백업 및 복구 예제를 모아둔 참조 문서다.",
+      "definition": "이미지, 컨테이너, 네트워크 CLI 명령어와 주요 옵션 및 백업·복구 예제를 정리한 참조 문서다.",
       "url": "/library/docker/commands/"
     },
     {
@@ -635,6 +635,30 @@
       "keyword": "Sandbox",
       "definition": "컨테이너의 네트워크 인터페이스와 라우팅 등을 격리하는 설정 공간이다.",
       "url": "/library/notes/42ca3609799980b59035d41c66c46e6c/"
+    },
+    {
+      "section": "네트워크",
+      "keyword": "CNM / libnetwork",
+      "definition": "Sandbox, Endpoint, Network로 컨테이너 네트워크의 격리와 연결을 모델링한다.",
+      "url": "/library/notes/42fa3609799980bf88bff3bf072a144e/"
+    },
+    {
+      "section": "네트워크",
+      "keyword": "ifindex / iflink",
+      "definition": "인터페이스의 식별 번호와 veth 상대 인터페이스 번호를 비교해 연결을 확인한다.",
+      "url": "/library/notes/42fa3609799980bf88bff3bf072a144e/"
+    },
+    {
+      "section": "네트워크",
+      "keyword": "Service Discovery",
+      "definition": "사용자 정의 네트워크의 내장 DNS로 컨테이너 이름이나 alias를 해석한다.",
+      "url": "/library/notes/42fa3609799980bf88bff3bf072a144e/"
+    },
+    {
+      "section": "네트워크",
+      "keyword": "docker network create",
+      "definition": "사용자 정의 네트워크를 생성한다. 기본 드라이버는 bridge다.",
+      "url": "/library/notes/42fa3609799980bf88bff3bf072a144e/"
     },
     {
       "section": "저장소와 배포",
