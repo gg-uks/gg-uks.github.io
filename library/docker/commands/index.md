@@ -373,6 +373,25 @@ docker network rm app-net
 | `bridge link show` | Linux bridge 포트 소속 조회 |
 | `route` / `ip route` | 호스트 라우팅 테이블 조회 |
 
+### Service Discovery 및 DNS 확인
+
+| 명령어 / 옵션 | 역할 |
+|---|---|
+| `docker exec c1 cat /etc/resolv.conf` | 컨테이너의 DNS 서버 설정 확인 |
+| `docker exec c1 ping -c 3 c2` | 이름 해석 및 ICMP 통신 확인 (ping 필요) |
+| `docker run --network mynet --name c2 ...` | 사용자 정의 네트워크에 이름을 지정해 연결하는 명령 형태 |
+| `--network-alias` | 해당 네트워크에서 사용할 추가 이름 지정 |
+
+사용자 정의 네트워크는 내장 DNS 주소 127.0.0.11을 사용한다. 공통 네트워크 내에서 컨테이너 이름이나 alias로 상대를 찾을 수 있다. 아래는 실제 강의 실행 로그가 아닌 독립적인 복습 예시다.
+
+~~~bash
+# 기존 mynet을 사용하는 예제 (동일 이름 컨테이너가 없어야 함)
+docker run -d --name dns-web --network mynet --network-alias demo-web nginx:alpine
+docker run --rm --network mynet busybox nslookup demo-web
+docker run --rm --network mynet busybox wget -qO- http://demo-web:80/
+docker rm -f dns-web
+~~~
+
 [Docker 5일차 실습 기록](/posts/docker-day-5/)에서 실제 IP 및 iflink 출력과 사용자 정의 bridge 생성 결과를 확인할 수 있다.
 
 ## 7. 관련 자료
