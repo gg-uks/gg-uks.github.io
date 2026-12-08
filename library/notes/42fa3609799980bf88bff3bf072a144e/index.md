@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Docker 5일차 · CNM, Bridge, Overlay, veth와 DNS"
+title: "Docker 5일차 · CNM, Bridge, Overlay, veth, DNS와 로드밸런서"
 permalink: /library/notes/42fa3609799980bf88bff3bf072a144e/
 render_with_liquid: false
 toc: true
@@ -8,7 +8,7 @@ library_group: docker
 library_order: 6
 library_archive: false
 library_empty: false
-library_summary: "CNM, bridge/overlay, veth, ifindex/iflink, Docker DNS 5단계, Service Discovery"
+library_summary: "CNM, bridge/overlay, veth, ifindex/iflink, Docker DNS 5단계, Service Discovery, ALB/NLB"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/docker/) · [5일차 실습 기록](/posts/docker-day-5/)
@@ -37,10 +37,10 @@ Container A                   Container B
 |---|---|---|
 | 통신 범위 | 단일 Docker 호스트 | 여러 Docker 호스트 |
 | 구성 | Linux bridge 및 veth | 호스트 간 논리적 네트워크 (일반적으로 VXLAN) |
-| 주 사용처 | 단일 호스트 서비스 | Swarm 기반 멀티 호스트 통신 |
+| 주 사용처 | 단일 호스트 서비스 | 멀티 호스트 통신 |
 | 격리 | 네트워크별 격리 | overlay 네트워크별 격리 |
 
-서로 다른 bridge에만 연결된 컨테이너끼리는 기본적으로 직접 통신이 제한된다. 공개 포트 또는 별도의 라우팅/방화벽 구성을 통한 연결은 가능하다. Overlay는 기존 bridge를 무조건 연결하는 것이 아니라 여러 Docker 호스트 위에 공유 논리 네트워크를 만든다. 독립 컨테이너를 overlay에 연결하려면 Swarm 모드와 attachable 네트워크 구성이 필요하다.
+서로 다른 bridge에만 연결된 컨테이너끼리는 기본적으로 직접 통신이 제한된다. 공개 포트 또는 별도의 라우팅/방화벽 구성을 통한 연결은 가능하다. Overlay는 기존 bridge를 무조건 연결하는 것이 아니라 여러 Docker 호스트 위에 공유 논리 네트워크를 만든다. 실제 멀티 호스트 연결에는 별도의 클러스터 네트워크 구성이 필요하다.
 
 ## veth pair와 ifindex / iflink
 
@@ -154,9 +154,23 @@ nameserver 127.0.0.11
 
 실습 명령과 실제 출력은 [5일차 실습 기록](/posts/docker-day-5/)에 정리했다.
 
+## ALB와 NLB
+
+로드밸런서는 여러 서버에 요청을 분산하여 특정 서버에 부하가 집중되지 않도록 한다. 강의에서는 처리하는 프로토콜과 계층에 따라 ALB와 NLB를 구분했다.
+
+| 구분 | ALB (Application Load Balancer) | NLB (Network Load Balancer) |
+|---|---|---|
+| 동작 계층 | L7 (애플리케이션 계층) | L4 (전송 계층) |
+| 대표 프로토콜 | HTTP / HTTPS | TCP / UDP |
+| 분산 기준 | HTTP 경로, 호스트 등 요청 내용 | IP, 포트 등 연결 정보 |
+| 활용 예시 | 웹 서버, HTTP API | TCP/UDP 기반 서비스 |
+
+ALB는 HTTP 요청의 내용을 기반으로 분산할 수 있고, NLB는 주로 네트워크 연결 단위로 분산한다. 이는 강의에서 정리한 개념이며 이번 실습에서 로드밸런서를 구축하거나 동작을 검증한 것은 아니다.
+
 ## 참고 자료
 
 - [Docker network drivers](https://docs.docker.com/engine/network/drivers/)
 - [Bridge network driver](https://docs.docker.com/engine/network/drivers/bridge/)
 - [Overlay network driver](https://docs.docker.com/engine/network/drivers/overlay/)
 - [veth(4)](https://man7.org/linux/man-pages/man4/veth.4.html)
+- [AWS Elastic Load Balancing — ALB와 NLB](https://docs.aws.amazon.com/elasticloadbalancing/latest/APIReference/Welcome.html)

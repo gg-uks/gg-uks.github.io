@@ -679,6 +679,12 @@
       "url": "/library/notes/42fa3609799980bf88bff3bf072a144e/"
     },
     {
+      "section": "네트워크",
+      "keyword": "ALB / NLB",
+      "definition": "ALB는 HTTP/HTTPS 요청을 처리하는 L7 로드밸런서이고 NLB는 TCP/UDP 등 연결을 분산하는 L4 로드밸런서다.",
+      "url": "/library/notes/42fa3609799980bf88bff3bf072a144e/"
+    },
+    {
       "section": "저장소와 배포",
       "keyword": "Volume / Bind mount",
       "definition": "볼륨은 Docker 관리 저장소, 바인드 마운트는 지정된 호스트 경로를 연결한다.",
