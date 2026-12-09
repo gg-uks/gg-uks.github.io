@@ -875,6 +875,18 @@
       "keyword": "innodb_fast_shutdown",
       "definition": "InnoDB 종료 방식을 지정하며 0은 업그레이드 전 충분한 정리를 수행하는 데 활용한다.",
       "url": "/library/notes/431a360979998065b011e5b9c6dfdc58/"
+    },
+    {
+      "section": "저장소와 배포",
+      "keyword": "Anonymous Volume",
+      "definition": "컨테이너 마운트 경로만 지정하면 Docker가 이름과 저장 위치를 자동 관리하는 볼륨이다.",
+      "url": "/library/notes/431a360979998065b011e5b9c6dfdc58/"
+    },
+    {
+      "section": "저장소와 배포",
+      "keyword": "Nginx 로그 Bind Mount",
+      "definition": "파일 로그 디렉터리를 호스트에 연결하여 컨테이너 접속 없이 tail -f로 로그를 조회할 수 있다.",
+      "url": "/library/notes/431a360979998065b011e5b9c6dfdc58/"
     }
   ],
   "monitoring": [
