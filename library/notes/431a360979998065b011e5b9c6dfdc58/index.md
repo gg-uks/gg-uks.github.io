@@ -8,7 +8,7 @@ library_group: docker
 library_order: 8
 library_archive: false
 library_empty: false
-library_summary: "Resource Limit, CPU Shares, Cpuset, Swap, OOM, BPS, IOPS, 부하 테스트, Volume, Bind Mount, DB 호환성, Nginx 로그, Anonymous Volume"
+library_summary: "Resource Limit, CPU Shares, Cpuset, Swap, OOM, BPS, IOPS, 부하 테스트, Volume, Bind Mount, DB 호환성, Nginx 로그, Anonymous Volume, Sidecar, Timezone"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/docker/) · [7일차 실습 기록](/posts/docker-day-7/)
@@ -69,3 +69,20 @@ DB 저장소, 로그 관리, 파일 공유 및 CI/CD 설정 파일에 마운트�
 | Anonymous Volume | 컨테이너 경로만 지정, Docker가 볼륨 이름과 저장 위치 관리 |
 
 기본 local 볼륨은 Docker 데이터 루트 아래 volumes/볼륨명/_data에 저장된다. 실제 경로는 docker volume inspect로 확인한다. -v에 경로를 하나만 지정해도 호스트의 해당 경로가 자동 연결되는 것은 아니다. [실습 기록](/posts/docker-day-7/)에서 실제 명령어와 로그 결과를 확인할 수 있다.
+
+## Sidecar 패턴
+
+노션에 추가한 로그 수집기 패턴은 메인 컨테이너와 보조 컨테이너의 역할을 분리하는 구조다. nginx_main은 로그를 생성하고 log_sidecar는 동일한 Bind Mount에서 로그를 읽는다. --net container:nginx_main은 네트워크 네임스페이스 공유 옵션이며 파일 공유는 별도 마운트가 필요하다. 수집기에는 읽기 전용 마운트를 고려한다.
+
+| 핵심 용어 | 개념 |
+|---|---|
+| Sidecar | 메인 서비스에 로그 수집, 프록시 등의 보조 기능을 제공하는 컨테이너 |
+| Network Namespace 공유 | IP, localhost 및 포트 공간 공유 |
+| Read-only Mount | :ro 옵션으로 마운트 경유 쓰기를 제한 |
+| tail -F | 이름을 기준으로 로그 파일 추적 및 재시도 |
+
+실습에서 발생한 이미지 누락 오류와 재현 명령어는 [7일차 실습 기록](/posts/docker-day-7/)에 정리했다. Sidecar의 수정 후 실행 결과는 아직 확인되지 않았다.
+
+## 추가 질의응답: 시간 동기화
+
+동일 호스트의 컨테이너는 일반적으로 시스템 시각을 공유하지만 시간대 표시는 다를 수 있다. 분산 환경에서는 호스트 간 NTP 동기화, UTC 기준 로그, DB 세션 시간대 확인을 구분한다. TZ 설정은 시간대 표시를 변경하는 것이지 실제 시스템 시각을 동기화하는 기능은 아니다.
