@@ -10,7 +10,7 @@ render_with_liquid: false
 
 Docker Engine에서 이미지, 컨테이너와 네트워크를 관리할 때 사용하는 명령어를 정리했다. 정식 명령어와 자주 사용하는 단축 명령어를 함께 표기하고, 실습에서 사용한 이름과 포트를 예제로 활용했다.
 
-[이미지 명령어](#image-commands) · [컨테이너 명령어](#container-commands) · [run 주요 옵션](#run-options) · [실습 예제](#lab-examples) · [오류 해결](#troubleshooting) · [네트워크 명령어](#network-commands) · [리소스 제한](#resource-commands)
+[이미지 명령어](#image-commands) · [컨테이너 명령어](#container-commands) · [run 주요 옵션](#run-options) · [실습 예제](#lab-examples) · [오류 해결](#troubleshooting) · [네트워크 명령어](#network-commands) · [리소스 제한](#resource-commands) · [볼륨 관리](#volume-commands)
 
 예제는 명령어별 독립적인 사용 예시다. 전체 코드를 순서대로 실행하는 스크립트가 아니며, 이름 중복이나 포트 충돌을 확인한 뒤 사용한다. `example/myweb`은 자신의 Registry 저장소 이름으로 변경한다.
 
@@ -453,3 +453,26 @@ exit
 CPU shares는 절대 할당량이 아니며, --cpus를 지정하면 NanoCpus로 확인할 수 있다. Swap 사용 가능 여부는 호스트 설정에 의존한다. I/O 제한은 디스크 저장 용량을 제한하지 않으며 장치 위치에 맞춰 적용한다. 네트워크 분리는 대역폭 제한이 아니고 필요 시 별도의 트래픽 제어를 구성한다. 실습 이미지는 운영 환경의 권장 이미지가 아니다.
 
 참고: [Docker resource constraints](https://docs.docker.com/engine/containers/resource_constraints/) · [docker run](https://docs.docker.com/reference/cli/docker/container/run/) · [docker update](https://docs.docker.com/reference/cli/docker/container/update/)
+
+## 볼륨 관리 명령어 {#volume-commands}
+
+| 명령어 | 역할 |
+|---|---|
+| `docker volume create NAME` | 이름 기반 볼륨 생성 |
+| `docker volume ls` | Docker 관리 볼륨 목록 |
+| `docker volume inspect NAME` | 볼륨 상세 정보와 Mountpoint 확인 |
+| `docker volume rm NAME` | 사용하지 않는 지정 볼륨 삭제 |
+| `docker volume prune` | 미사용 익명 볼륨 삭제 (최신 Docker 기준, -a는 이름 기반 포함) |
+| `docker system df -v` | 볼륨 등 Docker 저장소 사용량 조회 |
+| `docker inspect -f '{{json .Mounts}}' CONTAINER` | 컨테이너의 Bind Mount 및 Volume 확인 |
+| `-v /host/path:/container/path` | Bind Mount 지정 |
+| `-v NAME:/container/path` | Named Volume 지정 |
+
+~~~bash
+docker volume create study-data
+docker run --rm -v study-data:/data alpine sh -c 'echo hello > /data/test.txt'
+docker run --rm -v study-data:/data alpine cat /data/test.txt
+docker volume inspect study-data
+~~~
+
+Bind Mount는 docker volume ls에 표시되지 않는다. 삭제 명령은 데이터가 필요 없는지 확인한 뒤 사용한다. 데이터베이스 버전 교체 전에 백업하고 정상 종료한 복사본을 먼저 검증한다. [DB 호환성 실습과 오류 해결](/posts/docker-day-7/) 참고.
