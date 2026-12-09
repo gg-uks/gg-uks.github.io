@@ -8,7 +8,7 @@ library_group: docker
 library_order: 8
 library_archive: false
 library_empty: false
-library_summary: "Resource Limit, CPU Shares, Cpuset, Swap, OOM, BPS, IOPS, 부하 테스트, Volume, Bind Mount, DB 호환성"
+library_summary: "Resource Limit, CPU Shares, Cpuset, Swap, OOM, BPS, IOPS, 부하 테스트, Volume, Bind Mount, DB 호환성, Nginx 로그, Anonymous Volume"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/docker/) · [7일차 실습 기록](/posts/docker-day-7/)
@@ -57,3 +57,15 @@ CPU, Memory, Disk, Network를 측정하고 서비스별 실제 요구량과 응�
 DB 저장소, 로그 관리, 파일 공유 및 CI/CD 설정 파일에 마운트를 활용할 수 있다. 파일 기반 로그를 마운트하면 컨테이너에 접속하지 않고 호스트에서 조회할 수 있다.
 
 볼륨은 데이터 영속성을 제공하지만 DB 버전 호환성을 보장하지 않는다. MySQL 5.7/8.0 및 MariaDB 10.2 비교 실습, Redo Log 오류, 정상 종료 후 복사본 검증은 [7일차 실습 기록](/posts/docker-day-7/#7-bind-mount-기반-mysql-데이터-재사용-실습)에 정리했다.
+
+## 로그 관리와 볼륨 경로
+
+노션 실습에서 Nginx의 /var/log/nginx를 호스트의 /home/kevin/nginx-log에 Bind Mount했다. 8011 포트로 접속하고 호스트에서 tail -f access.log를 실행하여 GET / 200 응답과 GET /favicon.ico 404 응답을 확인했다.
+
+| 종류 | 경로 결정 방식 |
+|---|---|
+| Bind Mount | 호스트 경로와 컨테이너 경로 모두 직접 지정 |
+| Named Volume | 이름과 컨테이너 경로 지정, Docker가 호스트 저장 위치 관리 |
+| Anonymous Volume | 컨테이너 경로만 지정, Docker가 볼륨 이름과 저장 위치 관리 |
+
+기본 local 볼륨은 Docker 데이터 루트 아래 volumes/볼륨명/_data에 저장된다. 실제 경로는 docker volume inspect로 확인한다. -v에 경로를 하나만 지정해도 호스트의 해당 경로가 자동 연결되는 것은 아니다. [실습 기록](/posts/docker-day-7/)에서 실제 명령어와 로그 결과를 확인할 수 있다.
