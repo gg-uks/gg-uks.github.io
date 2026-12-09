@@ -476,3 +476,26 @@ docker volume inspect study-data
 ~~~
 
 Bind Mount는 docker volume ls에 표시되지 않는다. 삭제 명령은 데이터가 필요 없는지 확인한 뒤 사용한다. 데이터베이스 버전 교체 전에 백업하고 정상 종료한 복사본을 먼저 검증한다. [DB 호환성 실습과 오류 해결](/posts/docker-day-7/) 참고.
+
+### Named Volume 및 Anonymous Volume 경로 확인
+
+~~~bash
+docker volume create nginx-log
+docker volume inspect -f '{{.Mountpoint}}' nginx-log
+docker info --format '{{.DockerRootDir}}'
+# 이름 기반 볼륨 (없으면 자동 생성)
+docker run -d --name mynginx -v nginx-log:/var/log/nginx -p 8012:80 nginx:1.31.10
+# 익명 볼륨: 단일 경로는 컨테이너 경로
+docker run -d --name nginx-anonymous -v /var/log/nginx nginx:1.31.10
+docker inspect -f '{{range .Mounts}}{{println .Type .Source .Destination}}{{end}}' nginx-anonymous
+~~~
+
+### Nginx 파일 로그 Bind Mount 실습
+
+~~~bash
+docker run -d -v /home/kevin/nginx-log:/var/log/nginx -p 8011:80 nginx:1.31.10
+ls ~/nginx-log
+tail -f ~/nginx-log/access.log
+~~~
+
+실습에서 access.log, error.log 생성 및 GET / 200 응답을 확인했다. 볼륨에 로그 파일이 기록되는지는 애플리케이션 설정에 따라 달라진다. [7일차 실습 기록](/posts/docker-day-7/) 참고.
