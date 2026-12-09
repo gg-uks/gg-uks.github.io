@@ -499,3 +499,31 @@ tail -f ~/nginx-log/access.log
 ~~~
 
 실습에서 access.log, error.log 생성 및 GET / 200 응답을 확인했다. 볼륨에 로그 파일이 기록되는지는 애플리케이션 설정에 따라 달라진다. [7일차 실습 기록](/posts/docker-day-7/) 참고.
+
+### Sidecar 로그 수집기
+
+~~~bash
+docker run -d --name=nginx_main -p 8020:80 \
+  -v /home/kevin/nginx_logs:/var/log/nginx nginx:1.31.10
+docker run -d --name=log_sidecar --net container:nginx_main \
+  -v /home/kevin/nginx_logs:/var/log/nginx:ro \
+  -u root ubuntu:14.04 \
+  tail -F /var/log/nginx/access.log /var/log/nginx/error.log
+docker logs -f log_sidecar
+docker exec nginx_main readlink /proc/1/ns/net
+docker exec log_sidecar readlink /proc/1/ns/net
+~~~
+
+--net container:NAME은 이미지가 아닌 기존 컨테이너의 네트워크 공유 옵션이다. IMAGE 인수를 반드시 지정한다. 파일 공유와 네트워크 공유는 독립적이다. 위 Sidecar 재현 명령은 강의 예시를 읽기 전용 마운트로 보완한 것이며 실행 성공 출력은 아직 확인되지 않았다.
+
+### 시간대와 시스템 시각 확인 (추가 복습)
+
+~~~bash
+date -u
+docker exec nginx_main date -u
+timedatectl status
+# Chrony 사용 환경
+chronyc tracking
+~~~
+
+컨테이너 생성 옵션 -e TZ=Asia/Seoul 또는 -v /etc/localtime:/etc/localtime:ro는 시간대 설정 예시다. 실제 시각 동기화는 호스트에서 관리한다.
