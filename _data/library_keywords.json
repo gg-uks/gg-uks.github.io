@@ -761,6 +761,78 @@
       "keyword": "Scale-out",
       "definition": "동일한 역할의 실행 인스턴스를 늘려 부하를 나누는 방식이다.",
       "url": "/study/docker/"
+    },
+    {
+      "section": "네트워크",
+      "keyword": "Reverse Proxy",
+      "definition": "클라이언트 요청을 받아 내부 서비스에 전달하며 HTTP 요청 분산에도 활용한다.",
+      "url": "/library/notes/430a3609799980819205e5b9e9ef7541/"
+    },
+    {
+      "section": "네트워크",
+      "keyword": "Hang / Health Check",
+      "definition": "프로세스가 살아 있어도 응답하지 않을 수 있으므로 애플리케이션 상태를 별도로 검사한다.",
+      "url": "/library/notes/430a3609799980819205e5b9e9ef7541/"
+    },
+    {
+      "section": "오케스트레이션",
+      "keyword": "Swarm Routing Mesh",
+      "definition": "Ingress 모드의 published port를 모든 Swarm 노드에서 접근할 수 있게 한다.",
+      "url": "/library/notes/430a3609799980819205e5b9e9ef7541/"
+    },
+    {
+      "section": "자원 관리",
+      "keyword": "CPU Limit / --cpus",
+      "definition": "컨테이너가 사용할 수 있는 CPU 시간의 최대량을 제한한다.",
+      "url": "/library/notes/431a360979998065b011e5b9c6dfdc58/"
+    },
+    {
+      "section": "자원 관리",
+      "keyword": "CPU Shares / Weight",
+      "definition": "CPU 경합 시 자원을 배분하는 상대 가중치이며 고정 사용량 한도가 아니다.",
+      "url": "/library/notes/431a360979998065b011e5b9c6dfdc58/"
+    },
+    {
+      "section": "자원 관리",
+      "keyword": "Cpuset",
+      "definition": "컨테이너 프로세스가 실행 가능한 논리 CPU를 지정한다.",
+      "url": "/library/notes/431a360979998065b011e5b9c6dfdc58/"
+    },
+    {
+      "section": "자원 관리",
+      "keyword": "Memory / Swap",
+      "definition": "메모리 사용량과 메모리·Swap 합계 한도를 설정한다.",
+      "url": "/library/notes/431a360979998065b011e5b9c6dfdc58/"
+    },
+    {
+      "section": "자원 관리",
+      "keyword": "OOM Killer",
+      "definition": "메모리 회수가 어려울 때 커널이 프로세스를 강제 종료할 수 있다.",
+      "url": "/library/notes/431a360979998065b011e5b9c6dfdc58/"
+    },
+    {
+      "section": "자원 관리",
+      "keyword": "BPS / IOPS",
+      "definition": "블록 장치의 초당 데이터 처리량과 I/O 요청 횟수를 구분한다.",
+      "url": "/library/notes/431a360979998065b011e5b9c6dfdc58/"
+    },
+    {
+      "section": "자원 관리",
+      "keyword": "docker update / stats",
+      "definition": "실행 중인 컨테이너의 자원 설정을 변경하고 사용량을 확인한다.",
+      "url": "/library/notes/431a360979998065b011e5b9c6dfdc58/"
+    },
+    {
+      "section": "자원 관리",
+      "keyword": "부하 테스트 / cAdvisor",
+      "definition": "부하를 재현하고 컨테이너 자원 사용량을 측정해 정책의 근거를 확보한다.",
+      "url": "/library/notes/431a360979998065b011e5b9c6dfdc58/"
+    },
+    {
+      "section": "자원 관리",
+      "keyword": "Cache / Buffer",
+      "definition": "캐시는 재접근 속도 향상, 버퍼는 데이터 처리 속도 차이 완충을 위한 임시 저장이다.",
+      "url": "/library/notes/431a360979998065b011e5b9c6dfdc58/"
     }
   ],
   "monitoring": [
