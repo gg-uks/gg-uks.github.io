@@ -10,7 +10,7 @@ render_with_liquid: false
 
 Docker Engine에서 이미지, 컨테이너와 네트워크를 관리할 때 사용하는 명령어를 정리했다. 정식 명령어와 자주 사용하는 단축 명령어를 함께 표기하고, 실습에서 사용한 이름과 포트를 예제로 활용했다.
 
-[이미지 명령어](#image-commands) · [컨테이너 명령어](#container-commands) · [run 주요 옵션](#run-options) · [실습 예제](#lab-examples) · [오류 해결](#troubleshooting) · [네트워크 명령어](#network-commands)
+[이미지 명령어](#image-commands) · [컨테이너 명령어](#container-commands) · [run 주요 옵션](#run-options) · [실습 예제](#lab-examples) · [오류 해결](#troubleshooting) · [네트워크 명령어](#network-commands) · [리소스 제한](#resource-commands)
 
 예제는 명령어별 독립적인 사용 예시다. 전체 코드를 순서대로 실행하는 스크립트가 아니며, 이름 중복이나 포트 충돌을 확인한 뒤 사용한다. `example/myweb`은 자신의 Registry 저장소 이름으로 변경한다.
 
@@ -403,3 +403,53 @@ docker rm -f dns-web
 - [참고: Docker 컨테이너 명령어 정리 (Open-Closed Principle)](https://kimjh0727.tistory.com/entry/Docker-%EC%BB%A8%ED%85%8C%EC%9D%B4%EB%84%88-%EB%AA%85%EB%A0%B9%EC%96%B4-%EC%A0%95%EB%A6%AC)
 
 참고 블로그의 명령어별 분류와 예시 구성 방식을 참고했으며, 명령어 범위는 Docker 공식 CLI 목록에 맞춰 작성했다. 설명과 예제는 학습 및 복습 목적에 맞춰 별도로 구성했다.
+
+## 컨테이너 리소스 제한 {#resource-commands}
+
+[7일차 실습 기록](/posts/docker-day-7/)에서 실제 측정 결과를 확인할 수 있다.
+
+| 명령어 또는 옵션 | 역할 |
+|---|---|
+| `--cpus=0.5` | 논리 CPU 0.5개 분량의 CPU 시간 상한 |
+| `--cpuset-cpus=2` | 2번 논리 CPU에서 실행하도록 지정 |
+| `--cpu-shares=1024` | CPU 경합 시 상대적 가중치 |
+| `--memory=200m` | 메모리 최대 200MiB |
+| `--memory-swap=400m` | RAM과 Swap 합계 400MiB (RAM 200MiB일 때 Swap 최대 200MiB) |
+| `--memory-swap=200m` | RAM 200MiB 설정과 함께 사용하면 Swap 차단 |
+| `--device-read-bps /dev/sda:1mb` | 장치의 읽기 처리량 제한 |
+| `--device-write-bps /dev/sda:1mb` | 장치의 쓰기 처리량 제한 |
+| `--device-read-iops`, `--device-write-iops` | 초당 블록 I/O 요청 횟수 제한 |
+| `docker update` | 실행 중인 컨테이너의 지원되는 자원 설정 변경 |
+| `docker stats` | CPU·메모리·누적 네트워크 및 블록 I/O 확인 |
+
+~~~bash
+docker run -d --name batch-job --cpus=1.0 --cpu-shares=256 \
+  alpine sh -c "while true; do :; done"
+docker stats --no-stream batch-job
+docker inspect --format '{{.Name}}: NanoCPUs={{.HostConfig.NanoCpus}}, Shares={{.HostConfig.CpuShares}}' batch-job
+docker update --cpus=0.25 --cpu-shares=128 batch-job
+docker stats --no-stream batch-job
+docker rm -f batch-job
+~~~
+
+~~~bash
+# 메모리 제한 테스트: Swap 차단, 250MiB 부하
+docker run -it --rm --memory=200m --memory-swap=200m \
+  leecloudo/stress:1.0 stress --vm 1 --vm-bytes 250m -t 10s
+sudo dmesg -T | grep -iE 'oom|killed process'
+~~~
+
+~~~bash
+# 장치를 확인한 뒤 실습 환경에서 적용
+lsblk -f
+findmnt -T /var/lib/docker
+findmnt -T /var/lib/containerd
+docker run -it --rm --device-write-bps /dev/sda:1mb ubuntu:14.04 bash
+# 컨테이너 내부
+dd if=/dev/zero of=test.out bs=1M count=10 oflag=direct
+exit
+~~~
+
+CPU shares는 절대 할당량이 아니며, --cpus를 지정하면 NanoCpus로 확인할 수 있다. Swap 사용 가능 여부는 호스트 설정에 의존한다. I/O 제한은 디스크 저장 용량을 제한하지 않으며 장치 위치에 맞춰 적용한다. 네트워크 분리는 대역폭 제한이 아니고 필요 시 별도의 트래픽 제어를 구성한다. 실습 이미지는 운영 환경의 권장 이미지가 아니다.
+
+참고: [Docker resource constraints](https://docs.docker.com/engine/containers/resource_constraints/) · [docker run](https://docs.docker.com/reference/cli/docker/container/run/) · [docker update](https://docs.docker.com/reference/cli/docker/container/update/)
