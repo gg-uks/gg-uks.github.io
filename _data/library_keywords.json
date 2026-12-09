@@ -887,6 +887,30 @@
       "keyword": "Nginx 로그 Bind Mount",
       "definition": "파일 로그 디렉터리를 호스트에 연결하여 컨테이너 접속 없이 tail -f로 로그를 조회할 수 있다.",
       "url": "/library/notes/431a360979998065b011e5b9c6dfdc58/"
+    },
+    {
+      "section": "저장소와 배포",
+      "keyword": "Sidecar Pattern",
+      "definition": "메인 애플리케이션과 로그 수집 등 보조 기능을 별도 컨테이너로 분리한다.",
+      "url": "/library/notes/431a360979998065b011e5b9c6dfdc58/"
+    },
+    {
+      "section": "네트워크",
+      "keyword": "Network Namespace 공유",
+      "definition": "--net container:NAME으로 기존 컨테이너의 IP, localhost, 포트 공간을 공유한다.",
+      "url": "/library/notes/431a360979998065b011e5b9c6dfdc58/"
+    },
+    {
+      "section": "저장소와 배포",
+      "keyword": "Read-only Mount",
+      "definition": "볼륨 마운트에 :ro를 지정하여 해당 컨테이너의 쓰기를 제한한다.",
+      "url": "/library/notes/431a360979998065b011e5b9c6dfdc58/"
+    },
+    {
+      "section": "운영",
+      "keyword": "UTC / Timezone / NTP",
+      "definition": "실제 시각 동기화와 시간대 표시를 구분하고 분산 호스트의 시간 오차를 관리한다.",
+      "url": "/library/notes/431a360979998065b011e5b9c6dfdc58/"
     }
   ],
   "monitoring": [
