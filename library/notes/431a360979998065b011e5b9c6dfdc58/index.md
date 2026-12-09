@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Docker 7일차 · CPU·Memory·Disk 자원 제한"
+title: "Docker 7일차 · 자원 제한과 Volume"
 permalink: /library/notes/431a360979998065b011e5b9c6dfdc58/
 render_with_liquid: false
 toc: true
@@ -8,7 +8,7 @@ library_group: docker
 library_order: 8
 library_archive: false
 library_empty: false
-library_summary: "Resource Limit, CPU Shares, Cpuset, Swap, OOM, BPS, IOPS, 부하 테스트"
+library_summary: "Resource Limit, CPU Shares, Cpuset, Swap, OOM, BPS, IOPS, 부하 테스트, Volume, Bind Mount, DB 호환성"
 ---
 
 [← 기술 서재](/library/) · [과목 목차](/library/docker/) · [7일차 실습 기록](/posts/docker-day-7/)
@@ -39,3 +39,21 @@ MSA, CI/CD, Multi-Tenant 환경에서 중요 서비스의 자원 경쟁을 줄�
 CPU, Memory, Disk, Network를 측정하고 서비스별 실제 요구량과 응답 시간을 기준으로 한도를 정한다. 부하 테스트 도구로 stress, JMeter, Locust, k6를 학습했다. 메트릭, 로그, 트레이스와 시각화를 구분하며 cAdvisor 등을 활용해 리소스 사용량을 확인할 수 있다.
 
 실제 CPU 변화, 메모리 부하별 성공·실패, 디스크 속도 비교 및 오류 해결은 [7일차 실습 기록](/posts/docker-day-7/)에 정리했다.
+
+## Storage와 Docker Volume
+
+| 핵심 용어 | 개념 |
+|---|---|
+| Data Persistence | 컨테이너 수명과 데이터 수명을 분리한다. |
+| Bind Mount | 사용자가 지정한 호스트 경로를 컨테이너에 연결한다. |
+| Named Volume | Docker가 관리하는 이름 기반 영구 저장소다. |
+| Copy-on-write | 이미지 계층을 수정할 때 쓰기 레이어에 복사하는 방식이며 볼륨은 일반적으로 이 레이어를 우회한다. |
+| DAS / NAS / SAN | 직접 연결, 네트워크 파일 접근, 네트워크 블록 접근 방식이다. |
+| NFS | 네트워크 파일시스템을 공유하는 프로토콜이다. |
+| S3 | 객체 저장소이며 로컬 볼륨과 같은 파일시스템 방식은 아니다. |
+| Redo Log | InnoDB가 데이터 변경 사항을 복구하는 데 사용하는 로그다. |
+| innodb_fast_shutdown | InnoDB의 종료 방식을 제어하며 업그레이드 전에 충분한 정리를 수행할 수 있다. |
+
+DB 저장소, 로그 관리, 파일 공유 및 CI/CD 설정 파일에 마운트를 활용할 수 있다. 파일 기반 로그를 마운트하면 컨테이너에 접속하지 않고 호스트에서 조회할 수 있다.
+
+볼륨은 데이터 영속성을 제공하지만 DB 버전 호환성을 보장하지 않는다. MySQL 5.7/8.0 및 MariaDB 10.2 비교 실습, Redo Log 오류, 정상 종료 후 복사본 검증은 [7일차 실습 기록](/posts/docker-day-7/#7-bind-mount-기반-mysql-데이터-재사용-실습)에 정리했다.
