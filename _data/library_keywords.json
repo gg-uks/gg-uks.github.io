@@ -911,6 +911,30 @@
       "keyword": "UTC / Timezone / NTP",
       "definition": "실제 시각 동기화와 시간대 표시를 구분하고 분산 호스트의 시간 오차를 관리한다.",
       "url": "/library/notes/431a360979998065b011e5b9c6dfdc58/"
+    },
+    {
+      "section": "저장소와 배포",
+      "keyword": "Loop Device / Loop Mount",
+      "definition": "일반 이미지 파일을 블록 장치로 연결해 독립적인 파일시스템을 마운트한다.",
+      "url": "/library/notes/432a36097999807b95e7ed8bbed5f5c0/"
+    },
+    {
+      "section": "저장소와 배포",
+      "keyword": "Storage Quota / 고정 크기 파일시스템",
+      "definition": "저장 공간 사용량을 제한하며 이번 실습에서는 512MiB 이미지 파일로 특정 마운트의 용량을 제한했다.",
+      "url": "/library/notes/432a36097999807b95e7ed8bbed5f5c0/"
+    },
+    {
+      "section": "저장소와 배포",
+      "keyword": "Data Volume Container",
+      "definition": "실행하지 않은 참조 컨테이너의 볼륨 마운트를 다른 컨테이너와 공유할 수 있다.",
+      "url": "/library/notes/432a36097999807b95e7ed8bbed5f5c0/"
+    },
+    {
+      "section": "저장소와 배포",
+      "keyword": "--volumes-from",
+      "definition": "지정한 컨테이너의 마운트를 재사용해 동일한 저장소에 접근한다.",
+      "url": "/library/notes/432a36097999807b95e7ed8bbed5f5c0/"
     }
   ],
   "monitoring": [
