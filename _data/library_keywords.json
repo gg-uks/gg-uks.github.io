@@ -935,6 +935,30 @@
       "keyword": "--volumes-from",
       "definition": "지정한 컨테이너의 마운트를 재사용해 동일한 저장소에 접근한다.",
       "url": "/library/notes/432a36097999807b95e7ed8bbed5f5c0/"
+    },
+    {
+      "section": "이중 로드밸런싱",
+      "keyword": "Nginx / HAProxy",
+      "definition": "웹 요청과 API 요청을 각각 별도 프록시에서 분산한다.",
+      "url": "/posts/docker-guestbook-load-balancing/"
+    },
+    {
+      "section": "이중 로드밸런싱",
+      "keyword": "Round Robin 검증",
+      "definition": "응답 헤더와 접근 로그를 집계해 각 서버에 요청이 균등 분산되는지 확인한다.",
+      "url": "/posts/docker-guestbook-load-balancing/"
+    },
+    {
+      "section": "이중 로드밸런싱",
+      "keyword": "계층별 Bridge Network",
+      "definition": "FE·API·BE·DB 네트워크를 분리해 필요한 서비스끼리 연결한다.",
+      "url": "/posts/docker-guestbook-load-balancing/"
+    },
+    {
+      "section": "이중 로드밸런싱",
+      "keyword": "Bind Mount / inode",
+      "definition": "파일 단위 마운트가 교체 전 inode를 참조하면 설정 변경이 반영되지 않을 수 있다.",
+      "url": "/posts/docker-guestbook-load-balancing/"
     }
   ],
   "monitoring": [
