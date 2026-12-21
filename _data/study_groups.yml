@@ -23,6 +23,11 @@
   description: "1~4일차 · 이미지 · 런타임 · 네트워크 · 배포"
   url: "/study/docker/"
 
+- id: Kubernetes
+  title: "Kubernetes"
+  description: "클러스터 · Control Plane · Pod · 설치 준비"
+  url: "/study/kubernetes/"
+
 - id: Monitoring
   title: "관제 및 운영"
   description: "Cacti · Prometheus · ELK · 백업"

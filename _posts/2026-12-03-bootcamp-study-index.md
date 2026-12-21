@@ -18,6 +18,7 @@ pin: true
 | 03. Database | SQL, 정규화, MySQL, MongoDB, PostgreSQL |
 | 04. Python | 자료구조, 함수, 전처리, Pandas, 시각화 |
 | 05. Docker | 이미지, 컨테이너, 네트워크, Dockerfile, 백업 |
+| 06. [Kubernetes](/study/kubernetes/) | 클러스터 구조, Control Plane, 노드와 Pod, 설치 준비 |
 | 운영 실습 | 모니터링, 로그 수집, 원격 백업 |
 | 프로젝트 | Steam 리뷰 추천, OMM 레시피 추천 |
 
@@ -42,4 +43,4 @@ pin: true
 
 명령어는 왜 사용하는지, 어떤 오류가 발생했는지, 결과를 어떻게 확인하는지를 중심으로 정리한다. 수업에서 다룬 개념과 직접 수행한 실습, 아직 설계 단계인 내용은 구분한다.
 
-Docker 이후의 Kubernetes와 클라우드 학습 기록은 실제 수업 및 실습이 진행되면 추가할 예정이다.
+Kubernetes 학습은 [Kubernetes 학습 기록](/study/kubernetes/)에서 일차별로 정리한다. 클라우드 실습은 진행 후 추가할 예정이다.

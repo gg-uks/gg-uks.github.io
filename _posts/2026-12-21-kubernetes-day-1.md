@@ -1,0 +1,413 @@
+---
+title: "Kubernetes 1일차: 클러스터 아키텍처와 노드 구축 준비"
+date: 2026-12-21 00:00:00 +0900
+categories: [Kubernetes]
+tags: [kubernetes, control-plane, etcd, pod, virtualbox, ssh, swap, ntpsec, troubleshooting]
+study_order: 10
+permalink: /posts/kubernetes-day-1/
+---
+
+Docker와 Swarm 학습을 바탕으로 Kubernetes의 제어 구조를 이해하고, 첫 번째 Control Plane 노드의 운영체제와 네트워크를 준비했다. 실제 실습은 Ubuntu VM의 고정 IP 충돌 해결, SSH 접속, Swap 비활성화, 시간 동기화까지 진행했다. Kubernetes 자체 설치 및 Worker 등록은 다음 실습 단계다.
+
+[일차별 Kubernetes 학습 기록](/study/kubernetes/) · [Kubernetes 핵심 키워드](/library/kubernetes/) · [Docker 학습 기록](/study/docker/)
+
+## 1. Kubernetes와 Docker Swarm
+
+| 구분 | Docker Swarm | Kubernetes |
+|---|---|---|
+| 제어 영역 | Manager | Control Plane |
+| 실행 호스트 | Worker Node | Worker Node |
+| 실행 단위 | Task/Container | Pod |
+| 워크로드 관리 | Service | Deployment 등 |
+| 접근 지점 | Service의 VIP 등 | Service의 ClusterIP 등 |
+| 네트워크 | Overlay 등 | CNI 플러그인으로 Pod 네트워크 구성 |
+
+역할 중심으로 비교한 표이며 두 도구의 리소스가 일대일 대응하는 것은 아니다.
+
+~~~text
+Cluster
+  ├─ Control Plane
+  └─ Worker Node (VM 또는 물리 서버)
+      ├─ Pod A
+      │   ├─ Container 1
+      │   └─ Container 2
+      └─ Pod B
+          └─ Container 3
+~~~
+
+Worker Node는 컨테이너 하나가 아니라 여러 Pod를 실행할 수 있는 호스트다. Pod는 하나 이상의 컨테이너가 네트워크 네임스페이스 등을 공유하는 Kubernetes의 실행 단위다. 컨테이너 이미지는 Docker 등의 빌드 도구로 만들 수 있고 Kubernetes는 CRI 호환 런타임(예: containerd 또는 CRI-O)을 통해 실행을 관리한다.
+
+## 2. Control Plane의 역할
+
+| 구성 요소 | 담당 역할 |
+|---|---|
+| kube-apiserver | Kubernetes API 요청의 중앙 진입점 |
+| etcd | 클러스터 리소스 상태 저장 |
+| kube-controller-manager | 제어 루프를 실행하여 목표 상태를 유지 |
+| kube-scheduler | 배정되지 않은 Pod가 실행될 노드 선택 |
+| kubelet | 각 노드에서 Pod 생성·상태 보고 및 런타임 관리 |
+| kube-proxy | 일반적인 구성에서 Service 접근을 위한 네트워크 규칙 관리 |
+
+### API Server와 Controller의 차이
+
+Spring MVC의 Controller는 요청을 받아 처리하는 웹 애플리케이션의 진입부에 가깝다. Kubernetes Controller는 API 요청을 직접 받는 앞단이 아니라 리소스의 목표 상태와 실제 상태를 맞추는 자동 제어 루프다. 웹 요청 진입점과 비교하면 Kubernetes에서는 API Server가 더 가까운 역할이다.
+
+~~~text
+kubectl → API Server ↔ etcd
+             ↑   ↕  List/Watch 및 API 요청
+             ├─ Controller
+             ├─ Scheduler
+             └─ Kubelet (각 노드)
+~~~
+
+Deployment 등의 리소스에서 복제본 3개를 요청했는데 실제 Pod가 2개이면, 관련 컨트롤러가 API Server를 통해 차이를 확인하고 필요한 리소스 생성을 요청한다. Scheduler는 새 Pod를 노드에 배정하고 kubelet이 런타임을 통해 실제 실행한다.
+
+Controller는 보통 List/Watch를 이용해 현재 리소스 목록과 변경 이벤트를 받아 관찰한다. 바뀐 상태를 지속적으로 반영하지만 모든 구성 요소가 직접 서로 통신하거나 매순간 API를 다시 호출하는 것은 아니다. Hub-Spoke 관점에서는 API Server가 중앙 API 연결점에 가깝다.
+
+### Static Pod
+
+kubeadm 기반 클러스터에서는 API Server, Scheduler, Controller Manager가 Control Plane 노드의 Static Pod로 실행된다. 내부 etcd 구성인 경우 etcd도 포함된다. kubelet이 로컬 매니페스트 디렉터리를 감시하여 이를 시작한다.
+
+~~~text
+/etc/kubernetes/manifests/
+  kube-apiserver.yaml
+  kube-controller-manager.yaml
+  kube-scheduler.yaml
+  etcd.yaml  # 내부 etcd 구성일 때
+~~~
+
+위 경로는 kubeadm 초기화 이후의 일반적 구성 예시이며 이번 실습에서 아직 파일을 생성한 것은 아니다.
+
+### Annotation과 Label
+
+Spring의 @Annotation은 코드에 메타데이터를 선언하고 프레임워크가 읽어 동작에 활용할 수 있다. Kubernetes Annotation은 리소스의 metadata.annotations에 문자열 키와 값을 넣는 방식이다. 이를 읽는 별도의 컨트롤러나 도구가 의미를 구현했을 때 기능으로 동작할 수 있으며, 임의의 Annotation이 자체적으로 실행되는 것은 아니다.
+
+~~~yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: example
+  labels:
+    app: web
+  annotations:
+    example.com/description: "학습용 메타데이터"
+spec:
+  containers:
+    - name: web
+      image: nginx
+~~~
+
+Label은 Service selector 등의 리소스 선택에 활용하고, Annotation은 설명이나 도구별 설정 등 부가 정보를 기록한다. 위 YAML은 이해를 위한 예시로 실제 배포하지 않았다.
+
+### gVisor와 kube-proxy
+
+gVisor는 일반적인 컨테이너 실행보다 격리를 강화하려는 샌드박스 기술이다. runsc는 OCI 실행 인터페이스, Sentry는 애플리케이션의 시스템 호출을 처리하는 사용자 공간 커널, Gofer는 파일시스템 접근을 중개하는 역할을 맡는다. 호환성과 성능을 검토해야 하며 이번에는 개념만 학습했다.
+
+kube-proxy 모드는 Service에 대한 트래픽 전달 규칙을 어떤 방식으로 구현하는지에 관한 설정이다. Linux에서는 Kubernetes 버전에 따라 iptables, IPVS, nftables 등이 제공되므로 실제 설치 버전의 지원 상태를 확인한다. 일반적인 구성에서 kube-proxy는 HTTP 요청을 처리하는 Spring Controller나 Ingress Controller와 다르다.
+
+## 3. etcd 고가용성 구성
+
+etcd는 API Server가 리소스 설정 및 상태를 기록하는 분산 키-값 저장소다. Control Plane 및 데이터 저장소의 가용성을 높이기 위한 두 가지 구성을 비교했다.
+
+~~~text
+[Stacked etcd]
+Worker nodes / kubectl
+        ↓
+API Load Balancer :6443
+        ↓
+CP1 + etcd1 | CP2 + etcd2 | CP3 + etcd3
+               etcd peer 통신
+
+[External etcd]
+Worker nodes / kubectl
+        ↓
+API Load Balancer :6443
+        ↓
+CP1          | CP2          | CP3
+        ↓ etcd client 연결
+etcd1        | etcd2        | etcd3
+~~~
+
+| 항목 | Stacked etcd | External etcd |
+|---|---|---|
+| 배치 | Control Plane과 etcd 멤버 동일 노드 | 별도 etcd 전용 노드 |
+| 3멤버 예시 | 제어 노드 3대 | 제어 노드 3대 + etcd 3대 |
+| 운영 | 비교적 단순 | 관리 대상 및 비용 증가 |
+| 장애 영향 | 한 노드 장애로 API 구성 요소와 etcd 멤버 동시 영향 | 저장소와 제어 노드 장애 영역 분리 |
+
+| 멤버 수 | 필요한 과반수 | 허용 가능한 멤버 장애 |
+|---:|---:|---:|
+| 1 | 1 | 0 |
+| 2 | 2 | 0 |
+| 3 | 2 | 1 |
+| 5 | 3 | 2 |
+
+| 기본 포트 | 의미 |
+|---|---|
+| TCP 6443 | API Server |
+| TCP 2379 | etcd 클라이언트 |
+| TCP 2380 | etcd peer |
+
+API Load Balancer는 애플리케이션용 LoadBalancer Service가 아니라 Control Plane 접근을 위한 진입점이다. etcd 고가용성은 이론 학습이며 실제 HA 설치는 수행하지 않았다.
+
+## 4. 설치 준비: VM 및 네트워크
+
+Windows VirtualBox에서 Ubuntu Desktop VM을 설치했다. GPT 디스크에서 BIOS 방식 GRUB 설치가 실패하는 문제가 발생했고, 새 실습 VM의 UEFI 부팅 설정을 맞춰 운영체제 설치를 진행했다. 기존 데이터가 있는 디스크를 삭제하거나 이미 정상 부팅되는 VM의 펌웨어 모드를 무작정 변경하면 안 된다.
+
+| 인터페이스 역할 | 설정 |
+|---|---|
+| NAT | 외부 인터넷 및 패키지 저장소 접근 |
+| Host-only | 동일 호스트 내 VM 및 호스트와의 내부 통신 |
+| Control Plane 주소 | Host-only의 고정 IP |
+| Worker 주소 | 추후 중복되지 않는 고유 IP 할당 |
+
+공개 기록의 VM 이름, 사용자 이름, 네트워크 대역, 접속 주소는 예시로 바꾸었다. 예시 주소를 적용하려면 실제 Host-only 서브넷과 DHCP 할당 범위를 먼저 확인하고 주소를 자신의 환경에 맞춰 지정한다.
+
+### 4-1. 고정 IPv4 주소 등록
+
+노드 간 통신에 사용할 IP가 재부팅 후에도 유지되어야 한다. NAT 쪽 기본 라우트를 유지하도록 Host-only 연결에 기본 게이트웨이와 DNS를 설정하지 않는다.
+
+~~~bash
+nmcli connection show
+ip -br addr
+
+# 예시: Host-only 연결 프로필과 서브넷에 맞게 변수 수정
+HOSTONLY_PROFILE="Wired connection 1"
+LAB_IP="192.168.57.100/24"
+
+sudo nmcli con mod "$HOSTONLY_PROFILE" \
+  ipv4.method manual \
+  ipv4.addresses "$LAB_IP" \
+  ipv4.gateway "" \
+  ipv4.dns "" \
+  ipv4.never-default yes \
+  connection.autoconnect yes
+sudo nmcli con up "$HOSTONLY_PROFILE"
+ip -br addr
+~~~
+
+| 옵션 | 역할 |
+|---|---|
+| ipv4.method manual | IPv4 수동 설정 |
+| ipv4.addresses | 주소 및 서브넷 |
+| ipv4.never-default yes | 이 연결에 기본 경로가 생기지 않도록 지정 |
+| connection.autoconnect yes | 자동 연결 |
+
+### 4-2. IP 충돌 트러블슈팅
+
+호스트 전용 인터페이스는 UP이었으나 IPv4가 없었고, 연결 활성화에서 IP configuration could not be reserved 오류가 발생했다. NetworkManager 로그로 확인한 결과 IP 주소를 다른 장치가 사용 중이었다.
+
+~~~bash
+sudo journalctl -u NetworkManager -b --no-pager | grep enp0s8 | tail -30
+~~~
+
+VirtualBox 내장 DHCP 서버 주소가 사용하려는 고정 IP와 겹치는 경우, DHCP 서버 주소를 충돌하지 않는 주소로 바꾸고 서비스를 재시작한다. DHCP 서비스 변경은 공유 Host-only 망의 다른 VM에도 영향을 줄 수 있다.
+
+~~~powershell
+$vbox = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
+& $vbox list hostonlyifs
+& $vbox list dhcpservers
+
+# 확인한 네트워크 이름과 사용 가능한 예시 IP로 수정
+$network = "HostInterfaceNetworking-VirtualBox Host-Only Ethernet Adapter"
+& $vbox dhcpserver modify --network=$network --server-ip=192.168.57.99
+& $vbox dhcpserver restart --network=$network
+& $vbox list dhcpservers
+~~~
+
+Ubuntu에서 고정 IP 연결을 다시 활성화한다.
+
+~~~bash
+sudo nmcli con up "$HOSTONLY_PROFILE"
+ip -br addr
+~~~
+
+실습에서 DHCP 서버 주소 변경 후에도 충돌이 발생했으나 DHCP 재시작 후 정상 IPv4 할당을 확인했다. 충돌 감지 기능을 끄지 않고 주소 충돌 원인을 제거했다. Worker 고정 IP는 DHCP 동적 주소 범위와 겹치지 않도록 계획한다.
+
+## 5. SSH 원격 관리
+
+Ubuntu 콘솔에서 서버를 준비하고 Windows PowerShell로 접속한다.
+
+~~~bash
+sudo apt install -y openssh-server
+sudo systemctl enable --now ssh
+systemctl is-active ssh
+~~~
+
+~~~powershell
+# 예시 계정과 IP
+ssh labuser@192.168.57.100
+~~~
+
+실습 중 Host-only 접속에 실패하여 정상 동작 중인 NAT를 통해 임시 SSH 경로를 만들었다. VM이 실행 중일 때 다음 예시처럼 Windows loopback에만 연결되도록 한다.
+
+~~~powershell
+$vbox = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
+& $vbox controlvm "lab-k8s-master" natpf1 "ssh-temp,tcp,127.0.0.1,2222,,22"
+ssh -p 2222 labuser@127.0.0.1
+~~~
+
+SSH 접속 이후에는 Bash 환경이므로 Windows의 VBoxManage 명령을 그대로 실행할 수 없다. 별도 PowerShell 창에서 호스트 설정을 수행한다. 직접 SSH 접속이 확인되고 임시 경로가 불필요하면 삭제할 수 있다.
+
+~~~powershell
+& $vbox controlvm "lab-k8s-master" natpf1 delete ssh-temp
+~~~
+
+### Hostname 및 방화벽
+
+고유한 노드 이름과 이름 해석 설정을 확인한다. 노드별 /etc/hosts 매핑은 실제 구축 주소에 맞게 관리한다.
+
+~~~bash
+hostnamectl
+cat /etc/hosts
+sudoedit /etc/hosts
+sudo ufw status
+~~~
+
+격리된 교육 환경에서는 방화벽 비활성화 후 inactive 상태를 확인했다. 운영 환경에서는 방화벽 전체를 내리지 않고 공식 포트 목록과 CNI의 요구 포트에 따라 필요한 출발지 및 통신만 허용하도록 설정해야 한다.
+
+## 6. Swap 비활성화
+
+kubelet의 기본 동작은 노드에 Swap이 활성화되어 있을 때 시작을 거부하는 것이다. 최신 Kubernetes는 명시적으로 구성된 Linux Swap 사용을 지원하지만 이번 kubeadm 실습에서는 비활성화하는 방식을 선택했다.
+
+~~~bash
+free -h
+swapon --show
+# 사용량과 가용 RAM을 확인한 후
+sudo swapoff -a
+sudoedit /etc/fstab
+~~~
+
+/etc/fstab에 Swap 파일이 등록된 경우 해당 행만 주석 처리한다. 루트 및 EFI 파일시스템 항목은 변경하지 않는다.
+
+~~~text
+#/swap.img none swap sw 0 0
+~~~
+
+실습에서는 부팅 시 swapoff를 실행하는 systemd 서비스도 등록했다. 아래는 실습에서 사용한 유닛이며 /etc/fstab 등 Swap 활성화 원천을 비활성화하면 일반적으로 별도 서비스는 불필요하다.
+
+~~~bash
+sudo tee /etc/systemd/system/swapoff.service >/dev/null <<'EOF'
+[Unit]
+Description=Turn off all swap
+DefaultDependencies=no
+After=local-fs.target swap.target
+
+[Service]
+Type=oneshot
+ExecStart=/sbin/swapoff -a
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+WantedBy=graphical.target
+EOF
+sudo systemctl daemon-reload
+sudo systemctl enable --now swapoff.service
+~~~
+
+~~~bash
+systemctl status swapoff.service --no-pager
+systemctl is-enabled swapoff.service
+free -h
+swapon --show
+~~~
+
+실제 확인한 결과:
+
+~~~text
+Loaded: enabled
+Active: active (exited)
+ExecStart: status=0/SUCCESS
+Swap: 0B 0B 0B
+~~~
+
+oneshot 서비스는 명령이 정상 종료되어도 RemainAfterExit=yes이면 active (exited)로 표시된다. 재부팅 후에도 Swap이 0B인지 최종 확인해야 한다.
+
+## 7. NTPsec 시간 동기화
+
+여러 노드의 시스템 시계 오차를 줄여 TLS 인증서 및 시간 기반 인증, 로그 분석, 메트릭을 일관된 시간 기준으로 관리한다. Timezone은 표시할 지역 시간대를 정하는 것이고 NTP는 실제 시스템 시계를 보정하는 것이다.
+
+~~~bash
+sudo apt update
+sudo apt install -y ntpsec
+sudo timedatectl set-timezone Asia/Seoul
+sudo systemctl enable --now ntpsec
+~~~
+
+서비스를 설치할 때 여러 명령이 한 줄로 붙으면 apt가 다음 명령까지 패키지 이름으로 해석할 수 있다. 각각 별도로 실행한다. 일반적으로 Chrony와 NTPsec 등 시간 동기화 데몬은 중복 실행하지 않는다.
+
+~~~bash
+systemctl is-enabled ntpsec
+systemctl is-active ntpsec
+ntpq -p
+ntpwait -v
+timedatectl
+~~~
+
+| 확인 항목 | 의미 |
+|---|---|
+| enable --now | 부팅 시 자동 실행 및 즉시 시작 |
+| ntpq -p의 별표(*) | 선택된 동기화 서버 |
+| reach | 최근 응답 기록을 나타내는 8진수 비트마스크 |
+| offset | 서버와의 시간 차이(ms) |
+| ntpwait -v | NTP 데몬의 안정적 동기화 상태 확인 |
+| timedatectl | 시간대와 시스템 시계 동기화 상태 확인 |
+
+실제로 NTP 서버가 선택됐고 ntpwait -v에서 다음 결과가 확인되었다.
+
+~~~text
+Waiting for ntpd to synchronize... OK! (0.0 seconds)
+~~~
+
+초기에는 timedatectl에 System clock synchronized: no가 나타났지만, 이후 NTP 데몬 동기화 확인에 성공했다. timedatectl의 최종 yes 출력은 별도로 확인한다.
+
+## 8. IP Forwarding 설정
+
+Linux의 IPv4 포워딩은 한 네트워크 인터페이스로 들어온 패킷을 라우팅 정책에 따라 다른 인터페이스로 전달할 수 있게 한다. Kubernetes에서는 CNI 및 노드 네트워크 구현에 따라 이러한 전달 기능이 필요하다.
+
+실습에서 아래 확인 명령의 결과가 0(비활성화)으로 나타났다. Kubernetes 설치 전에 1로 변경하고 영구 설정을 확인한다.
+
+~~~bash
+cat /proc/sys/net/ipv4/ip_forward
+sudo sysctl -w net.ipv4.ip_forward=1
+echo 'net.ipv4.ip_forward = 1' | sudo tee /etc/sysctl.d/99-kubernetes.conf
+sudo sysctl --system
+sysctl net.ipv4.ip_forward
+~~~
+
+기대 결과는 net.ipv4.ip_forward = 1이다. 파일로 등록한 설정은 부팅 시에도 적용된다. 기존 sysctl 파일에 같은 키가 있다면 서로 다른 값으로 덮어쓰지 않도록 확인해야 한다. IP 포워딩 활성화만으로 CNI, 라우팅 테이블, NAT 및 방화벽 설정이 완성되는 것은 아니다.
+
+현재는 0 조회까지 실제 확인했으며 변경 이후의 출력은 아직 확인하지 않았다.
+
+## 9. 진행 상태 및 다음 실습
+
+| 항목 | 상태 |
+|---|---|
+| Ubuntu VM 설치 | 완료 |
+| NAT를 이용한 임시 SSH 접속 | 성공 |
+| Host-only 고정 IPv4 할당 | 성공 |
+| Swap 비활성화 및 서비스 자동 시작 등록 | 완료 |
+| NTPsec 설치·동기화·자동 시작 등록 | 완료 |
+| 고정 IP 직접 SSH 접속, 재부팅 후 유지 검증 | 추가 확인 |
+| IP Forwarding | 0 확인, 활성화 및 적용 검증 필요 |
+| 커널 모듈 | 예정 |
+| 컨테이너 런타임, kubeadm/kubelet/kubectl | 예정 |
+| 클러스터 초기화, CNI 설치, Worker 연결 | 예정 |
+
+## 참고 자료
+
+- [Kubernetes 구성 요소](https://kubernetes.io/docs/concepts/overview/components/)
+- [Controller](https://kubernetes.io/docs/concepts/architecture/controller/)
+- [Annotation](https://kubernetes.io/docs/concepts/overview/working-with-objects/annotations/)
+- [kubeadm 구현 상세와 Static Pod](https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/)
+- [고가용성 토폴로지](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/ha-topology/)
+- [kubeadm 설치 및 Swap 설정](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/)
+- [컨테이너 런타임 사전 요구사항 및 IP Forwarding](https://kubernetes.io/docs/setup/production-environment/container-runtimes/)
+- [Kubernetes 통신 포트](https://kubernetes.io/docs/reference/networking/ports-and-protocols/)
+- [gVisor 구조](https://gvisor.dev/docs/)
+- [VirtualBox VBoxManage 명령어](https://docs.oracle.com/en/virtualization/virtualbox/7.2/user/vboxmanage.html)
+- [NetworkManager 설정 문서](https://networkmanager.dev/docs/api/latest/nm-settings-nmcli.html)
+- [NTPsec ntpwait](https://docs.ntpsec.org/latest/ntpwait.html)
+
+수업 필기와 실습 결과를 재현 가능한 순서로 정리하고, 공식 문서로 보완한 개념과 향후 작업을 구분했다.

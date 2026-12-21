@@ -22,6 +22,8 @@ study:
         url: /study/python/
       - title: Docker
         url: /study/docker/
+      - title: Kubernetes
+        url: /study/kubernetes/
       - title: Monitoring
         url: /study/monitoring/
       - title: Troubleshooting

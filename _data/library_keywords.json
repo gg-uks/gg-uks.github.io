@@ -754,7 +754,7 @@
       "section": "오케스트레이션",
       "keyword": "Kubernetes / Pod",
       "definition": "Kubernetes는 컨테이너 워크로드를 관리하고 Pod는 가장 작은 배포 단위다.",
-      "url": "/study/docker/"
+      "url": "/library/kubernetes/"
     },
     {
       "section": "오케스트레이션",
@@ -959,6 +959,152 @@
       "keyword": "Bind Mount / inode",
       "definition": "파일 단위 마운트가 교체 전 inode를 참조하면 설정 변경이 반영되지 않을 수 있다.",
       "url": "/posts/docker-guestbook-load-balancing/"
+    }
+  ],
+  "kubernetes": [
+    {
+      "section": "클러스터 구조",
+      "keyword": "Kubernetes",
+      "definition": "컨테이너 워크로드의 배포·확장 및 상태 조정을 자동화하는 오케스트레이션 시스템이다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "클러스터 구조",
+      "keyword": "Cluster / Node",
+      "definition": "클러스터는 제어 영역과 실행 노드로 구성되며, 노드는 VM 또는 물리 서버일 수 있다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "클러스터 구조",
+      "keyword": "Control Plane",
+      "definition": "API 요청, 리소스 상태 유지, 스케줄링을 담당하는 제어 영역이다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "클러스터 구조",
+      "keyword": "Worker Node / Pod / Container",
+      "definition": "워커 노드는 여러 Pod를 실행하며 각 Pod는 하나 이상의 컨테이너를 포함한다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "클러스터 구조",
+      "keyword": "CRI / containerd / CRI-O",
+      "definition": "CRI는 kubelet과 컨테이너 런타임 사이의 인터페이스이며 containerd와 CRI-O는 구현체다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "클러스터 구조",
+      "keyword": "CNI / kube-proxy",
+      "definition": "CNI 플러그인은 Pod 네트워크를 구성하고 kube-proxy는 일반적으로 Service 트래픽 전달 규칙을 구성한다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "제어 및 상태 관리",
+      "keyword": "API Server",
+      "definition": "클라이언트 및 클러스터 구성 요소가 Kubernetes 리소스를 조회·변경하는 중앙 API 진입점이다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "제어 및 상태 관리",
+      "keyword": "Controller / Reconciliation",
+      "definition": "원하는 상태와 관측한 실제 상태의 차이를 좁히는 제어 루프다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "제어 및 상태 관리",
+      "keyword": "List / Watch",
+      "definition": "API 리소스의 현재 상태를 조회하고 이후 변경 이벤트를 구독하는 통신 방식이다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "제어 및 상태 관리",
+      "keyword": "Scheduler",
+      "definition": "아직 노드에 배정되지 않은 Pod를 적절한 노드에 할당한다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "제어 및 상태 관리",
+      "keyword": "kubelet / Static Pod",
+      "definition": "kubelet은 노드의 Pod 실행을 관리하며 Static Pod는 로컬 매니페스트를 기반으로 실행한다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "제어 및 상태 관리",
+      "keyword": "Label / Annotation",
+      "definition": "Label은 리소스 식별·선택에 쓰이고 Annotation은 도구 등이 읽을 수 있는 부가 메타데이터다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "제어 및 상태 관리",
+      "keyword": "Deployment / Service",
+      "definition": "Deployment는 워크로드의 복제본을 관리하고 Service는 Pod에 접근할 안정적인 엔드포인트를 제공한다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "제어 및 상태 관리",
+      "keyword": "Self-healing",
+      "definition": "관리되는 워크로드의 실패를 감지해 선언된 상태를 회복하도록 조정하는 기능이다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "고가용성",
+      "keyword": "etcd",
+      "definition": "API Server가 Kubernetes 리소스 상태를 보관하는 일관성 있는 분산 키-값 저장소다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "고가용성",
+      "keyword": "Stacked / External etcd",
+      "definition": "etcd 멤버를 제어 노드에 함께 배치하거나 전용 노드로 분리하는 고가용성 토폴로지다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "고가용성",
+      "keyword": "Raft / Quorum",
+      "definition": "합의 방식으로 데이터를 일관되게 유지하며 3개 etcd 멤버에서는 정상 합의에 과반수인 2개가 필요하다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "고가용성",
+      "keyword": "API Load Balancer / Hub-Spoke",
+      "definition": "API 서버 요청 분산과 중앙 허브에 여러 연결 지점을 잇는 논리적 구조를 구분한다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "보안 및 런타임",
+      "keyword": "gVisor / runsc",
+      "definition": "시스템 호출을 사용자 공간의 샌드박스 커널에서 처리해 컨테이너 격리를 강화하는 런타임이다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "설치 준비",
+      "keyword": "Host-only / NAT / SSH",
+      "definition": "Host-only는 호스트와 VM 내부망, NAT는 외부 통신, SSH는 원격 관리를 제공한다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "설치 준비",
+      "keyword": "IP 충돌 / NetworkManager",
+      "definition": "고정 IPv4 주소를 적용하기 전 주소 중복을 해소하고 연결 프로필을 영구 등록한다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "설치 준비",
+      "keyword": "Swap / systemd",
+      "definition": "kubelet의 기본 Swap 정책에 맞춰 스왑을 비활성화하고 부팅 후 유지 여부를 확인한다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "설치 준비",
+      "keyword": "NTPsec / 시간 동기화",
+      "definition": "노드 간 시계 오차를 줄여 인증과 로그·모니터링의 시간 기준을 일치시킨다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "설치 준비",
+      "keyword": "IP Forwarding",
+      "definition": "Linux 커널이 인터페이스 사이의 IPv4 패킷을 라우팅할 수 있도록 설정하는 기능이다.",
+      "url": "/posts/kubernetes-day-1/"
     }
   ],
   "monitoring": [
