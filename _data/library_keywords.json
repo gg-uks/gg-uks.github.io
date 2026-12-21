@@ -1207,6 +1207,36 @@
       "keyword": "kubelet restart / journalctl",
       "definition": "노드 에이전트의 서비스 상태와 로그를 확인하고 필요할 때 재시작한 뒤 정상 동작을 검증한다.",
       "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "클러스터 구축 및 검증",
+      "keyword": "Pod CIDR / IPAM",
+      "definition": "CNI와 IPAM이 Pod IP 주소 및 할당 블록을 관리하는 네트워크 범위.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "클러스터 구축 및 검증",
+      "keyword": "Service CIDR / ClusterIP",
+      "definition": "Control Plane이 Service 가상 IP를 할당하는 주소 범위.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "클러스터 구축 및 검증",
+      "keyword": "kubeconfig",
+      "definition": "API Server 접속 정보와 인증·컨텍스트를 담는 설정.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "클러스터 구축 및 검증",
+      "keyword": "NotReady / CoreDNS Pending",
+      "definition": "노드 등록과 사용 준비 상태를 구분하며 CNI와 스케줄링 이벤트 등을 진단한다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "클러스터 구축 및 검증",
+      "keyword": "API Server 6443",
+      "definition": "Kubernetes API 리스닝 포트. 노드와 관리 클라이언트의 API 연결에 사용한다.",
+      "url": "/posts/kubernetes-day-1/"
     }
   ],
   "monitoring": [

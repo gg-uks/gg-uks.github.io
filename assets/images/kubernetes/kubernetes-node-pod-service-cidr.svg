@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="550" viewBox="0 0 900 550" role="img" aria-labelledby="title desc">
+<title id="title">Node, Pod, Service CIDR 구분</title><desc id="desc">호스트 네트워크는 노드 연결, Pod CIDR은 CNI IPAM이 주소를 할당하고 Service CIDR은 Control Plane이 VIP를 할당한다. Service 요청은 예시 Pod로 DNAT되어 전달된다. 실제 Pod와 Worker의 생성이 확인된 것은 아니다.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#64748b"/></marker><marker id="orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#b45309"/></marker></defs>
+<rect width="900" height="550" fill="#fff"/>
+<g font-family="Noto Sans CJK KR, sans-serif" fill="#172554">
+<text x="450" y="32" text-anchor="middle" font-size="23" font-weight="bold">Kubernetes 네트워크 주소 구분</text>
+<rect x="20" y="51" width="860" height="132" rx="12" fill="#eff6ff" stroke="#93c5fd"/>
+<text x="42" y="79" font-size="16" font-weight="bold">Node network · Host-only (구성 예시)</text>
+<rect x="42" y="92" width="395" height="64" rx="8" fill="#dbeafe" stroke="#2563eb"/><rect x="463" y="92" width="395" height="64" rx="8" fill="#dbeafe" stroke="#2563eb"/>
+<g text-anchor="middle" font-size="17"><text x="239.5" y="118">Control Plane</text><text x="239.5" y="139" font-size="13">API Server :6443 · 초기화 성공</text><text x="660.5" y="118">Worker Nodes 1–4</text><text x="660.5" y="139" font-size="13">node1~3 등록 · node4 예정</text></g>
+<path d="M240 156V208" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/><path d="M661 156V208" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<rect x="20" y="208" width="410" height="294" rx="12" fill="#fffbeb" stroke="#f59e0b"/><rect x="470" y="208" width="410" height="294" rx="12" fill="#f0fdf4" stroke="#86efac"/>
+<text x="42" y="238" font-size="16" font-weight="bold" fill="#78350f">Service CIDR · 20.96.0.0/16</text><text x="492" y="238" font-size="16" font-weight="bold" fill="#14532d">Pod CIDR · 10.96.0.0/12</text>
+<rect x="42" y="258" width="366" height="49" rx="8" fill="#fef3c7" stroke="#d97706"/><rect x="492" y="258" width="366" height="49" rx="8" fill="#dcfce7" stroke="#16a34a"/>
+<g text-anchor="middle" font-size="15"><text x="225" y="278">Control Plane: ClusterIP 할당</text><text x="225" y="296" font-size="12">Service IP는 가상 접근점</text><text x="675" y="278">CNI / IPAM: Pod IP 할당</text><text x="675" y="296" font-size="12">Calico 예시: /26 블록</text></g>
+<g stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#a)"><path d="M225 307V339"/><path d="M675 307V322H577V339" stroke-dasharray="4 3"/><path d="M675 322H773V339" stroke-dasharray="4 3"/></g>
+<rect x="42" y="340" width="366" height="83" rx="9" fill="#fef3c7" stroke="#d97706" stroke-width="1.6"/>
+<g fill="#dcfce7" stroke="#16a34a" stroke-width="1.6"><rect x="492" y="340" width="170" height="83" rx="8"/><rect x="688" y="340" width="170" height="83" rx="8"/></g>
+<g text-anchor="middle" font-size="16"><text x="225" y="371">Service VIP</text><text x="225" y="395" font-size="15">20.96.0.20:80</text><text x="577" y="367">Pod A</text><text x="577" y="390" font-size="13">10.96.0.2:8080</text><text x="773" y="367">Pod B</text><text x="773" y="390" font-size="13">10.96.0.66:8080</text></g>
+<g stroke="#b45309" stroke-width="2" fill="none" marker-end="url(#orange)"><path d="M408 380H491"/><path d="M408 410H450V454H773V424"/></g>
+<text x="449" y="370" font-size="11" text-anchor="middle" fill="#92400e">DNAT</text>
+<text x="42" y="476" font-size="12" fill="#92400e">주의: 이 Service CIDR은 사설 주소 대역이 아님</text>
+<text x="492" y="476" font-size="12" fill="#14532d">Pod 주소는 CNI/IPAM 할당 예시</text>
+<text x="450" y="530" text-anchor="middle" font-size="13" fill="#475569">CIDR은 실제 입력값 · VIP/Pod 주소는 동작 설명용 예시 · CNI 설치·Ready 전환 미확인</text>
+</g></svg>

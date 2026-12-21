@@ -1,0 +1,27 @@
+flowchart TB
+  subgraph HOST["Node network: Host-only (example)"]
+    CP["Control Plane<br/>API Server :6443"]
+    W["Worker 1–3 registered<br/>Worker 4 planned"]
+  end
+  subgraph POD["Pod CIDR 10.96.0.0/12"]
+    I["CNI / IPAM<br/>Calico example blocks /26"]
+    P1["Pod A<br/>10.96.0.2:8080"]
+    P2["Pod B<br/>10.96.0.66:8080"]
+    I -.-> P1
+    I -.-> P2
+  end
+  subgraph SVC["Service CIDR 20.96.0.0/16"]
+    A["Control Plane Service IP allocator"]
+    S["Service VIP<br/>20.96.0.20:80"]
+    A --> S
+  end
+  CP -.-> A
+  W -.-> I
+  S -->|"DNAT example"| P1
+  S -->|"DNAT example"| P2
+  classDef node fill:#dbeafe,stroke:#2563eb,color:#172554
+  classDef pod fill:#dcfce7,stroke:#16a34a,color:#14532d
+  classDef svc fill:#fef3c7,stroke:#d97706,color:#78350f
+  class CP,W node
+  class I,P1,P2 pod
+  class A,S svc

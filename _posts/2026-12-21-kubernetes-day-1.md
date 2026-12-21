@@ -7,13 +7,13 @@ study_order: 10
 permalink: /posts/kubernetes-day-1/
 ---
 
-Docker와 Swarm 학습을 바탕으로 Kubernetes의 제어 구조를 이해하고, 첫 번째 Control Plane 노드의 운영체제와 네트워크를 준비했다. 실제 실습은 Ubuntu VM의 고정 IP 충돌 해결, SSH 접속, Swap 비활성화, 시간 동기화, containerd CRI 활성화와 systemd cgroup 설정 수정까지 진행했다. kubeadm·kubelet·kubectl 패키지는 v1.37.1로 통일 및 고정했다. 클러스터 초기화 및 Worker 등록은 다음 실습 단계다.
+Docker와 Swarm 학습을 바탕으로 Kubernetes의 제어 구조를 이해하고, 첫 번째 Control Plane 노드의 운영체제와 네트워크를 준비했다. 실제 실습은 Ubuntu VM의 고정 IP 충돌 해결, SSH 접속, Swap 비활성화, 시간 동기화, containerd CRI 활성화와 systemd cgroup 설정 수정까지 진행했다. kubeadm·kubelet·kubectl 패키지는 v1.37.1로 통일 및 고정했다. Control Plane 초기화와 일반 사용자 kubeconfig 설정, Worker 1~3 등록을 확인했다. CNI 설치 및 Node Ready 전환은 아직 확인되지 않았다.
 
 [일차별 Kubernetes 학습 기록](/study/kubernetes/) · [Kubernetes 핵심 키워드](/library/kubernetes/) · [Docker 학습 기록](/study/docker/)
 
 ## 1일차 학습 요약
 
-**학습 범위:** Kubernetes 핵심 구조와 Pod 네트워크를 이해하고, Ubuntu VM의 설치 전 설정을 준비했다. 클러스터 설치 및 Worker 연결은 아직 결과가 확인되지 않았다. 아래 명령은 실제 확인 명령과 추가 검증 명령을 구분한다.
+**학습 범위:** Kubernetes 핵심 구조와 Pod 네트워크를 이해하고, Ubuntu VM의 설치 전 설정을 준비했다. Control Plane 초기화와 일반 사용자 kubeconfig 설정, Worker 1~3 등록을 확인했다. CNI 설치 및 Node Ready 전환은 아직 확인되지 않았다. 아래 명령은 실제 확인 명령과 추가 검증 명령을 구분한다.
 
 | 구분 | 핵심 개념 | 왜 필요한가 |
 | --- | --- | --- |
@@ -204,7 +204,7 @@ kubeadm 기반 클러스터에서는 API Server, Scheduler, Controller Manager�
   etcd.yaml  # 내부 etcd 구성일 때
 ~~~
 
-위 경로는 kubeadm 초기화 이후의 일반적 구성 예시이며 이번 실습에서 아직 파일을 생성한 것은 아니다.
+이번 실습의 kubeadm init 로그에서 위 경로에 Static Pod 매니페스트가 생성된 것을 확인했다.
 
 ### Annotation과 Label
 
@@ -733,7 +733,7 @@ kubeadm은 설치를 돕는 도구이지 상시 실행되는 스케줄러나 컨
 | Pod 조회 | `kubectl get pods -A` | 모든 Namespace의 Pod 상태 확인 |
 | 리소스 배포 | `kubectl apply -f app.yaml` | YAML에 선언한 리소스를 API Server에 제출 |
 
-위 명령은 개념 설명을 위한 예시다. 실제 초기화 전에는 런타임과 cgroup, 네트워크, Kubernetes 버전을 확인한다. kubeadm은 kubelet과 kubectl을 대신 설치하지 않으므로 호환되는 버전의 패키지를 준비해야 한다. init 이후 관리자 kubeconfig를 설정하고 CNI 플러그인을 설치하며, Worker에서 발급된 join 명령을 실행한다. 이중 NIC 환경에서는 Control Plane API 광고 주소와 노드 IP를 점검한다. 토큰이나 인증서 키는 공개하지 않는다. 초기화 및 Worker 연결이 성공했다는 출력은 아직 확인되지 않았다.
+위 명령은 개념 설명을 위한 예시다. 실제 초기화 전에는 런타임과 cgroup, 네트워크, Kubernetes 버전을 확인한다. kubeadm은 kubelet과 kubectl을 대신 설치하지 않으므로 호환되는 버전의 패키지를 준비해야 한다. init 이후 관리자 kubeconfig를 설정하고 CNI 플러그인을 설치하며, Worker에서 발급된 join 명령을 실행한다. 이중 NIC 환경에서는 Control Plane API 광고 주소와 노드 IP를 점검한다. 토큰이나 인증서 키는 공개하지 않는다. Control Plane 초기화와 Worker 1~3의 등록 성공 이후 검증 결과는 아래 클러스터 구축 절에서 정리한다.
 
 #### Docker Swarm과 비교
 
@@ -862,7 +862,240 @@ kubectl get pods -A -o wide
 참고: [Kubernetes 클러스터 디버깅](https://kubernetes.io/docs/tasks/debug/debug-cluster/)
 
 
-## 9. 진행 상태 및 다음 실습
+## 9. 클러스터 초기화 및 검증
+
+### 9-1. Worker Node 복제 및 노드 식별 (구성 계획과 등록 결과)
+
+Control Plane 1대와 Worker 4대 구성을 준비한다. 아래는 설계한 노드 목록이다. Worker 1~3의 클러스터 등록은 확인되었으며 Worker 4는 아직 조회 목록에 없다.
+
+| 역할 | Hostname | Host-only IP |
+| --- | --- | --- |
+| Control Plane | lab-k8s-master | 192.168.57.100 |
+| Worker 1 | k8s-node1 | 192.168.57.101 |
+| Worker 2 | k8s-node2 | 192.168.57.102 |
+| Worker 3 | k8s-node3 | 192.168.57.103 |
+| Worker 4 | k8s-node4 | 192.168.57.104 |
+
+VM을 복제할 때 MAC 주소, machine-id, SSH 호스트 키가 중복되지 않도록 한다. 클러스터 초기화 이전의 준비 VM을 템플릿으로 사용한다. 이미 초기화된 Control Plane을 그대로 복제해 Worker로 사용하면 인증서, kubelet 설정, etcd 상태 등이 복제될 수 있으므로 피한다.
+
+Worker 1 예시 (다른 노드는 이름과 IP만 변경):
+
+```bash
+sudo hostnamectl set-hostname k8s-node1
+nmcli connection show
+sudo nmcli con mod "Wired connection 1" \
+  ipv4.method manual \
+  ipv4.addresses 192.168.57.101/24 \
+  ipv4.gateway "" ipv4.dns "" ipv4.never-default yes
+sudo nmcli con up "Wired connection 1"
+ip -br addr
+```
+
+프로필 이름은 실제 환경에 맞춘다. 복제된 IP를 수정하기 전에는 원본과 동시에 같은 Host-only 네트워크에 연결하지 않는다. DHCP 할당 범위가 .101부터 시작하므로 Worker 고정 IP .101~.104를 제외하도록 조정하거나 예약한다.
+
+모든 노드에서 /etc/hosts를 수정해 이름과 IP를 대응시킨다. 기존 localhost 및 IPv6 설정을 보존하고 중복된 호스트명 항목을 정리한다.
+
+```bash
+sudo vi /etc/hosts
+```
+
+```text
+127.0.0.1       localhost
+192.168.57.100  lab-k8s-master
+192.168.57.101  k8s-node1
+192.168.57.102  k8s-node2
+192.168.57.103  k8s-node3
+192.168.57.104  k8s-node4
+```
+
+#### 네트워크 계획: Node IP, Pod CIDR, Service CIDR
+
+| 구분 | 실습 입력값 또는 계획 | 관리 및 역할 |
+| --- | --- | --- |
+| Node IP | 192.168.57.0/24 | VM의 Host-only 인터페이스; 노드 및 API Server 통신 |
+| Pod CIDR | 10.96.0.0/12 | Pod 주소 풀; CNI와 IPAM이 주소 배정 및 네트워크 경로를 구성 |
+| Service CIDR | 20.96.0.0/16 | Control Plane이 Service ClusterIP를 할당하는 가상 IP 대역 |
+| API Server | 192.168.57.100:6443 | kubelet·kubectl 등의 API 요청 연결점 |
+
+![Kubernetes Node, Pod, Service CIDR 관계](/assets/images/kubernetes/kubernetes-node-pod-service-cidr.svg)
+
+CIDR은 IP 주소 범위를 나타낸다. Calico IPAM을 예시로 보면 기본 IPv4 할당 블록은 /26(64개 주소)이며, 전체 Pod CIDR은 /12다. 노드에 필요에 따라 여러 블록이 할당될 수 있고 실제 IPAM 방식은 CNI 선택에 따라 다르다. 아직 Calico 또는 다른 CNI가 설치됐다는 결과는 확인되지 않았다.
+
+Service는 오브젝트이며 그 자체가 NAT 장비인 것은 아니다. Control Plane이 Service CIDR에서 고유한 ClusterIP를 할당하고, 일반적인 kube-proxy iptables 구현은 Service IP:Port로 향하는 트래픽을 백엔드 Pod의 IP:targetPort로 DNAT한다. 예를 들어 20.96.0.20:80 → 10.96.0.2:8080은 개념 설명용 주소다. Headless Service와 ExternalName 등은 같은 방식으로 ClusterIP를 할당하지 않는다.
+
+**주소 설계 주의:** 이번 실습에 입력한 20.96.0.0/16은 RFC 1918 사설 주소 대역이 아니어서 실제 외부 네트워크와 충돌할 수 있다. 실습 설정을 그대로 기록하되 새로운 프로덕션 클러스터에서는 기존 노드·Pod·외부 경로와 겹치지 않는 사설 Service CIDR을 선택한다. CNI의 IP pool도 지정한 Pod CIDR과 일치하도록 구성해야 한다. 이미 초기화된 클러스터의 CIDR을 임의 변경하거나 reset하지 않는다.
+
+참고: [Calico IPAM 블록](https://docs.tigera.io/calico/latest/networking/ipam/get-started-ip-addresses) · [Service ClusterIP 할당](https://kubernetes.io/docs/concepts/services-networking/cluster-ip-allocation/) · [Virtual IPs와 Service Proxy](https://kubernetes.io/docs/reference/networking/virtual-ips/) · [IANA IPv4 사설 주소](https://www.iana.org/assignments/iana-ipv4-special-registry)
+
+### 9-2. Control Plane 초기화 (성공)
+
+2026-12-21 16:43 KST, 환경 구성 이후 kubeadm init을 실행하여 첫 Control Plane을 구축했다. 공개 글의 Host-only 주소와 Control Plane 이름은 재현용 예시로 바꿨고, Pod·Service CIDR 및 실행 결과는 실습에서 확인한 값이다.
+
+```bash
+sudo kubeadm init \
+  --pod-network-cidr=10.96.0.0/12 \
+  --apiserver-advertise-address=192.168.57.100 \
+  --service-cidr=20.96.0.0/16
+```
+
+| 옵션 | 의미 |
+| --- | --- |
+| --pod-network-cidr | 전체 Pod 네트워크 주소 범위 |
+| --apiserver-advertise-address | API Server가 다른 노드에 알려줄 Host-only IP; NAT 인터페이스가 아니라 노드 간 통신용 IP 지정 |
+| --service-cidr | Service의 가상 IP 범위 |
+| --kubernetes-version | Control Plane 버전을 명시적으로 지정하는 옵션 (이번 실행에서는 미지정) |
+
+#### 실제 실행 결과
+
+```text
+remote version is much newer: v1.38.0; falling back to: stable-1.37
+[init] Using Kubernetes version: v1.37.4
+Your Kubernetes control-plane has initialized successfully!
+```
+
+설치한 kubeadm·kubelet·kubectl 패키지의 버전은 v1.37.1이었으나, 초기화 명령의 --kubernetes-version을 지정하지 않았기 때문에 kubeadm은 stable-1.37의 패치 릴리스 v1.37.4를 Control Plane 이미지로 선택했다. 패키지 Hold는 APT 패키지의 자동 변경을 막는 설정이며 Control Plane 이미지 버전을 고정하지 않는다. 같은 마이너 버전의 패치 차이는 자동 실패를 뜻하지 않는다. 강의가 정확히 v1.37.1 Control Plane을 요구하는지는 확인이 필요하다. 새 클러스터 초기화 시 --kubernetes-version=v1.37.1을 추가하면 명시적으로 버전을 선택할 수 있다. 이미 성공한 클러스터에서 이 명령을 다시 실행하거나 무조건 reset하지 않는다.
+
+| 로그 단계 | 역할 및 실제 확인 |
+| --- | --- |
+| preflight | 시스템 사전 점검 및 필요한 이미지 다운로드 |
+| certs | /etc/kubernetes/pki에 CA와 API Server·etcd 등의 TLS 인증서·키 생성 |
+| kubeconfig | /etc/kubernetes에 admin.conf, kubelet.conf, scheduler.conf 등 구성 생성 |
+| etcd / control-plane | /etc/kubernetes/manifests에 etcd, API Server, Controller Manager, Scheduler Static Pod 매니페스트 생성 |
+| kubelet-start | kubelet 환경/구성 파일 작성 및 시작 |
+| health checks | kubelet, API Server, Controller Manager, Scheduler healthy 확인 |
+| upload-config | kubeadm-config·kubelet-config ConfigMap 기록 |
+| mark-control-plane | Control Plane Label 및 NoSchedule Taint 설정 |
+| bootstrap-token | Worker의 TLS bootstrap 및 인증서 발급을 위한 등록 설정 (등록 토큰 비공개) |
+| addons | CoreDNS와 kube-proxy 리소스 적용 |
+| initialized successfully | 첫 Control Plane 초기화 성공 |
+
+NoSchedule Taint는 일반 워크로드가 기본적으로 Control Plane에 배치되지 않도록 한다. 필수 애드온이 적용되었다는 로그는 CNI 동작 또는 CoreDNS Ready를 증명하지 않는다.
+
+#### kubeconfig 설정: 일반 사용자와 root
+
+kubeadm이 만든 admin.conf에는 API Server 주소와 클러스터 관리자 자격 증명이 포함되어 있다. 일반 사용자가 kubectl을 실행할 때 사용할 kubeconfig를 준비한다. 실습에서 일반 사용자 kubeconfig를 생성하고 소유권을 변경한 뒤 kubectl get nodes가 성공했다. chmod 600은 권장 보안 설정이다.
+
+```bash
+mkdir -p "$HOME/.kube"
+sudo cp -i /etc/kubernetes/admin.conf "$HOME/.kube/config"
+sudo chown "$(id -u):$(id -g)" "$HOME/.kube/config"
+chmod 600 "$HOME/.kube/config"
+```
+
+root 셸에서 사용할 경우에는 다음처럼 설정한다.
+
+```bash
+export KUBECONFIG=/etc/kubernetes/admin.conf
+```
+
+export 설정은 현재 셸에 적용된다. sudo kubectl은 root의 kubeconfig를 찾을 수 있으므로 일반 사용자로 기본 설정을 마친 뒤 sudo 없이 사용한다. admin.conf, super-admin.conf, 인증서 개인 키와 등록 토큰은 공유하거나 공개 저장소에 업로드하지 않는다.
+
+#### Worker 등록 및 NotReady 확인
+
+```bash
+kubectl version
+kubectl get nodes -o wide
+kubectl get pods -n kube-system -o wide
+kubectl get svc -A
+```
+
+실제 결과 (노드 등록 직후):
+
+| 노드 | STATUS | ROLES | VERSION |
+| --- | --- | --- | --- |
+| lab-k8s-master | NotReady | control-plane | v1.37.1 |
+| k8s-node1 | NotReady | `<none>` | v1.37.1 |
+| k8s-node2 | NotReady | `<none>` | v1.37.1 |
+| k8s-node3 | NotReady | `<none>` | v1.37.1 |
+| k8s-node4 | 조회되지 않음 | - | - |
+
+등록됐다는 것은 kubelet이 API Server에 접속해 Node 리소스를 생성했다는 뜻이다. Ready는 노드가 정상 작동하고 워크로드를 실행할 준비가 됐다는 뜻이다. kubectl get nodes의 VERSION은 kubelet 버전이며, API Server 버전과는 구분한다. 실제 서버 버전은 kubectl version으로 확인한다. `<none>`은 Worker 역할 라벨이 따로 없다는 의미이지 장애가 아니다.
+
+CNI 설치 전에는 Node NotReady와 CoreDNS Pending이 나타날 수 있다. 다른 원인도 가능하므로 Node Conditions, 이벤트를 확인한다.
+
+```bash
+kubectl describe node lab-k8s-master
+kubectl get pods -A -o wide
+kubectl get events -A --sort-by=.lastTimestamp
+```
+
+Ready 조건에 NetworkPluginNotReady 또는 cni plugin not initialized가 확인되면 Pod CIDR 10.96.0.0/12와 일치하는 CNI의 공식 설치 방법으로 구성한다. CNI를 클러스터에 한 번 적용하면 일반적으로 DaemonSet 등이 필요한 노드에 네트워크 구성 요소를 배포한다. 두 CNI를 중복 설치하지 않는다. 설치 후 kubectl get nodes -w로 모든 참여 노드가 Ready가 되는지 확인하고 CoreDNS와 CNI Pod가 Running/Ready인지 확인한다.
+
+kubectl은 반드시 물리적으로 Control Plane에서만 실행하는 도구는 아니다. 유효한 kubeconfig와 API 접근 권한을 가진 관리 환경에서 실행할 수 있다. 이번 실습에서는 Control Plane에서 kubectl로 관리하고, kubeadm join은 각 Worker에서 실행한다. systemctl 등 OS 명령은 해당 노드에서 실행한다.
+
+Worker 등록용 bootstrap token은 비밀이다. 이미 채팅 또는 노트에 노출된 등록 토큰은 삭제하고 신규 토큰을 발급하는 것을 권장한다. 토큰 목록에서 기존 토큰 ID를 확인해 아래 TOKEN_ID를 실제 값으로 바꿔 사용한다.
+
+```bash
+sudo kubeadm token list
+sudo kubeadm token delete TOKEN_ID
+sudo kubeadm token create --ttl 2h --print-join-command
+```
+
+Control Plane에서 출력된 새로운 join 명령 전체를 각 준비된 Worker에서 sudo로 실행한다. 이 로그의 실제 토큰 및 해시는 기록하지 않는다. 기존 Worker 1~3의 등록은 확인됐으나 신규 토큰 발급과 Worker 4 등록은 미확인이다. 등록된 노드의 인증서는 bootstrap token과 별개이므로 기존 등록 토큰 삭제로 일반적으로 등록된 노드가 해제되지 않는다.
+
+참고: [kubeadm 클러스터 초기화·CNI 설치](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/) · [kubeadm init 옵션](https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-init/) · [Worker 등록 및 토큰 재발급](https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/adding-linux-nodes/)
+
+
+### 9-3. Control Plane 초기화 검증 (포트 및 시스템 Pod)
+
+초기화 성공 메시지만으로 전체 클러스터가 준비되었다고 판단하지 않는다. API Server 리스닝, Node 등록 상태, kube-system 구성 요소를 순서대로 검증한다.
+
+```bash
+sudo netstat -nltp | grep LISTEN
+sudo ss -lntp | grep ':6443'
+kubectl get nodes -o wide
+kubectl get po -A
+```
+
+netstat의 -n은 숫자 주소/포트, -l은 리스닝 소켓, -t는 TCP, -p는 프로세스 표시 옵션이다. ss는 소켓 조회를 위한 최신 도구다.
+
+| 실제 리스닝 주소 | 구성 요소 | 역할 |
+| --- | --- | --- |
+| :::6443 | kube-apiserver | Kubernetes API 통신 |
+| 192.168.57.100:2379, 127.0.0.1:2379 | etcd | 클라이언트 요청 및 클러스터 데이터 저장 |
+| 192.168.57.100:2380 | etcd | 멤버 간 통신 |
+| 127.0.0.1:2381 | etcd | 로컬 메트릭 |
+| 127.0.0.1:10257 | kube-controller-manager | HTTPS 상태/메트릭 |
+| 127.0.0.1:10259 | kube-scheduler | HTTPS 상태/메트릭 |
+| :::10250 | kubelet | 노드 에이전트의 API |
+| 127.0.0.1:10248 | kubelet | 헬스 체크 |
+| 127.0.0.1:10249 | kube-proxy | 메트릭 |
+| :::10256 | kube-proxy | 헬스 체크 |
+
+tcp6의 :::6443은 IPv6 와일드카드 주소에서 수신 대기하는 소켓이며, 시스템의 소켓 설정에 따라 IPv4 연결도 수신한다. 이번 실습에서는 Worker 1~3 등록과 kubectl 조회 성공으로 실제 API 통신까지 확인했다. LISTEN 자체가 외부 연결이나 서비스 정상 동작을 보장하지는 않는다. 127.0.0.1은 로컬 전용이다. 모든 포트를 외부에 개방할 필요는 없다.
+
+```bash
+kubectl get --raw='/readyz'
+kubectl get pods -n kube-system -o wide
+```
+
+readyz는 API Server 준비 상태 확인용이다. 정상 결과는 ok이며, 이번 실습에서 직접 실행한 출력은 아직 확인하지 않았다.
+
+**실제 kubectl get po -A 결과 요약 (초기화 약 8분 후):**
+
+| kube-system 구성 요소 | READY / STATUS | 확인 의미 |
+| --- | --- | --- |
+| etcd | 1/1 Running | 상태 데이터 저장소 실행 |
+| kube-apiserver | 1/1 Running | API Server 실행 |
+| kube-controller-manager | 1/1 Running | 클러스터 상태 조정 컴포넌트 실행 |
+| kube-scheduler | 1/1 Running | 워크로드 배치 컴포넌트 실행 |
+| kube-proxy | 4개 모두 1/1 Running | 등록된 네 노드의 Service 트래픽 처리 구성 요소 실행 |
+| CoreDNS | 2개 모두 0/1 Pending | DNS Pod가 아직 실행되지 않음; CNI 및 스케줄링 상태 확인 필요 |
+
+조회 대상 Pod의 RESTARTS는 모두 0이었다. kubectl get po -A는 모든 네임스페이스의 Pod를 조회한다. 보통 kubeadm이 구성하는 etcd, API Server, Controller Manager, Scheduler는 kubelet이 Static Pod로 실행하며, 일반 워크로드의 Pod 네트워크가 준비되지 않아도 hostNetwork로 실행할 수 있다. kube-proxy도 호스트 네트워크를 사용한다. 따라서 핵심 컴포넌트가 Running이어도 노드 CNI가 아직 준비되지 않았다면 NotReady 및 CoreDNS Pending이 가능하다. kube-proxy 실행은 실제 Service 통신 검증을 대체하지 않는다.
+
+```bash
+kubectl describe node lab-k8s-master
+kubectl describe pods -n kube-system -l k8s-app=kube-dns
+kubectl get nodes -w
+```
+
+CoreDNS의 Events에서 Pending 원인(예: 노드 NotReady로 인한 스케줄링 실패)을 확인한다. 필요 시 해당 노드에서 journalctl -u kubelet -n 100 --no-pager로 로그를 확인한다. CNI 설치 후 노드 Ready, CoreDNS Running/Ready, 실제 Pod 간 통신 및 Service DNS까지 검증해야 클러스터 사용 준비를 판단할 수 있다.
+
+참고: [Kubernetes 포트와 프로토콜](https://kubernetes.io/ko/docs/reference/networking/ports-and-protocols/) · [API Server 헬스 체크](https://kubernetes.io/docs/reference/using-api/health-checks/) · [클러스터 문제 해결](https://kubernetes.io/docs/tasks/debug/debug-cluster/)
+
+
+## 10. 진행 상태 및 다음 실습
 
 | 항목 | 상태 |
 |---|---|
@@ -877,7 +1110,10 @@ kubectl get pods -A -o wide
 | containerd CRI 및 systemd cgroup | 서비스 enabled·running, CRI ok, 설정 파일 true 확인; 최종 적용 검증 필요 |
 | kubeadm/kubelet/kubectl | v1.37.1 설치·버전 통일 및 Hold 확인 완료 |
 | kubelet 서비스 재시작 | 명령 실행 확인, 서비스 상태 재검증 필요 |
-| 클러스터 초기화, CNI 설치, Worker 연결 | 예정 |
+| Control Plane 초기화 및 kubeconfig | 성공 |
+| Worker 1~3 등록 | 성공, node4 미확인 |
+| 리스닝 포트 및 kube-system Pod 확인 | API Server·핵심 Pod·kube-proxy Running; CoreDNS Pending |
+| CNI 설치 및 Node Ready 전환 | 미확인 |
 
 ## 참고 자료
 
