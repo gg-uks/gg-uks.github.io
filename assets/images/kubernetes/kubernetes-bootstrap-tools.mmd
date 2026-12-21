@@ -1,0 +1,19 @@
+flowchart TB
+  subgraph SETUP["구축 단계"]
+    A["kubeadm init"] --> B["Control Plane 초기화"]
+    C["kubeadm join"] --> D["노드 등록"]
+  end
+  subgraph OPS["운영 단계"]
+    U["kubectl"] -->|"API 요청"| API["API Server"]
+    API <-->|"Pod 관측 / 상태 보고"| K["kubelet (각 노드)"]
+    K -->|"CRI"| R["containerd"]
+    R --> P["Pod / Container"]
+  end
+  B -.-> API
+  D -.-> K
+  classDef setup fill:#e0e7ff,stroke:#6366f1,color:#1e1b4b
+  classDef control fill:#dbeafe,stroke:#2563eb,color:#172554
+  classDef run fill:#dcfce7,stroke:#16a34a,color:#14532d
+  class A,B,C,D setup
+  class U,API control
+  class K,R,P run

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="580" viewBox="0 0 800 580" role="img" aria-labelledby="t d">
+<title id="t">Kubernetes 구축 및 운영 단계</title><desc id="d">kubeadm init과 join은 클러스터 구축에 사용되고, kubectl은 API 서버를 통해 클러스터와 통신하며 kubelet은 containerd를 통해 Pod를 실행한다.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#64748b"/></marker></defs>
+<rect width="800" height="580" fill="#fff"/>
+<g font-family="Noto Sans CJK KR, sans-serif" fill="#172554">
+<text x="400" y="36" text-anchor="middle" font-size="23" font-weight="bold">Kubernetes 구축과 운영</text>
+<rect x="20" y="60" width="760" height="167" rx="14" fill="#f8faff" stroke="#a5b4fc"/>
+<text x="42" y="87" font-size="16" font-weight="bold">구축 단계 · kubeadm</text>
+<g fill="#e0e7ff" stroke="#6366f1" stroke-width="1.6"><rect x="40" y="107" width="320" height="42" rx="9"/><rect x="440" y="107" width="320" height="42" rx="9"/><rect x="40" y="169" width="320" height="42" rx="9"/><rect x="440" y="169" width="320" height="42" rx="9"/></g>
+<g text-anchor="middle" font-size="17"><text x="200" y="134">kubeadm init</text><text x="600" y="134">kubeadm join</text><text x="200" y="196">Control Plane 초기화</text><text x="600" y="196">노드 등록</text></g>
+<g stroke="#64748b" stroke-width="1.7" marker-end="url(#a)"><path d="M200 149V168"/><path d="M600 149V168"/></g>
+<rect x="20" y="246" width="760" height="313" rx="14" fill="#f8fafc" stroke="#93c5fd"/>
+<text x="42" y="274" font-size="16" font-weight="bold">운영 단계 · kubectl과 kubelet</text>
+<g fill="#dbeafe" stroke="#2563eb" stroke-width="1.6"><rect x="50" y="306" width="150" height="58" rx="9"/><rect x="325" y="306" width="150" height="58" rx="9"/></g>
+<g fill="#dcfce7" stroke="#16a34a" stroke-width="1.6"><rect x="600" y="306" width="150" height="58" rx="9"/><rect x="600" y="407" width="150" height="49" rx="9"/><rect x="600" y="495" width="150" height="48" rx="9"/></g>
+<g text-anchor="middle" font-size="17"><text x="125" y="332">kubectl</text><text x="125" y="350" font-size="12">관리자 CLI</text><text x="400" y="341">API Server</text><text x="675" y="332">kubelet</text><text x="675" y="350" font-size="12">각 노드에서 실행</text><text x="675" y="438">containerd</text><text x="675" y="525">Pod / Container</text></g>
+<g fill="none" stroke="#64748b" stroke-width="1.7" marker-end="url(#a)"><path d="M200 335H324"/><path d="M475 335H599" marker-start="url(#a)"/><path d="M675 364V406"/><path d="M675 456V494"/></g>
+<g font-size="12" text-anchor="middle" fill="#334155"><text x="262" y="324">API 요청</text><text x="537" y="324">관측 / 상태 보고</text><text x="698" y="390">CRI</text><text x="698" y="481">실행</text></g>
+<rect x="50" y="407" width="472" height="125" rx="10" fill="#fff" stroke="#cbd5e1"/>
+<g fill="#334155" font-size="15"><text x="70" y="437" font-weight="bold">역할 구분</text><text x="70" y="465">kubeadm: 클러스터 초기 구축·노드 연결</text><text x="70" y="490">kubectl: API 요청·리소스 관리</text><text x="70" y="515">kubelet: 노드에서 계속 Pod 상태 관리</text></g>
+</g></svg>

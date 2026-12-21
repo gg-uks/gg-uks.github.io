@@ -704,6 +704,51 @@ kubelet도 systemd 드라이버를 사용하도록 맞춘다. Kubernetes 및 컨
 참고: [Kubernetes 공식 컨테이너 런타임 및 cgroup Driver 설정](https://kubernetes.io/docs/setup/production-environment/container-runtimes/#containerd)
 
 
+### 8-4. kubeadm · kubelet · kubectl 역할과 동작 흐름
+
+Kubernetes 설치 및 운영에 사용되는 세 도구를 목적에 따라 구분한다.
+
+| 구성 요소 | 역할 | 실행 위치 및 시점 |
+| --- | --- | --- |
+| kubeadm | 클러스터 부트스트랩(초기 설치) 및 노드 등록을 수행하는 CLI | 초기 Control Plane 및 추가 노드에서 필요한 시점에 실행 |
+| kubelet | 노드의 에이전트로, API Server로부터 할당된 Pod의 목표 상태를 관측하고 CRI 런타임을 통해 실행·상태를 관리 | Control Plane과 Worker 등 각 Kubernetes 노드에서 서비스로 지속 실행 |
+| kubectl | Kubernetes API를 통해 리소스를 생성·조회·수정·삭제하는 CLI | kubeconfig와 접속 권한이 있는 관리 노드 또는 관리자 PC |
+
+kubeadm은 설치를 돕는 도구이지 상시 실행되는 스케줄러나 컨트롤러가 아니다. kubectl은 컨테이너를 직접 실행하지 않는다. kubelet이 containerd와 CRI로 통신하여 컨테이너 실행을 관리한다.
+
+![kubeadm 구축과 kubectl·kubelet 운영 흐름](/assets/images/kubernetes/kubernetes-bootstrap-tools.svg)
+
+[Mermaid 편집용 원본](/assets/images/kubernetes/kubernetes-bootstrap-tools.mmd)
+
+#### 명령어와 단계
+
+| 단계 | 대표 명령어 | 의미 |
+| --- | --- | --- |
+| Control Plane 초기화 | `sudo kubeadm init` | Control Plane 구성 요소, 인증서 및 기본 클러스터 구성 등을 준비 |
+| Worker 연결 | `sudo kubeadm join ...` | 초기화 또는 토큰 생성 시 발급된 실제 join 명령을 실행해 노드를 추가 |
+| kubelet 상태 확인 | `systemctl status kubelet` | 각 노드의 kubelet 서비스 상태 확인 |
+| 노드 조회 | `kubectl get nodes -o wide` | 등록 노드와 Ready 상태, IP 확인 |
+| Pod 조회 | `kubectl get pods -A` | 모든 Namespace의 Pod 상태 확인 |
+| 리소스 배포 | `kubectl apply -f app.yaml` | YAML에 선언한 리소스를 API Server에 제출 |
+
+위 명령은 개념 설명을 위한 예시다. 실제 초기화 전에는 런타임과 cgroup, 네트워크, Kubernetes 버전을 확인한다. kubeadm은 kubelet과 kubectl을 대신 설치하지 않으므로 호환되는 버전의 패키지를 준비해야 한다. init 이후 관리자 kubeconfig를 설정하고 CNI 플러그인을 설치하며, Worker에서 발급된 join 명령을 실행한다. 이중 NIC 환경에서는 Control Plane API 광고 주소와 노드 IP를 점검한다. 토큰이나 인증서 키는 공개하지 않는다. 초기화 및 Worker 연결이 성공했다는 출력은 아직 확인되지 않았다.
+
+#### Docker Swarm과 비교
+
+| Docker Swarm | Kubernetes | 공통 목적 |
+| --- | --- | --- |
+| docker swarm init | kubeadm init | 관리 영역 초기화 |
+| docker swarm join | kubeadm join | 노드 참여 |
+| docker node ls | kubectl get nodes | 노드 목록 확인 |
+| docker stack deploy | kubectl apply -f | 선언적 서비스·워크로드 배포 |
+
+명령의 목적을 비교한 것으로 두 시스템의 리소스 모델, 파일 형식과 동작이 동일하다는 뜻은 아니다.
+
+**핵심:** kubeadm으로 구축하고, kubectl로 API Server에 명령하며, 각 노드의 kubelet이 containerd를 통해 Pod 실행을 관리한다. 이전에 설정한 CRI와 systemd cgroup은 이 실행 과정에 필요하다.
+
+참고: [kubeadm 설치 가이드](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/) · [kubeadm 명령어](https://kubernetes.io/docs/reference/setup-tools/kubeadm/) · [kubelet 통합](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/kubelet-integration/) · [kubectl](https://kubernetes.io/docs/reference/kubectl/)
+
+
 ## 9. 진행 상태 및 다음 실습
 
 | 항목 | 상태 |
@@ -717,7 +762,7 @@ kubelet도 systemd 드라이버를 사용하도록 맞춘다. Kubernetes 및 컨
 | IP Forwarding / Bridge Netfilter | 초기 IP Forwarding 0 확인, 3개 설정값 적용 결과 확인 필요 |
 | 커널 모듈 | overlay·br_netfilter 설정 방법 학습, 로드 결과 확인 필요 |
 | containerd CRI 및 systemd cgroup | 서비스 enabled·running, CRI ok, 설정 파일 true 확인; 최종 적용 검증 필요 |
-| kubeadm/kubelet/kubectl | 예정 |
+| kubeadm/kubelet/kubectl | 역할·명령 학습, 설치 및 초기화 결과 미확인 |
 | 클러스터 초기화, CNI 설치, Worker 연결 | 예정 |
 
 ## 참고 자료
