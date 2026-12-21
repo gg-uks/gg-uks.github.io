@@ -1,0 +1,25 @@
+flowchart TB
+    U["kubectl / 사용자"] -->|"API 요청"| API
+    subgraph CP["Control Plane"]
+      API["kube-apiserver<br/>클러스터 API"]
+      ETCD[("etcd<br/>리소스 상태")]
+      CTL["Controller Manager<br/>목표 상태와 실제 상태 조정"]
+      SCH["Scheduler<br/>Pod를 실행할 노드 선택"]
+      API <-->|"조회·저장"| ETCD
+      CTL <-->|"Watch / API 변경"| API
+      SCH <-->|"감시 / 노드 배정"| API
+    end
+    subgraph NODE["Worker Node"]
+      KL["kubelet<br/>Pod 실행·상태 보고"]
+      CRI["containerd / CRI-O<br/>컨테이너 런타임"]
+      PA["Pod<br/>Container 1 + Sidecar"]
+      KL -->|"CRI"| CRI
+      CRI -->|"실행"| PA
+    end
+    KL <-->|"API 감시·상태 보고"| API
+    classDef api fill:#dbeafe,stroke:#2563eb,color:#172554
+    classDef storage fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef worker fill:#e0e7ff,stroke:#6366f1,color:#1e1b4b
+    class API,CTL,SCH api
+    class ETCD storage
+    class KL,CRI,PA worker

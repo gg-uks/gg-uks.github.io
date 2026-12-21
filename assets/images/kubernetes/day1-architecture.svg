@@ -1,0 +1,112 @@
+<svg width="597pt" height="662pt"
+ viewBox="0.00 0.00 596.68 662.43" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(15.84 646.59)">
+<title>G</title>
+<polygon fill="#ffffff" stroke="transparent" points="-15.84,15.84 -15.84,-646.59 580.84,-646.59 580.84,15.84 -15.84,15.84"/>
+<text text-anchor="middle" x="282.5" y="-610.75" font-family="Noto Sans CJK KR" font-size="20.00">Kubernetes 제어 흐름과 실행 영역</text>
+<g id="clust1" class="cluster">
+<title>cluster_cp</title>
+<path fill="#f8fafc" stroke="#b6c7dc" d="M20,-313C20,-313 491,-313 491,-313 497,-313 503,-319 503,-325 503,-325 503,-514.75 503,-514.75 503,-520.75 497,-526.75 491,-526.75 491,-526.75 20,-526.75 20,-526.75 14,-526.75 8,-520.75 8,-514.75 8,-514.75 8,-325 8,-325 8,-319 14,-313 20,-313"/>
+<text text-anchor="middle" x="255.5" y="-509.95" font-family="Noto Sans CJK KR" font-size="16.00">Control Plane</text>
+</g>
+<g id="clust3" class="cluster">
+<title>cluster_node</title>
+<path fill="#f8fafc" stroke="#b6c7dc" d="M312,-8C312,-8 522,-8 522,-8 528,-8 534,-14 534,-20 534,-20 534,-284 534,-284 534,-290 528,-296 522,-296 522,-296 312,-296 312,-296 306,-296 300,-290 300,-284 300,-284 300,-20 300,-20 300,-14 306,-8 312,-8"/>
+<text text-anchor="middle" x="417" y="-279.2" font-family="Noto Sans CJK KR" font-size="16.00">Worker Node</text>
+</g>
+<g id="node1" class="node">
+<title>U</title>
+<path fill="#f1f5f9" stroke="#94a3b8" d="M372,-600.75C372,-600.75 276,-600.75 276,-600.75 270,-600.75 264,-594.75 264,-588.75 264,-588.75 264,-576.75 264,-576.75 264,-570.75 270,-564.75 276,-564.75 276,-564.75 372,-564.75 372,-564.75 378,-564.75 384,-570.75 384,-576.75 384,-576.75 384,-588.75 384,-588.75 384,-594.75 378,-600.75 372,-600.75"/>
+<text text-anchor="middle" x="324" y="-579.35" font-family="Noto Sans CJK KR" font-size="13.00" fill="#172554">kubectl / 사용자</text>
+</g>
+<g id="node2" class="node">
+<title>API</title>
+<path fill="#dbeafe" stroke="#2563eb" d="M372,-480.75C372,-480.75 276,-480.75 276,-480.75 270,-480.75 264,-474.75 264,-468.75 264,-468.75 264,-450.75 264,-450.75 264,-444.75 270,-438.75 276,-438.75 276,-438.75 372,-438.75 372,-438.75 378,-438.75 384,-444.75 384,-450.75 384,-450.75 384,-468.75 384,-468.75 384,-474.75 378,-480.75 372,-480.75"/>
+<text text-anchor="middle" x="324" y="-463.35" font-family="Noto Sans CJK KR" font-size="13.00" fill="#172554">kube&#45;apiserver</text>
+<text text-anchor="middle" x="324" y="-449.35" font-family="Noto Sans CJK KR" font-size="13.00" fill="#172554">클러스터 API</text>
+</g>
+<g id="edge6" class="edge">
+<title>U&#45;&gt;API</title>
+<path fill="none" stroke="#54677f" d="M324,-564.67C324,-544.89 324,-512.01 324,-488.54"/>
+<polygon fill="#54677f" stroke="#54677f" points="326.63,-488.47 324,-480.97 321.38,-488.47 326.63,-488.47"/>
+<text text-anchor="middle" x="343.5" y="-537.95" font-family="Noto Sans CJK KR" font-size="11.00" fill="#334155">API 요청</text>
+</g>
+<g id="node3" class="node">
+<title>ETCD</title>
+<path fill="#dcfce7" stroke="#16a34a" d="M145.5,-385.4C145.5,-388.28 119.28,-390.63 87,-390.63 54.72,-390.63 28.5,-388.28 28.5,-385.4 28.5,-385.4 28.5,-338.35 28.5,-338.35 28.5,-335.47 54.72,-333.12 87,-333.12 119.28,-333.12 145.5,-335.47 145.5,-338.35 145.5,-338.35 145.5,-385.4 145.5,-385.4"/>
+<path fill="none" stroke="#16a34a" d="M145.5,-385.4C145.5,-382.51 119.28,-380.17 87,-380.17 54.72,-380.17 28.5,-382.51 28.5,-385.4"/>
+<text text-anchor="middle" x="87" y="-365.48" font-family="Noto Sans CJK KR" font-size="13.00" fill="#14532d">etcd</text>
+<text text-anchor="middle" x="87" y="-351.48" font-family="Noto Sans CJK KR" font-size="13.00" fill="#14532d">리소스 상태 저장</text>
+</g>
+<g id="edge2" class="edge">
+<title>API&#45;&gt;ETCD</title>
+<path fill="none" stroke="#54677f" d="M259.29,-436.19C235.83,-428.01 215,-420.75 215,-420.75 215,-420.75 182.82,-406.2 150.72,-391.69"/>
+<polygon fill="#54677f" stroke="#54677f" points="258.68,-438.76 266.63,-438.75 260.41,-433.8 258.68,-438.76"/>
+<polygon fill="#54677f" stroke="#54677f" points="151.8,-389.29 143.89,-388.6 149.64,-394.08 151.8,-389.29"/>
+<text text-anchor="middle" x="238" y="-411.95" font-family="Noto Sans CJK KR" font-size="11.00" fill="#334155">조회·저장</text>
+</g>
+<g id="node4" class="node">
+<title>CTL</title>
+<path fill="#dbeafe" stroke="#2563eb" d="M309.5,-382.88C309.5,-382.88 186.5,-382.88 186.5,-382.88 180.5,-382.88 174.5,-376.88 174.5,-370.88 174.5,-370.88 174.5,-352.88 174.5,-352.88 174.5,-346.88 180.5,-340.88 186.5,-340.88 186.5,-340.88 309.5,-340.88 309.5,-340.88 315.5,-340.88 321.5,-346.88 321.5,-352.88 321.5,-352.88 321.5,-370.88 321.5,-370.88 321.5,-376.88 315.5,-382.88 309.5,-382.88"/>
+<text text-anchor="middle" x="248" y="-365.48" font-family="Noto Sans CJK KR" font-size="13.00" fill="#172554">Controller Manager</text>
+<text text-anchor="middle" x="248" y="-351.48" font-family="Noto Sans CJK KR" font-size="13.00" fill="#172554">목표 상태 조정</text>
+</g>
+<g id="edge1" class="edge">
+<title>API&#45;&gt;CTL</title>
+<path fill="none" stroke="#54677f" d="M290.15,-434.01C280.23,-426.77 272,-420.75 272,-420.75 272,-420.75 265.59,-405.28 259.39,-390.34"/>
+<polygon fill="#54677f" stroke="#54677f" points="288.87,-436.33 296.48,-438.64 291.97,-432.09 288.87,-436.33"/>
+<polygon fill="#54677f" stroke="#54677f" points="261.69,-389.04 256.39,-383.12 256.84,-391.05 261.69,-389.04"/>
+<text text-anchor="middle" x="311.5" y="-411.95" font-family="Noto Sans CJK KR" font-size="11.00" fill="#334155">Watch / API 변경</text>
+</g>
+<g id="node5" class="node">
+<title>SCH</title>
+<path fill="#dbeafe" stroke="#2563eb" d="M471,-382.88C471,-382.88 363,-382.88 363,-382.88 357,-382.88 351,-376.88 351,-370.88 351,-370.88 351,-352.88 351,-352.88 351,-346.88 357,-340.88 363,-340.88 363,-340.88 471,-340.88 471,-340.88 477,-340.88 483,-346.88 483,-352.88 483,-352.88 483,-370.88 483,-370.88 483,-376.88 477,-382.88 471,-382.88"/>
+<text text-anchor="middle" x="417" y="-365.48" font-family="Noto Sans CJK KR" font-size="13.00" fill="#172554">Scheduler</text>
+<text text-anchor="middle" x="417" y="-351.48" font-family="Noto Sans CJK KR" font-size="13.00" fill="#172554">Pod 실행 노드 선택</text>
+</g>
+<g id="edge3" class="edge">
+<title>API&#45;&gt;SCH</title>
+<path fill="none" stroke="#54677f" d="M349.11,-432.86C362.36,-419.21 378.56,-402.5 391.82,-388.83"/>
+<polygon fill="#54677f" stroke="#54677f" points="347.06,-431.21 343.72,-438.42 350.83,-434.86 347.06,-431.21"/>
+<polygon fill="#54677f" stroke="#54677f" points="393.97,-390.39 397.31,-383.18 390.2,-386.73 393.97,-390.39"/>
+<text text-anchor="middle" x="405" y="-411.95" font-family="Noto Sans CJK KR" font-size="11.00" fill="#334155">감시 / 노드 배정</text>
+</g>
+<g id="node6" class="node">
+<title>KL</title>
+<path fill="#e0e7ff" stroke="#6366f1" d="M473.5,-250C473.5,-250 360.5,-250 360.5,-250 354.5,-250 348.5,-244 348.5,-238 348.5,-238 348.5,-220 348.5,-220 348.5,-214 354.5,-208 360.5,-208 360.5,-208 473.5,-208 473.5,-208 479.5,-208 485.5,-214 485.5,-220 485.5,-220 485.5,-238 485.5,-238 485.5,-244 479.5,-250 473.5,-250"/>
+<text text-anchor="middle" x="417" y="-232.6" font-family="Noto Sans CJK KR" font-size="13.00" fill="#172554">kubelet</text>
+<text text-anchor="middle" x="417" y="-218.6" font-family="Noto Sans CJK KR" font-size="13.00" fill="#172554">Pod 실행·상태 보고</text>
+</g>
+<g id="edge7" class="edge">
+<title>API&#45;&gt;KL</title>
+<path fill="none" stroke="#54677f" d="M391.37,-437.94C420.04,-429.08 447,-420.75 447,-420.75 447,-420.75 498,-390.75 498,-390.75 498,-390.75 498,-313 498,-313 498,-313 465.66,-279.86 441.85,-255.46"/>
+<polygon fill="#54677f" stroke="#54677f" points="390.45,-435.47 384.06,-440.2 392,-440.49 390.45,-435.47"/>
+<polygon fill="#54677f" stroke="#54677f" points="443.72,-253.63 436.61,-250.09 439.97,-257.29 443.72,-253.63"/>
+<text text-anchor="middle" x="531.5" y="-359.07" font-family="Noto Sans CJK KR" font-size="11.00" fill="#334155">감시·상태 보고</text>
+</g>
+<g id="node7" class="node">
+<title>CRI</title>
+<path fill="#e0e7ff" stroke="#6366f1" d="M475,-160C475,-160 359,-160 359,-160 353,-160 347,-154 347,-148 347,-148 347,-130 347,-130 347,-124 353,-118 359,-118 359,-118 475,-118 475,-118 481,-118 487,-124 487,-130 487,-130 487,-148 487,-148 487,-154 481,-160 475,-160"/>
+<text text-anchor="middle" x="417" y="-142.6" font-family="Noto Sans CJK KR" font-size="13.00" fill="#172554">containerd / CRI&#45;O</text>
+<text text-anchor="middle" x="417" y="-128.6" font-family="Noto Sans CJK KR" font-size="13.00" fill="#172554">컨테이너 런타임</text>
+</g>
+<g id="edge4" class="edge">
+<title>KL&#45;&gt;CRI</title>
+<path fill="none" stroke="#54677f" d="M417,-207.59C417,-195.82 417,-180.84 417,-167.99"/>
+<polygon fill="#54677f" stroke="#54677f" points="419.63,-167.8 417,-160.3 414.38,-167.8 419.63,-167.8"/>
+<text text-anchor="middle" x="425.5" y="-181.2" font-family="Noto Sans CJK KR" font-size="11.00" fill="#334155">CRI</text>
+</g>
+<g id="node8" class="node">
+<title>PA</title>
+<path fill="#e0e7ff" stroke="#6366f1" d="M502.5,-70C502.5,-70 331.5,-70 331.5,-70 325.5,-70 319.5,-64 319.5,-58 319.5,-58 319.5,-40 319.5,-40 319.5,-34 325.5,-28 331.5,-28 331.5,-28 502.5,-28 502.5,-28 508.5,-28 514.5,-34 514.5,-40 514.5,-40 514.5,-58 514.5,-58 514.5,-64 508.5,-70 502.5,-70"/>
+<text text-anchor="middle" x="417" y="-52.6" font-family="Noto Sans CJK KR" font-size="13.00" fill="#172554">Pod</text>
+<text text-anchor="middle" x="417" y="-38.6" font-family="Noto Sans CJK KR" font-size="13.00" fill="#172554">Container 1 + Sidecar (예시)</text>
+</g>
+<g id="edge5" class="edge">
+<title>CRI&#45;&gt;PA</title>
+<path fill="none" stroke="#54677f" d="M417,-117.59C417,-105.82 417,-90.84 417,-77.99"/>
+<polygon fill="#54677f" stroke="#54677f" points="419.63,-77.8 417,-70.3 414.38,-77.8 419.63,-77.8"/>
+<text text-anchor="middle" x="427" y="-91.2" font-family="Noto Sans CJK KR" font-size="11.00" fill="#334155">실행</text>
+</g>
+</g>
+</svg>

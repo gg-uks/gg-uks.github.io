@@ -11,6 +11,35 @@ Docker와 Swarm 학습을 바탕으로 Kubernetes의 제어 구조를 이해하�
 
 [일차별 Kubernetes 학습 기록](/study/kubernetes/) · [Kubernetes 핵심 키워드](/library/kubernetes/) · [Docker 학습 기록](/study/docker/)
 
+## 1일차 학습 요약
+
+**학습 범위:** Kubernetes 핵심 구조와 Pod 네트워크를 이해하고, Ubuntu VM의 설치 전 설정을 준비했다. 클러스터 설치 및 Worker 연결은 아직 결과가 확인되지 않았다. 아래 명령은 실제 확인 명령과 추가 검증 명령을 구분한다.
+
+| 구분 | 핵심 개념 | 왜 필요한가 |
+| --- | --- | --- |
+| Control Plane | API Server, Controller Manager, Scheduler, etcd | 클러스터의 선언된 목표 상태와 실행 위치를 관리 |
+| Worker Node | kubelet, CRI 런타임, Pod | 배포된 애플리케이션 실행 및 상태 보고 |
+| Pod / Sidecar | 배치 단위와 밀접한 컨테이너의 네트워크·볼륨 공유 | 함께 실행할 구성 요소와 독립 확장할 서비스를 분리 |
+| CNI / Service / CoreDNS | Pod 네트워크, 안정적인 접근점, 이름 해석 | Pod IP가 변경되어도 서비스 간 접근을 유지 |
+| etcd HA | Stacked / External etcd, 과반수 합의 | 제어 영역의 상태 저장과 장애 대응 |
+| Self-healing / Bin-packing / Storage orchestration | 상태 복구, 자원과 제약을 고려한 노드 배치, 저장소 연결 | 선언적 운영, 자원 활용, 데이터 관리 |
+| Label / Annotation | 리소스 선택용 메타데이터와 부가 정보 | 서비스 선택, 자동화 및 설정 전달 |
+
+### 실습 순서 및 확인 상태
+
+| 순서 | 설정·학습 내용 | 필요한 이유 | 확인 명령 및 결과 |
+| --- | --- | --- | --- |
+| 1 | Ubuntu VM 설치 | Control Plane을 실행할 OS 준비 | 부팅 및 로그인 성공 |
+| 2 | NAT·Host-only, 고정 IP | 외부 다운로드와 노드 간 통신 분리 | `ip -br addr` · IPv4 할당 확인 |
+| 3 | IP 충돌 해결 및 SSH | 중복 IP 제거, 원격 관리 | DHCP 서버 주소 변경 및 재시작, 임시 SSH 접속 성공; 직접 접속 재확인 |
+| 4 | Hostname 및 방화벽 | 노드 식별, 필요한 통신 허용 | `hostnamectl`, `sudo ufw status` · 실습 방화벽 inactive 확인 |
+| 5 | Swap 비활성화 | 이번 실습의 kubelet 기본 메모리 정책 충족 | `free -h`, `swapon --show` · Swap 0B, 서비스 활성화 확인 |
+| 6 | NTPsec·시간대 | 인증 및 로그 시간 기준 유지 | `ntpwait -v` · OK 확인; 최종 timedatectl 재확인 |
+| 7 | overlay, br_netfilter | 파일시스템 구성 및 브리지 필터링 연동 | `lsmod` · 로드 결과 확인 필요 |
+| 8 | IP Forwarding 및 Bridge Netfilter | 패킷 전달과 필터링 | `sysctl net.ipv4.ip_forward` · 초기 0 확인; 설정값 3개 검증 필요 |
+| 9 | 재부팅 후 설정 확인 | 영구 설정 검증 | IP·Swap·NTP·모듈·sysctl 재확인 예정 |
+| 10 | containerd 및 cgroup Driver | kubelet과 런타임 자원 관리 방식 통일 | containerd 설치 후 버전·SystemdCgroup 확인 예정 |
+
 ## 1. Kubernetes와 Docker Swarm
 
 | 구분 | Docker Swarm | Kubernetes |
@@ -137,6 +166,14 @@ Docker Swarm의 Overlay Network처럼 노드 간 워크로드 통신을 구성�
 | kubelet | 각 노드에서 Pod 생성·상태 보고 및 런타임 관리 |
 | kube-proxy | 일반적인 구성에서 Service 접근을 위한 네트워크 규칙 관리 |
 
+### 제어 영역과 실행 흐름
+
+![Kubernetes API Server, Controller Manager, Scheduler, etcd와 Worker Node 실행 흐름](/assets/images/kubernetes/day1-architecture.svg)
+
+[Mermaid 원본 코드](/assets/images/kubernetes/day1-architecture.mmd)
+
+제어 흐름을 나타낸 학습용 예시이며 실제 애플리케이션 트래픽 경로와 구분한다.
+
 ### API Server와 Controller의 차이
 
 Spring MVC의 Controller는 요청을 받아 처리하는 웹 애플리케이션의 진입부에 가깝다. Kubernetes Controller는 API 요청을 직접 받는 앞단이 아니라 리소스의 목표 상태와 실제 상태를 맞추는 자동 제어 루프다. 웹 요청 진입점과 비교하면 Kubernetes에서는 API Server가 더 가까운 역할이다.
@@ -194,6 +231,20 @@ gVisor는 일반적인 컨테이너 실행보다 격리를 강화하려는 샌�
 
 kube-proxy 모드는 Service에 대한 트래픽 전달 규칙을 어떤 방식으로 구현하는지에 관한 설정이다. Linux에서는 Kubernetes 버전에 따라 iptables, IPVS, nftables 등이 제공되므로 실제 설치 버전의 지원 상태를 확인한다. 일반적인 구성에서 kube-proxy는 HTTP 요청을 처리하는 Spring Controller나 Ingress Controller와 다르다.
 
+### 헷갈리기 쉬운 개념 정리
+
+| 질문 | 정확한 의미 |
+| --- | --- |
+| Controller가 Spring Controller와 같은가? | 아니다. Kubernetes Controller는 목표 상태와 현재 상태의 차이를 조정하는 제어 루프이고, API Server가 API 요청 진입점이다. |
+| API Server를 통해 상태를 감시한다는 뜻은? | 일반적으로 List/Watch 및 API 요청으로 변경 사항을 관찰한 뒤 조정한다. |
+| API Server가 Pod인가? | kubeadm 기반 설치에서 API Server 등 제어 구성 요소는 Static Pod로 실행된다. |
+| kubectl run과 docker run은 동일한가? | kubectl run은 Pod 리소스를 만들고, docker run은 Docker 컨테이너를 실행한다. |
+| Annotation은 Java의 @Annotation과 같은가? | 둘 다 메타데이터 개념이지만, Kubernetes는 metadata.annotations에 문자열 값을 저장하며 이를 해석하는 도구가 있을 때 해당 기능이 작동한다. |
+| Secret의 Base64는 암호화인가? | Base64는 인코딩일 뿐이다. 민감 정보는 RBAC, 저장 시 암호화 등의 정책으로 보호해야 한다. |
+| gVisor와 kube-proxy는 무엇인가? | gVisor는 런타임 격리를 강화하는 기술이며 kube-proxy는 일반적으로 Service 트래픽 전달 규칙을 구성한다. |
+
+참고: [Kubernetes 구성 요소](https://kubernetes.io/docs/concepts/overview/components/) · [Controller](https://kubernetes.io/docs/concepts/architecture/controller/) · [Annotation](https://kubernetes.io/docs/concepts/overview/working-with-objects/annotations/) · [Secret](https://kubernetes.io/docs/concepts/configuration/secret/)
+
 ## 3. etcd 고가용성 구성
 
 etcd는 API Server가 리소스 설정 및 상태를 기록하는 분산 키-값 저장소다. Control Plane 및 데이터 저장소의 가용성을 높이기 위한 두 가지 구성을 비교했다.
@@ -240,6 +291,12 @@ etcd1        | etcd2        | etcd3
 API Load Balancer는 애플리케이션용 LoadBalancer Service가 아니라 Control Plane 접근을 위한 진입점이다. etcd 고가용성은 이론 학습이며 실제 HA 설치는 수행하지 않았다.
 
 ## 4. 설치 준비: VM 및 네트워크
+
+![Ubuntu VM 설치부터 커널 설정과 재부팅 검증까지 진행 순서](/assets/images/kubernetes/day1-setup.svg)
+
+[Mermaid 원본 코드](/assets/images/kubernetes/day1-setup.mmd)
+
+초록색: 결과 확인 · 주황색: 검증 필요 · 회색: 다음 실습.
 
 Windows VirtualBox에서 Ubuntu Desktop VM을 설치했다. GPT 디스크에서 BIOS 방식 GRUB 설치가 실패하는 문제가 발생했고, 새 실습 VM의 UEFI 부팅 설정을 맞춰 운영체제 설치를 진행했다. 기존 데이터가 있는 디스크를 삭제하거나 이미 정상 부팅되는 VM의 펌웨어 모드를 무작정 변경하면 안 된다.
 
@@ -543,6 +600,51 @@ Bridge Netfilter는 필터링, IP Forwarding은 전달을 위한 설정이다. i
 이번 실습은 Control Plane과 Worker에 같은 사전 설정을 적용하는 방향이다. 커널 모듈과 sysctl의 실제 적용 결과는 아직 제공되지 않았으므로 위 출력은 기대 결과이며 검증이 필요하다.
 
 참고: [containerd Snapshotters](https://containerd.io/docs/main/snapshotters/readme/) · [Linux Bridge Netfilter](https://docs.kernel.org/networking/bridge.html#netfilter) · [Linux IP Sysctl](https://docs.kernel.org/networking/ip-sysctl.html) · [Kubernetes 컨테이너 런타임 사전 설정](https://kubernetes.io/docs/setup/production-environment/container-runtimes/)
+
+### 8-3. containerd cgroup Driver 설정 (설치 후 예정)
+
+**필요 이유:** cgroup은 Linux 커널이 CPU·메모리 같은 자원을 관리하는 기능이다. Ubuntu에서 systemd가 cgroup을 관리하므로 kubelet과 containerd(runc)의 cgroup Driver를 systemd로 맞춰 자원 관리의 불일치와 불안정성을 줄인다. cgroup 자체를 다른 기술로 교체하는 것이 아니다.
+
+| 항목 | 역할 |
+| --- | --- |
+| cgroup | 커널의 자원 계층 및 제어 기능 |
+| cgroupfs | cgroup 파일시스템을 직접 관리하는 드라이버 |
+| systemd | systemd를 통해 cgroup을 관리하는 드라이버 |
+
+containerd 설치 이후 적용할 단계이며 설치 및 변경 완료 여부는 아직 확인하지 않았다.
+
+~~~bash
+containerd --version
+sudo vi /etc/containerd/config.toml
+~~~
+
+기존 runc 옵션의 `SystemdCgroup`을 찾아 `true`로 설정한다. 아래는 버전별 설정 경로 예시이며 전체 설정 파일을 덮어쓰지 않는다.
+
+containerd 1.x:
+
+~~~toml
+[plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runc.options]
+  SystemdCgroup = true
+~~~
+
+containerd 2.x의 기본 v3 설정:
+
+~~~toml
+[plugins."io.containerd.cri.v1.runtime".containerd.runtimes.runc.options]
+  SystemdCgroup = true
+~~~
+
+기존 설정 파일의 버전 및 플러그인 경로에 맞춘다. Kubernetes에서는 CRI 플러그인도 활성화되어 있어야 한다.
+
+~~~bash
+sudo systemctl restart containerd
+sudo systemctl status containerd --no-pager
+sudo containerd config dump | grep SystemdCgroup
+~~~
+
+**기대 결과:** 런타임 서비스가 active이고 runc의 SystemdCgroup 값이 true인지 확인한다. kubelet의 cgroup Driver도 일치해야 한다(버전 및 런타임 지원에 따라 자동 감지 또는 KubeletConfiguration 사용). 기존 운영 노드에서 드라이버를 임의 변경하지 않는다.
+
+[공식 containerd cgroup Driver 설정](https://kubernetes.io/docs/setup/production-environment/container-runtimes/#containerd)
 
 ## 9. 진행 상태 및 다음 실습
 

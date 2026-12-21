@@ -1159,6 +1159,24 @@
       "keyword": "modules-load.d / sysctl.d",
       "definition": "부팅 시 로드할 커널 모듈과 적용할 커널 파라미터를 각각 영구 등록한다.",
       "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "제어 및 상태 관리",
+      "keyword": "Secret / Base64",
+      "definition": "Secret은 민감한 정보를 관리하는 리소스이며 Base64 인코딩 자체는 암호화가 아니다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "제어 및 상태 관리",
+      "keyword": "Automatic Bin-packing",
+      "definition": "스케줄러는 리소스 요구와 노드의 가용 자원 및 배치 제약을 고려해 Pod를 배정한다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "설치 준비",
+      "keyword": "cgroup Driver / systemd",
+      "definition": "kubelet과 컨테이너 런타임의 cgroup 관리 방식을 일치시켜 자원 관리 불일치를 줄인다.",
+      "url": "/posts/kubernetes-day-1/"
     }
   ],
   "monitoring": [
