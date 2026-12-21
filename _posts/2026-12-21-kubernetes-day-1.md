@@ -37,6 +37,95 @@ Cluster
 
 Worker Node는 컨테이너 하나가 아니라 여러 Pod를 실행할 수 있는 호스트다. Pod는 하나 이상의 컨테이너가 네트워크 네임스페이스 등을 공유하는 Kubernetes의 실행 단위다. 컨테이너 이미지는 Docker 등의 빌드 도구로 만들 수 있고 Kubernetes는 CRI 호환 런타임(예: containerd 또는 CRI-O)을 통해 실행을 관리한다.
 
+### Pod를 사용하는 이유와 컨테이너 식별
+
+Pod는 Kubernetes가 배치하는 가장 작은 실행 단위다. 기본적으로 컨테이너 하나를 하나의 Pod에 넣고, 서로 밀접하게 협력하는 컨테이너는 같은 Pod에 묶을 수 있다.
+
+| 같은 Pod에 묶는 이유 | 설명 |
+| --- | --- |
+| 함께 배치 | 같은 Worker Node에서 실행되고 Pod 단위로 생성·삭제된다. |
+| 네트워크 공유 | 같은 Pod IP와 포트 공간을 사용하고 localhost로 서로 통신한다. |
+| 저장소 공유 | 동일한 볼륨을 각 컨테이너에 마운트하면 파일을 공유할 수 있다. |
+| 보조 기능 분리 | Nginx와 로그 수집용 Sidecar처럼 주 애플리케이션을 보조한다. |
+
+Frontend, Backend, DB처럼 각각 독립적으로 확장하거나 배포할 필요가 있는 서비스는 보통 별도 Pod로 분리한다. 동일 Pod의 컨테이너도 개별적으로 재시작될 수 있다.
+
+~~~text
+Worker Node
+├─ web-pod (10.244.1.2)
+│  ├─ nginx :80
+│  └─ log-sidecar
+└─ api-pod (10.244.1.3)
+   └─ backend :8080
+~~~
+
+위 예시에서 nginx와 log-sidecar는 같은 IP를 공유하지만 컨테이너 이름과 런타임의 Container ID가 각각 다르다. 같은 포트와 주소를 동시에 바인딩할 수 없다는 점에 주의한다.
+
+| 구분 | Docker | Kubernetes |
+| --- | --- | --- |
+| 관리 단위 | Container | Pod |
+| 컨테이너 식별 | Container 이름 또는 ID | Namespace + Pod 이름 + Container 이름 |
+| 기본 IP 할당 | 일반적인 bridge에서는 컨테이너별 IP | 일반적인 Pod 네트워크에서는 Pod별 IP |
+| 컨테이너 접속 | docker exec | kubectl exec -c |
+
+실습용 예시 (클러스터와 해당 Pod가 생성된 이후 실행):
+
+~~~bash
+kubectl get pods -o wide
+kubectl describe pod web-pod
+kubectl exec -it web-pod -c nginx -- sh
+~~~
+
+- `-o wide`: Pod IP와 배치 노드를 확인한다.
+- `-c nginx`: Pod 안에서 접속할 컨테이너를 지정한다.
+- 다른 Namespace에 있다면 `-n 네임스페이스명`을 추가한다.
+
+### Pod 네트워크와 통신 유형
+
+일반적인 Kubernetes 네트워크에서는 Pod마다 클러스터 내 고유한 IP를 가지며, CNI를 통해 같은 노드뿐만 아니라 다른 노드의 Pod에도 직접 통신할 수 있는 경로를 구성한다.
+
+~~~text
+Worker Node 1               Worker Node 2
+┌──────────────────┐        ┌──────────────────┐
+│ Pod A 10.244.1.2 │◄──────►│ Pod C 10.244.2.2 │
+│       ↕          │        │                  │
+│ Pod B 10.244.1.3 │        │                  │
+└────────┬─────────┘        └────────┬─────────┘
+         └──── CNI 기반 네트워크 ────┘
+                  ↕
+             외부 네트워크
+~~~
+
+예시 IP와 논리적 통신 경로를 나타낸 구성도이며 실제 구축 결과가 아니다.
+
+| 통신 유형 | 접근 방식 | 핵심 |
+| --- | --- | --- |
+| Container to Container | localhost:80 | 같은 Pod 내부의 공유 네트워크 |
+| Pod to Pod (같은 노드) | 상대 Pod IP:포트 | 노드 내부의 CNI 네트워크 |
+| Pod to Pod (다른 노드) | 상대 Pod IP:포트 | CNI가 구성한 노드 간 전달 경로 |
+| Pod to Node | Node IP:포트 | 노드의 서비스에 접근 (라우팅·방화벽 허용 필요) |
+| Pod to External | 외부 IP 또는 DNS | 외부 경로 및 필요 시 SNAT/MASQUERADE |
+| External to Pod | NodePort, LoadBalancer 또는 Ingress 등 | 외부에 노출된 서비스로 접근 |
+
+기본 Pod 네트워크 모델은 같은 클러스터의 Pod 간 통신에 주소 변환(NAT)이 필요하지 않도록 구성한다. 외부 통신에는 환경에 따라 SNAT가 사용될 수 있다. 실제 통신 가능 여부는 CNI, 라우팅, 방화벽 및 NetworkPolicy에 따라 달라진다.
+
+#### CNI와 IP Forwarding의 관계
+
+| 구성 요소 | 기능 |
+| --- | --- |
+| CNI | Pod 네트워크 인터페이스, IP 할당 및 통신 경로 등을 구성하는 표준 인터페이스와 플러그인 생태계 |
+| IP Forwarding | Linux 커널이 인터페이스 사이에서 IPv4 패킷을 전달할 수 있게 하는 설정 |
+| Service | 변경될 수 있는 Pod IP를 대신하는 안정적인 접근 지점 |
+| CoreDNS | Service 이름 등을 IP로 해석하는 클러스터 DNS |
+
+Docker Swarm의 Overlay Network처럼 노드 간 워크로드 통신을 구성하지만 Kubernetes의 CNI는 반드시 오버레이를 사용하는 것은 아니다. Calico, Flannel, Cilium 등 플러그인과 설정에 따라 라우팅, 터널링 등의 구현 방식이 달라진다.
+
+**통신 예시:** Pod A에서 Pod C로 요청하면 노드의 네트워크 경로를 통해 목적지 노드로 전달되고, 해당 노드에서 목적지 Pod로 도착한다. 일반적인 Linux 라우팅 기반 구성에서는 이 과정에서 IP Forwarding이 필요하다. 단, IP Forwarding을 1로 바꾸는 것만으로 Pod 네트워크가 완성되는 것은 아니다.
+
+**정리:** Pod는 배포 단위, CNI는 Pod 네트워크 구성, IP Forwarding은 커널 패킷 전달, Service는 안정적인 접근 지점이다. Pod IP는 재생성 시 변경될 수 있으므로 애플리케이션 간 지속적인 접근에는 일반적으로 Service 이름을 사용한다.
+
+참고: [Pod 공식 문서](https://kubernetes.io/docs/concepts/workloads/pods/) · [Kubernetes 네트워크 모델](https://kubernetes.io/docs/concepts/services-networking/) · [kubectl exec](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_exec/)
+
 ## 2. Control Plane의 역할
 
 | 구성 요소 | 담당 역할 |

@@ -999,6 +999,42 @@
       "url": "/posts/kubernetes-day-1/"
     },
     {
+      "section": "Pod 네트워크",
+      "keyword": "Pod / Sidecar",
+      "definition": "밀접하게 협력하는 컨테이너는 같은 Pod에서 실행되고 네트워크와 필요한 볼륨을 공유한다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "Pod 네트워크",
+      "keyword": "Container 식별",
+      "definition": "Namespace, Pod 이름, Container 이름으로 실행 대상을 찾고 런타임의 Container ID로 개별 컨테이너를 구분한다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "Pod 네트워크",
+      "keyword": "Pod IP / localhost",
+      "definition": "같은 Pod의 컨테이너는 IP와 포트 공간을 공유하고 다른 Pod와는 IP 네트워크로 통신한다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "Pod 네트워크",
+      "keyword": "Pod to Pod / Pod to Node",
+      "definition": "CNI가 구성한 네트워크 경로와 노드 라우팅을 통해 Pod와 다른 Pod 또는 노드가 통신한다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "Pod 네트워크",
+      "keyword": "Pod 외부 통신",
+      "definition": "외부로 나가는 트래픽은 라우팅과 필요 시 NAT를 사용하고 외부 접근은 보통 Service 등을 통해 제공한다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "Pod 네트워크",
+      "keyword": "CoreDNS",
+      "definition": "클러스터 내 Service 등의 DNS 이름을 IP로 해석한다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
       "section": "제어 및 상태 관리",
       "keyword": "API Server",
       "definition": "클라이언트 및 클러스터 구성 요소가 Kubernetes 리소스를 조회·변경하는 중앙 API 진입점이다.",
