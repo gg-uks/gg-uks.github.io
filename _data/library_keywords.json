@@ -1237,6 +1237,24 @@
       "keyword": "API Server 6443",
       "definition": "Kubernetes API 리스닝 포트. 노드와 관리 클라이언트의 API 연결에 사용한다.",
       "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "클러스터 구축 및 검증",
+      "keyword": "Calico CNI",
+      "definition": "노드별 CNI 구성 요소를 배포해 Pod IP 할당, 라우팅 및 네트워크 정책을 구현한다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "클러스터 구축 및 검증",
+      "keyword": "CALICO_IPV4POOL_CIDR",
+      "definition": "Calico의 초기 IPv4 IPPool을 정의하는 환경 변수로 Pod CIDR 계획과 일치시킨다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "클러스터 구축 및 검증",
+      "keyword": "IP_AUTODETECTION_METHOD",
+      "definition": "다중 NIC 노드에서 Calico가 사용할 노드 IP의 선택 방식을 제어한다.",
+      "url": "/posts/kubernetes-day-1/"
     }
   ],
   "monitoring": [

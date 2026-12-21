@@ -1095,6 +1095,95 @@ CoreDNS의 Events에서 Pending 원인(예: 노드 NotReady로 인한 스케줄�
 참고: [Kubernetes 포트와 프로토콜](https://kubernetes.io/ko/docs/reference/networking/ports-and-protocols/) · [API Server 헬스 체크](https://kubernetes.io/docs/reference/using-api/health-checks/) · [클러스터 문제 해결](https://kubernetes.io/docs/tasks/debug/debug-cluster/)
 
 
+### 9-4. Calico CNI 설치 (v3.33.1)
+
+Control Plane 초기화 후 Worker 1~3은 등록됐지만 Node가 NotReady이고 CoreDNS가 Pending인 상태였다. CNI 설치로 Pod 주소 할당과 노드 간 Pod 네트워크를 구성한다. 아래는 수업에서 안내받은 절차이며 실제 설치 완료 및 Ready 전환 결과는 아직 확인하지 않았다.
+
+| 구분 | 실습 설정 | 의미 |
+| --- | --- | --- |
+| Pod CIDR | 10.96.0.0/12 | Pod가 사용하는 IP 주소 범위 |
+| Service CIDR | 20.96.0.0/16 | Service ClusterIP의 가상 주소 범위 |
+| CNI | Calico v3.33.1 | Pod 네트워크·IPAM·NetworkPolicy 구현 |
+
+Service CIDR은 다른 노드의 Pod에 연결하기 위한 대역이 아니라 안정적인 가상 서비스 주소를 할당하는 대역이다. 노드 간 Pod 직접 통신은 CNI가 구축하는 네트워크 경로를 사용한다.
+
+#### 1. 설치 파일 다운로드 (Control Plane)
+
+```bash
+curl -O https://raw.githubusercontent.com/projectcalico/calico/v3.33.1/manifests/calico.yaml
+```
+
+curl의 -O는 URL의 파일명(calico.yaml)을 그대로 저장한다. HTTP 오류를 실패로 처리하고 리다이렉션을 따르려면 curl -fLO로 실행해도 된다.
+
+#### 2. Pod CIDR 확인 및 명시적 설정
+
+```bash
+vi calico.yaml
+```
+
+vi에서 /CALICO_IPV4POOL_CIDR로 검색한다. DaemonSet calico-node의 컨테이너 env 항목에 있는 다음 주석을 찾는다.
+
+변경 전:
+
+```yaml
+# - name: CALICO_IPV4POOL_CIDR
+#   value: "192.168.0.0/16"
+```
+
+변경 후:
+
+```yaml
+- name: CALICO_IPV4POOL_CIDR
+  value: "10.96.0.0/12"
+```
+
+기존 env 목록의 들여쓰기를 유지하고 두 줄 모두 주석을 해제한다. Esc → :wq로 저장한다. kubeadm에서 지정한 Pod CIDR과 Calico의 초기 IPPool을 맞추기 위함이다. kubeadm 환경에서는 Calico의 자동 감지가 가능하므로 명시적 지정은 수업의 주소 계획을 확실하게 적용하기 위한 방법이다. IPPool이 이미 생성된 클러스터에서는 이 환경 변수를 수정해도 기존 풀은 변경되지 않는다. Service CIDR을 이 값에 넣으면 안 된다.
+
+```bash
+grep -A 2 'name: CALICO_IPV4POOL_CIDR' calico.yaml
+```
+
+**VirtualBox 이중 NIC 주의:** NAT 주소가 여러 VM에서 동일할 수 있으므로 각 노드의 ip -br addr 및 Control Plane의 kubectl get nodes -o wide로 노드 간 통신용 Host-only 주소를 확인한다. Calico가 잘못된 NAT 인터페이스를 선택할 우려가 있다면, IP=autodetect 설정 바로 아래에 다음 환경 변수를 같은 들여쓰기로 추가해 Host-only 대역에서 주소를 선택하게 할 수 있다. 공개 글의 Host-only 대역은 재현용 예시이며 실제 사용하는 대역을 넣는다. 해당 대역의 주소가 모든 노드에 있어야 한다. Kubernetes Node INTERNAL-IP 자체가 잘못됐다면 kubelet의 node-ip도 별도로 점검한다.
+
+```yaml
+- name: IP_AUTODETECTION_METHOD
+  value: "cidr=192.168.57.0/24"
+```
+
+이 설정은 이중 NIC 환경에 대한 예방/문제 해결 옵션으로, 실제 변경 여부는 미확인이다.
+
+#### 3. 클러스터에 적용 (Control Plane에서 한 번만 실행)
+
+```bash
+kubectl apply -f calico.yaml
+```
+
+API Server에 매니페스트를 제출한다. calico-node DaemonSet이 각 노드에 Calico CNI 바이너리·설정과 네트워크 에이전트를 배포하고, calico-kube-controllers Deployment가 필요한 컨트롤러를 실행한다. 별도로 Worker마다 kubectl apply를 반복하지 않는다. 이번 매니페스트의 기본 IPv4 네트워크 방식은 IP-in-IP와 BGP를 사용한다. 다른 CNI가 이미 설치된 경우에는 중복 설치하지 않는다.
+
+#### 4. 설치 및 Ready 전환 검증
+
+```bash
+kubectl get nodes -w
+# Ctrl+C로 watch 종료 후 아래 명령 실행
+kubectl get pods -n kube-system -o wide
+kubectl get ds calico-node -n kube-system
+kubectl get deployment calico-kube-controllers -n kube-system
+kubectl get ippools.crd.projectcalico.org -o wide
+```
+
+| 검증 항목 | 기대 결과 (실제 결과는 아직 미확인) |
+| --- | --- |
+| Node | 모든 참여 노드 Ready |
+| calico-node | 각 노드에 Pod 1개, DaemonSet DESIRED / READY 일치 |
+| calico-kube-controllers | Running 및 Ready |
+| CoreDNS | 두 Pod 모두 Running 및 Ready |
+| IPPool | 10.96.0.0/12 범위와 계획 일치 |
+
+Ready 상태만으로 실제 Pod 간 통신이 보장되는 것은 아니다. 이후 서로 다른 노드에 테스트 Pod를 배치하여 통신, Service 접속 및 DNS 조회를 검증한다. NotReady가 유지되면 kubectl describe node, kubectl describe pod, kubectl logs -n kube-system -l k8s-app=calico-node -c calico-node --tail=100 등으로 실패 원인을 점검한다.
+
+참고: [Calico v3.33.1 매니페스트](https://raw.githubusercontent.com/projectcalico/calico/v3.33.1/manifests/calico.yaml) · [Calico 매니페스트 설정](https://docs.tigera.io/calico/latest/getting-started/kubernetes/self-managed-onprem/config-options) · [Calico IP 자동 감지 설정](https://docs.tigera.io/calico/latest/networking/ipam/ip-autodetection)
+
+
 ## 10. 진행 상태 및 다음 실습
 
 | 항목 | 상태 |
@@ -1113,7 +1202,8 @@ CoreDNS의 Events에서 Pending 원인(예: 노드 NotReady로 인한 스케줄�
 | Control Plane 초기화 및 kubeconfig | 성공 |
 | Worker 1~3 등록 | 성공, node4 미확인 |
 | 리스닝 포트 및 kube-system Pod 확인 | API Server·핵심 Pod·kube-proxy Running; CoreDNS Pending |
-| CNI 설치 및 Node Ready 전환 | 미확인 |
+| Calico v3.33.1 설치 절차 | 다운로드·CIDR 설정·적용 절차 학습 |
+| CNI 설치 및 Node Ready 전환 | 실습 결과 미확인 |
 
 ## 참고 자료
 
