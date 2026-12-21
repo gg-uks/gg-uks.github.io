@@ -614,7 +614,7 @@ Bridge Netfilter는 필터링, IP Forwarding은 전달을 위한 설정이다. i
 
 cgroups라는 커널 기술 자체를 systemd로 바꾸는 것이 아니라, 이를 관리하는 드라이버를 바꾸는 것이다. CRI 활성화와 cgroup 드라이버 설정은 서로 다른 목적의 작업이다.
 
-![kubelet과 containerd CRI 통신 및 systemd가 관리하는 Linux cgroups 구조](/assets/images/kubernetes/containerd-cri-cgroup.svg)
+![kubelet과 containerd CRI 통신 및 systemd가 관리하는 Linux cgroups 구조](/assets/images/kubernetes/containerd-cri-cgroup.svg?v=2)
 
 [Mermaid 편집용 원본](/assets/images/kubernetes/containerd-cri-cgroup.mmd)
 

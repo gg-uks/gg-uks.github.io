@@ -1,6 +1,6 @@
-<svg width="1034pt" height="1127pt"
- viewBox="0.00 0.00 465.32 507.32" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
-<g id="graph0" class="graph" transform="scale(2.22 2.22) rotate(0) translate(20.16 487.16)">
+<svg width="680" height="741"
+ viewBox="0 0 465.32 507.32" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Kubernetes node: CRI and systemd cgroup driver" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(20.16 487.16)">
 <title>cri</title>
 <polygon fill="#ffffff" stroke="transparent" points="-20.16,20.16 -20.16,-487.16 445.16,-487.16 445.16,20.16 -20.16,20.16"/>
 <text text-anchor="middle" x="212.5" y="-446.2" font-family="DejaVu Sans" font-size="21.00">Kubernetes Node | CRI &amp; cgroup driver</text>
