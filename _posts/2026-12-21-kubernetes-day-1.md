@@ -451,23 +451,98 @@ Waiting for ntpd to synchronize... OK! (0.0 seconds)
 
 초기에는 timedatectl에 System clock synchronized: no가 나타났지만, 이후 NTP 데몬 동기화 확인에 성공했다. timedatectl의 최종 yes 출력은 별도로 확인한다.
 
-## 8. IP Forwarding 설정
+## 8. 커널 모듈 및 네트워크 사전 설정
 
-Linux의 IPv4 포워딩은 한 네트워크 인터페이스로 들어온 패킷을 라우팅 정책에 따라 다른 인터페이스로 전달할 수 있게 한다. Kubernetes에서는 CNI 및 노드 네트워크 구현에 따라 이러한 전달 기능이 필요하다.
+### 커널 설정 동작 구성도
 
-실습에서 아래 확인 명령의 결과가 0(비활성화)으로 나타났다. Kubernetes 설치 전에 1로 변경하고 영구 설정을 확인한다.
+![OverlayFS의 이미지 레이어 결합, br_netfilter의 브리지 필터링, IP Forwarding의 노드 간 패킷 전달](/assets/images/kubernetes/kernel-prerequisites.svg)
+
+**설정하는 이유:** containerd가 컨테이너 이미지를 실행할 파일시스템으로 구성하려면 OverlayFS를 사용할 수 있어야 한다. 다른 노드의 Pod 또는 외부 네트워크로 패킷을 보내는 일반적인 Linux 라우팅 기반 CNI는 IPv4 포워딩을 이용하며, 브리지 기반 구성에서 iptables/ip6tables 정책을 브리지 트래픽에도 적용하려면 Bridge Netfilter를 사용한다. 비활성화되어 있으면 사용하는 구현에 따라 이미지 마운트 오류, 노드 간 통신 실패 또는 브리지 통과 패킷에 대한 필터링 누락이 발생할 수 있다. 이 설정은 CNI 자체를 설치하거나 통신을 허용하는 방화벽 규칙을 만드는 작업은 아니다.
+
+### 8-1. containerd 및 CNI 커널 모듈 설정
+
+containerd의 기본 OverlayFS 저장소와 브리지 기반 CNI 네트워크를 사용할 수 있도록 Linux 커널 모듈을 준비한다.
+
+| 모듈 | 필요한 이유 |
+| --- | --- |
+| overlay | 이미지의 읽기 전용 레이어와 컨테이너의 쓰기 가능 레이어를 하나의 파일시스템으로 보여준다. |
+| br_netfilter | 브리지를 통과하는 IPv4/IPv6 패킷을 iptables/ip6tables의 필터링 규칙에 연결한다. |
+
+overlay는 Overlay File System(OverlayFS)으로, Docker Swarm의 Overlay Network와는 다르다.
+
+~~~bash
+sudo vi /etc/modules-load.d/containerd.conf
+~~~
+
+파일 내용:
+
+~~~text
+overlay
+br_netfilter
+~~~
+
+저장하면 부팅 시 모듈을 자동 로드하도록 등록된다. 현재 시스템에도 즉시 적용하고 확인한다.
+
+~~~bash
+sudo modprobe overlay
+sudo modprobe br_netfilter
+lsmod | grep -E 'overlay|br_netfilter'
+~~~
+
+두 모듈의 이름이 출력되는지 확인한다. 커널에 내장되어 있는 모듈은 lsmod에 표시되지 않을 수 있다.
+
+### 8-2. IP Forwarding 및 Bridge Netfilter 설정
+
+Pod 간·외부 통신에서 필요한 IPv4 패킷 전달과 브리지 패킷 필터링을 준비한다. 앞서 확인한 net.ipv4.ip_forward의 초기값은 0이었다.
 
 ~~~bash
 cat /proc/sys/net/ipv4/ip_forward
-sudo sysctl -w net.ipv4.ip_forward=1
-echo 'net.ipv4.ip_forward = 1' | sudo tee /etc/sysctl.d/99-kubernetes.conf
-sudo sysctl --system
-sysctl net.ipv4.ip_forward
+sudo vi /etc/sysctl.d/99-kubernetes-cri.conf
 ~~~
 
-기대 결과는 net.ipv4.ip_forward = 1이다. 파일로 등록한 설정은 부팅 시에도 적용된다. 기존 sysctl 파일에 같은 키가 있다면 서로 다른 값으로 덮어쓰지 않도록 확인해야 한다. IP 포워딩 활성화만으로 CNI, 라우팅 테이블, NAT 및 방화벽 설정이 완성되는 것은 아니다.
+파일 내용:
 
-현재는 0 조회까지 실제 확인했으며 변경 이후의 출력은 아직 확인하지 않았다.
+~~~ini
+net.bridge.bridge-nf-call-iptables  = 1
+net.ipv4.ip_forward                 = 1
+net.bridge.bridge-nf-call-ip6tables = 1
+~~~
+
+| 설정값 | 역할 |
+| --- | --- |
+| net.bridge.bridge-nf-call-iptables | 브리지 IPv4 트래픽을 iptables 규칙으로 처리할 수 있도록 설정 |
+| net.ipv4.ip_forward | Linux 커널이 인터페이스 간 IPv4 패킷을 전달하도록 허용 |
+| net.bridge.bridge-nf-call-ip6tables | 브리지 IPv6 트래픽을 ip6tables 규칙으로 처리할 수 있도록 설정 |
+
+앞서 만든 /etc/sysctl.d/99-kubernetes.conf가 있다면 기존 설정을 확인하여 ip_forward 값의 중복과 충돌을 정리한다. 다른 설정이 포함되어 있다면 파일 전체를 삭제하지 않는다.
+
+~~~bash
+grep -Rns 'net.ipv4.ip_forward' /etc/sysctl.d/ /etc/sysctl.conf
+sudo sysctl --system
+sysctl net.bridge.bridge-nf-call-iptables
+sysctl net.ipv4.ip_forward
+sysctl net.bridge.bridge-nf-call-ip6tables
+~~~
+
+기대 결과:
+
+~~~text
+net.bridge.bridge-nf-call-iptables = 1
+net.ipv4.ip_forward = 1
+net.bridge.bridge-nf-call-ip6tables = 1
+~~~
+
+Bridge Netfilter는 필터링, IP Forwarding은 전달을 위한 설정이다. ip6tables 설정은 IPv6 패킷 전달 자체를 켜는 옵션은 아니다. 실제 브리지 관련 모듈과 설정의 필요 여부는 사용하려는 CNI 및 런타임에 따라 다르다. 설정만으로 CNI 네트워크가 완성되는 것은 아니다.
+
+| 설정 파일 | 역할 |
+| --- | --- |
+| /etc/modules-load.d/containerd.conf | 부팅 시 커널 모듈 로드 |
+| /etc/sysctl.d/99-kubernetes-cri.conf | 부팅 시 커널 파라미터 적용 |
+| /etc/containerd/config.toml | containerd 설치 후 런타임 자체 설정 |
+
+이번 실습은 Control Plane과 Worker에 같은 사전 설정을 적용하는 방향이다. 커널 모듈과 sysctl의 실제 적용 결과는 아직 제공되지 않았으므로 위 출력은 기대 결과이며 검증이 필요하다.
+
+참고: [containerd Snapshotters](https://containerd.io/docs/main/snapshotters/readme/) · [Linux Bridge Netfilter](https://docs.kernel.org/networking/bridge.html#netfilter) · [Linux IP Sysctl](https://docs.kernel.org/networking/ip-sysctl.html) · [Kubernetes 컨테이너 런타임 사전 설정](https://kubernetes.io/docs/setup/production-environment/container-runtimes/)
 
 ## 9. 진행 상태 및 다음 실습
 
@@ -479,8 +554,8 @@ sysctl net.ipv4.ip_forward
 | Swap 비활성화 및 서비스 자동 시작 등록 | 완료 |
 | NTPsec 설치·동기화·자동 시작 등록 | 완료 |
 | 고정 IP 직접 SSH 접속, 재부팅 후 유지 검증 | 추가 확인 |
-| IP Forwarding | 0 확인, 활성화 및 적용 검증 필요 |
-| 커널 모듈 | 예정 |
+| IP Forwarding / Bridge Netfilter | 초기 IP Forwarding 0 확인, 3개 설정값 적용 결과 확인 필요 |
+| 커널 모듈 | overlay·br_netfilter 설정 방법 학습, 로드 결과 확인 필요 |
 | 컨테이너 런타임, kubeadm/kubelet/kubectl | 예정 |
 | 클러스터 초기화, CNI 설치, Worker 연결 | 예정 |
 
