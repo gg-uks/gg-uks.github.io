@@ -1195,6 +1195,18 @@
       "keyword": "kubectl",
       "definition": "인증된 Kubernetes API 요청을 통해 리소스를 조회하고 변경하는 명령줄 도구다.",
       "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "설치 준비",
+      "keyword": "apt-mark hold / unhold",
+      "definition": "APT 패키지의 자동 변경을 제한하거나 해제하여 Kubernetes 버전을 계획적으로 관리하는 명령이다.",
+      "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "장애 대응",
+      "keyword": "kubelet restart / journalctl",
+      "definition": "노드 에이전트의 서비스 상태와 로그를 확인하고 필요할 때 재시작한 뒤 정상 동작을 검증한다.",
+      "url": "/posts/kubernetes-day-1/"
     }
   ],
   "monitoring": [

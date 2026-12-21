@@ -7,7 +7,7 @@ study_order: 10
 permalink: /posts/kubernetes-day-1/
 ---
 
-Docker와 Swarm 학습을 바탕으로 Kubernetes의 제어 구조를 이해하고, 첫 번째 Control Plane 노드의 운영체제와 네트워크를 준비했다. 실제 실습은 Ubuntu VM의 고정 IP 충돌 해결, SSH 접속, Swap 비활성화, 시간 동기화, containerd CRI 활성화와 systemd cgroup 설정 수정까지 진행했다. Kubernetes 자체 설치 및 Worker 등록은 다음 실습 단계다.
+Docker와 Swarm 학습을 바탕으로 Kubernetes의 제어 구조를 이해하고, 첫 번째 Control Plane 노드의 운영체제와 네트워크를 준비했다. 실제 실습은 Ubuntu VM의 고정 IP 충돌 해결, SSH 접속, Swap 비활성화, 시간 동기화, containerd CRI 활성화와 systemd cgroup 설정 수정까지 진행했다. kubeadm·kubelet·kubectl 패키지는 v1.37.1로 통일 및 고정했다. 클러스터 초기화 및 Worker 등록은 다음 실습 단계다.
 
 [일차별 Kubernetes 학습 기록](/study/kubernetes/) · [Kubernetes 핵심 키워드](/library/kubernetes/) · [Docker 학습 기록](/study/docker/)
 
@@ -39,6 +39,8 @@ Docker와 Swarm 학습을 바탕으로 Kubernetes의 제어 구조를 이해하�
 | 8 | IP Forwarding 및 Bridge Netfilter | 패킷 전달과 필터링 | `sysctl net.ipv4.ip_forward` · 초기 0 확인; 설정값 3개 검증 필요 |
 | 9 | 재부팅 후 설정 확인 | 영구 설정 검증 | IP·Swap·NTP·모듈·sysctl 재확인 예정 |
 | 10 | containerd CRI 및 cgroup Driver | kubelet의 런타임 통신 및 자원 관리 방식 통일 | containerd 실행·자동 시작 및 CRI ok 확인; runc 옵션 true 수정 확인, 최종 재시작 검증 필요 |
+| 11 | kubeadm·kubelet·kubectl 버전 통일 및 Hold | 수업 버전 통일 및 자동 패키지 변경 방지 | 세 도구 v1.37.1 확인, Hold 완료 |
+| 12 | kubelet 재시작 | 노드 에이전트 서비스 점검 및 장애 대응 | restart 명령 실행 확인, 서비스 상태 및 Node Ready 추가 검증 |
 
 ## 1. Kubernetes와 Docker Swarm
 
@@ -749,6 +751,117 @@ kubeadm은 설치를 돕는 도구이지 상시 실행되는 스케줄러나 컨
 참고: [kubeadm 설치 가이드](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/) · [kubeadm 명령어](https://kubernetes.io/docs/reference/setup-tools/kubeadm/) · [kubelet 통합](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/kubelet-integration/) · [kubectl](https://kubernetes.io/docs/reference/kubectl/)
 
 
+### 8-5. Kubernetes v1.37.1 버전 통일 및 패키지 Hold
+
+#### 왜 필요한가?
+
+수업 환경을 동일하게 유지하고, 일반적인 OS 패키지 업그레이드 때문에 Kubernetes 구성 요소가 의도하지 않게 변경되는 일을 방지한다. 서로 다른 패치 버전 자체가 항상 호환성 문제를 일으키는 것은 아니지만, 이번 실습에서는 강의와 동일한 v1.37.1로 통일한다. 운영 환경에서는 보안 패치와 버전 호환 정책을 고려해 계획적으로 업그레이드한다.
+
+| 명령어 / 옵션 | 역할 |
+| --- | --- |
+| apt-cache madison | 저장소에서 설치 가능한 패키지 버전 확인 |
+| apt-mark hold | APT가 패키지를 자동으로 변경하지 않도록 고정 |
+| apt-mark unhold | 고정 해제 (해제 자체가 업그레이드는 아님) |
+| apt-mark showhold | 고정된 패키지 목록 조회 |
+| apt install 패키지=버전 | 특정 패키지 버전 지정 |
+| --allow-downgrades | 설치된 버전보다 낮은 버전으로 변경할 수 있도록 허용 |
+
+#### 1단계: 설치 가능 버전 및 초기 문제 확인
+
+~~~bash
+apt-cache madison kubeadm kubelet kubectl
+kubectl version --client
+~~~
+
+실제 설치 결과에서 kubeadm과 kubelet은 이미 v1.37.1이었지만, kubectl은 v1.37.4로 설치되어 있었다. 초기 `sudo kubectl version`에서 localhost:8080 연결 거부도 확인했다. 이는 일반적으로 클러스터 API Server가 아직 실행되지 않았거나 유효한 kubeconfig가 설정되지 않은 경우에 발생하며, kubectl 패치 버전 문제라고 단정할 수 없다. 클러스터 초기화 전에는 `kubectl version --client`로 클라이언트 버전을 확인한다.
+
+#### 2단계: Hold 해제 및 지정 버전 설치
+
+~~~bash
+sudo apt-mark unhold kubeadm kubelet kubectl
+sudo apt install --allow-downgrades \
+  kubeadm=1.37.1-1.1 \
+  kubelet=1.37.1-1.1 \
+  kubectl=1.37.1-1.1
+~~~
+
+이번에는 클러스터 초기화 전의 실습 노드로, 설치 가능한 패키지 버전 1.37.1-1.1을 지정했다. 실제 APT 출력:
+
+~~~text
+kubeadm is already the newest version (1.37.1-1.1).
+kubelet is already the newest version (1.37.1-1.1).
+
+DOWNGRADING:
+  kubectl
+
+dpkg: warning: downgrading kubectl (1.37.4-1.1) to (1.37.1-1.1)
+Setting up kubectl (1.37.1-1.1)…
+~~~
+
+다운그레이드 경고는 실제로 요청한 변경을 알리는 메시지이며, 설치가 성공했다. 이미 운영 중인 클러스터에서 패키지만 임의로 다운그레이드하지 않는다.
+
+#### 3단계: 버전 재고정 및 검증
+
+~~~bash
+sudo apt-mark hold kubeadm kubelet kubectl
+kubeadm version
+kubelet --version
+kubectl version --client
+~~~
+
+| 패키지 | 변경 전 | 변경 후 | 확인 |
+| --- | --- | --- | --- |
+| kubeadm | v1.37.1 | v1.37.1 | 유지 |
+| kubelet | v1.37.1 | v1.37.1 | 유지 |
+| kubectl | v1.37.4 | v1.37.1 | 다운그레이드 성공 |
+
+실제 출력에서 세 패키지 모두 `set on hold` 및 v1.37.1 확인 완료. 추가 확인 명령: `apt-mark showhold` (별도 조회 결과는 아직 제공되지 않음).
+
+Kubernetes 업그레이드 시에는 공식 절차에 따라 목표 버전 및 저장소를 확인하고, kubeadm과 Control Plane을 먼저 변경한 다음 노드별 워크로드 이동 및 kubelet·kubectl 업그레이드를 진행한다. 무작정 전체 Hold를 해제한 뒤 일반 apt upgrade를 실행하지 않는다.
+
+참고: [kubeadm 설치 및 패키지 고정](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/) · [kubeadm 클러스터 업그레이드](https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/)
+
+### 8-6. kubelet 서비스 재시작 및 상태 점검 (CKA 장애 대응)
+
+kubelet은 각 Kubernetes 노드에서 Pod의 실행 상태와 목표 상태를 관리하는 에이전트다. 서비스가 비정상적이면 노드 상태 보고나 Pod 관리에 문제가 생길 수 있으므로 CKA 실습에서 서비스와 로그를 확인하는 방법이 중요하다.
+
+실제 수행:
+
+~~~bash
+sudo systemctl restart kubelet
+~~~
+
+명령이 오류 없이 종료된 것까지 확인했다. 이것만으로 kubelet이 계속 active 상태인지 또는 Node가 Ready인지 확정할 수 없다. 클러스터 초기화 전에는 kubelet이 필요한 설정을 기다리며 재시작을 반복할 수도 있다.
+
+장애 대응 순서 (원인과 상태를 확인한 뒤 필요 시 재시작):
+
+~~~bash
+sudo systemctl status kubelet --no-pager -l
+sudo journalctl -u kubelet -n 50 --no-pager
+sudo systemctl status containerd --no-pager
+sudo systemctl restart kubelet
+sudo systemctl status kubelet --no-pager
+~~~
+
+클러스터 초기화 및 kubeconfig 설정 이후 관리 환경에서 확인:
+
+~~~bash
+kubectl get nodes -o wide
+kubectl get pods -A -o wide
+~~~
+
+| 증상 | 점검 대상 |
+| --- | --- |
+| kubelet 서비스가 failed 또는 반복 재시작 | journalctl로 설정 파일, 인증서, Swap, cgroup, CRI 소켓 등의 오류 확인 |
+| containerd가 비정상 | containerd 서비스 및 CRI 연결 점검 |
+| Node NotReady | kubelet 로그와 Node Conditions, CNI, API Server 연결 등 확인 |
+| 단순 서비스 이상 | 원인 확인 후 kubelet 재시작 및 상태 재검증 |
+
+재시작은 일시적 서비스 이상 또는 정상적인 설정 변경을 적용하는 방법이지 모든 장애를 해결하는 명령은 아니다. 로그에 나오는 실제 원인을 해결하고 재시작 후 검증한다.
+
+참고: [Kubernetes 클러스터 디버깅](https://kubernetes.io/docs/tasks/debug/debug-cluster/)
+
+
 ## 9. 진행 상태 및 다음 실습
 
 | 항목 | 상태 |
@@ -762,7 +875,8 @@ kubeadm은 설치를 돕는 도구이지 상시 실행되는 스케줄러나 컨
 | IP Forwarding / Bridge Netfilter | 초기 IP Forwarding 0 확인, 3개 설정값 적용 결과 확인 필요 |
 | 커널 모듈 | overlay·br_netfilter 설정 방법 학습, 로드 결과 확인 필요 |
 | containerd CRI 및 systemd cgroup | 서비스 enabled·running, CRI ok, 설정 파일 true 확인; 최종 적용 검증 필요 |
-| kubeadm/kubelet/kubectl | 역할·명령 학습, 설치 및 초기화 결과 미확인 |
+| kubeadm/kubelet/kubectl | v1.37.1 설치·버전 통일 및 Hold 확인 완료 |
+| kubelet 서비스 재시작 | 명령 실행 확인, 서비스 상태 재검증 필요 |
 | 클러스터 초기화, CNI 설치, Worker 연결 | 예정 |
 
 ## 참고 자료
