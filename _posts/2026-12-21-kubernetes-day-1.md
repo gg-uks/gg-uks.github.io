@@ -2,12 +2,12 @@
 title: "Kubernetes 1일차: 클러스터 아키텍처와 노드 구축 준비"
 date: 2026-12-21 00:00:00 +0900
 categories: [Kubernetes]
-tags: [kubernetes, control-plane, etcd, pod, virtualbox, ssh, swap, ntpsec, troubleshooting]
+tags: [kubernetes, control-plane, etcd, pod, virtualbox, ssh, swap, ntpsec, containerd, cri, cgroup, troubleshooting]
 study_order: 10
 permalink: /posts/kubernetes-day-1/
 ---
 
-Docker와 Swarm 학습을 바탕으로 Kubernetes의 제어 구조를 이해하고, 첫 번째 Control Plane 노드의 운영체제와 네트워크를 준비했다. 실제 실습은 Ubuntu VM의 고정 IP 충돌 해결, SSH 접속, Swap 비활성화, 시간 동기화까지 진행했다. Kubernetes 자체 설치 및 Worker 등록은 다음 실습 단계다.
+Docker와 Swarm 학습을 바탕으로 Kubernetes의 제어 구조를 이해하고, 첫 번째 Control Plane 노드의 운영체제와 네트워크를 준비했다. 실제 실습은 Ubuntu VM의 고정 IP 충돌 해결, SSH 접속, Swap 비활성화, 시간 동기화, containerd CRI 활성화와 systemd cgroup 설정 수정까지 진행했다. Kubernetes 자체 설치 및 Worker 등록은 다음 실습 단계다.
 
 [일차별 Kubernetes 학습 기록](/study/kubernetes/) · [Kubernetes 핵심 키워드](/library/kubernetes/) · [Docker 학습 기록](/study/docker/)
 
@@ -38,7 +38,7 @@ Docker와 Swarm 학습을 바탕으로 Kubernetes의 제어 구조를 이해하�
 | 7 | overlay, br_netfilter | 파일시스템 구성 및 브리지 필터링 연동 | `lsmod` · 로드 결과 확인 필요 |
 | 8 | IP Forwarding 및 Bridge Netfilter | 패킷 전달과 필터링 | `sysctl net.ipv4.ip_forward` · 초기 0 확인; 설정값 3개 검증 필요 |
 | 9 | 재부팅 후 설정 확인 | 영구 설정 검증 | IP·Swap·NTP·모듈·sysctl 재확인 예정 |
-| 10 | containerd 및 cgroup Driver | kubelet과 런타임 자원 관리 방식 통일 | containerd 설치 후 버전·SystemdCgroup 확인 예정 |
+| 10 | containerd CRI 및 cgroup Driver | kubelet의 런타임 통신 및 자원 관리 방식 통일 | containerd 실행·자동 시작 및 CRI ok 확인; runc 옵션 true 수정 확인, 최종 재시작 검증 필요 |
 
 ## 1. Kubernetes와 Docker Swarm
 
@@ -601,50 +601,108 @@ Bridge Netfilter는 필터링, IP Forwarding은 전달을 위한 설정이다. i
 
 참고: [containerd Snapshotters](https://containerd.io/docs/main/snapshotters/readme/) · [Linux Bridge Netfilter](https://docs.kernel.org/networking/bridge.html#netfilter) · [Linux IP Sysctl](https://docs.kernel.org/networking/ip-sysctl.html) · [Kubernetes 컨테이너 런타임 사전 설정](https://kubernetes.io/docs/setup/production-environment/container-runtimes/)
 
-### 8-3. containerd cgroup Driver 설정 (설치 후 예정)
+### 8-3. containerd CRI 활성화 및 systemd cgroup Driver 설정
 
-**필요 이유:** cgroup은 Linux 커널이 CPU·메모리 같은 자원을 관리하는 기능이다. Ubuntu에서 systemd가 cgroup을 관리하므로 kubelet과 containerd(runc)의 cgroup Driver를 systemd로 맞춰 자원 관리의 불일치와 불안정성을 줄인다. cgroup 자체를 다른 기술로 교체하는 것이 아니다.
+#### 왜 필요한가?
 
-| 항목 | 역할 |
-| --- | --- |
-| cgroup | 커널의 자원 계층 및 제어 기능 |
-| cgroupfs | cgroup 파일시스템을 직접 관리하는 드라이버 |
-| systemd | systemd를 통해 cgroup을 관리하는 드라이버 |
+| 구분 | 역할 | 설정하는 이유 |
+| --- | --- | --- |
+| CRI (Container Runtime Interface) | kubelet과 컨테이너 런타임 사이의 표준 gRPC 인터페이스 | kubelet이 Pod sandbox 및 컨테이너 생성·삭제, 상태 확인 등을 요청할 수 있도록 함 |
+| cgroups (Control Groups) | Linux 커널의 CPU·메모리·I/O 등 자원 계층 및 제어 기능 | 컨테이너가 사용할 수 있는 자원을 제한·관리 |
+| cgroupfs | cgroup 파일시스템을 직접 관리하는 드라이버 | systemd와 별도의 관리 방식이 됨 |
+| systemd | systemd를 통해 cgroup을 관리하는 드라이버 | Ubuntu의 시스템 자원 관리 방식과 kubelet·런타임의 방식을 일치시켜 자원 압박 시 관리 불일치와 불안정성을 줄임 |
 
-containerd 설치 이후 적용할 단계이며 설치 및 변경 완료 여부는 아직 확인하지 않았다.
+cgroups라는 커널 기술 자체를 systemd로 바꾸는 것이 아니라, 이를 관리하는 드라이버를 바꾸는 것이다. CRI 활성화와 cgroup 드라이버 설정은 서로 다른 목적의 작업이다.
+
+![kubelet과 containerd CRI 통신 및 systemd가 관리하는 Linux cgroups 구조](/assets/images/kubernetes/containerd-cri-cgroup.svg)
+
+[Mermaid 편집용 원본](/assets/images/kubernetes/containerd-cri-cgroup.mmd)
+
+kubelet은 CRI를 통해 containerd에 컨테이너 생성 등을 요청한다. kubelet의 Pod cgroup 관리 방식과 containerd가 사용하는 runc의 cgroup 관리 방식을 systemd로 통일한다. 그림은 이 관계를 단순화한 개념도이며 실제 실행 결과가 아니다.
+
+#### 설정 파일과 변경값
+
+| 설정 파일 | 위치 | 변경 전 | 변경 후 |
+| --- | --- | --- | --- |
+| /etc/containerd/config.toml | 최상위 | `disabled_plugins = ["cri"]` | `disabled_plugins = []` |
+| /etc/containerd/config.toml | runc.options 테이블 내부 | `SystemdCgroup = false` | `SystemdCgroup = true` |
+
+두 설정 모두 같은 파일에 있지만 TOML 계층이 다르다. 기존에 비활성화해야 하는 다른 플러그인이 있다면 유지하고, disabled_plugins 목록에서 cri만 제외한다.
+
+#### 실습에서 발생한 오류와 원인
+
+초기 패키지 설정에서 CRI가 비활성화되어 있었다. CRI를 활성화한 후에는 containerd가 정상 실행되고 CRI 플러그인 상태도 ok로 확인되었다. 그러나 SystemdCgroup = true를 설정 파일 최상위에 작성해 실제 runc 옵션으로 인식되지 않았다.
+
+~~~text
+WARN Ignoring unknown key in TOML ... key=SystemdCgroup
+WARN Configuration migrated from version 0 ...
+SystemdCgroup = false
+~~~
+
+서비스가 active라고 해서 모든 설정이 반영된 것은 아니다. systemctl status의 CGroup: /system.slice/containerd.service는 containerd 데몬 자체의 systemd 서비스 cgroup 경로이며, runc가 사용할 cgroup 드라이버의 검증 결과는 아니다.
+
+#### 1단계: 버전 확인 및 기본 설정 생성
 
 ~~~bash
 containerd --version
+sudo cp -a /etc/containerd/config.toml "/etc/containerd/config.toml.bak.$(date +%Y%m%d-%H%M%S)"
+containerd config default | sudo tee /etc/containerd/config.toml > /dev/null
+~~~
+
+이번처럼 클러스터 초기화 전인 새 실습 VM에서 기존 설정을 백업한 후 기본 설정을 재생성하는 방법이다. containerd config default만 실행하면 터미널에 출력될 뿐 파일에 저장되지 않는다. 기존 운영 환경에서는 레지스트리, 스냅샷터 등 사용자 설정을 보존하면서 필요한 항목만 변경해야 한다.
+
+#### 2단계: CRI 활성화 및 정확한 runc 옵션 변경
+
+~~~bash
 sudo vi /etc/containerd/config.toml
 ~~~
 
-기존 runc 옵션의 `SystemdCgroup`을 찾아 `true`로 설정한다. 아래는 버전별 설정 경로 예시이며 전체 설정 파일을 덮어쓰지 않는다.
+최상위 설정에서 cri가 disabled_plugins에 포함되지 않도록 한다.
 
-containerd 1.x:
+~~~toml
+disabled_plugins = []
+~~~
+
+vi에서 `/SystemdCgroup`으로 검색한 뒤, 기존 runc.options 테이블 내부의 값을 true로 변경한다. 버전과 설정 스키마에 맞는 기존 테이블을 수정하고 동일한 테이블을 중복 생성하지 않는다.
+
+containerd 1.x (v2 설정):
 
 ~~~toml
 [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runc.options]
   SystemdCgroup = true
 ~~~
 
-containerd 2.x의 기본 v3 설정:
+containerd 2.x (기본 v3 설정):
 
 ~~~toml
 [plugins."io.containerd.cri.v1.runtime".containerd.runtimes.runc.options]
   SystemdCgroup = true
 ~~~
 
-기존 설정 파일의 버전 및 플러그인 경로에 맞춘다. Kubernetes에서는 CRI 플러그인도 활성화되어 있어야 한다.
+이번 실습 화면에서는 2.x 계열의 io.containerd.cri.v1.runtime 설정 구조와 SystemdCgroup = true가 확인되었다. 정확한 설치 버전은 containerd --version으로 확인한다. vi에서 Esc → :wq로 저장한다.
+
+#### 3단계: 재시작 및 검증
 
 ~~~bash
 sudo systemctl restart containerd
+sudo systemctl enable containerd
 sudo systemctl status containerd --no-pager
 sudo containerd config dump | grep SystemdCgroup
+sudo ctr plugins ls | grep cri
 ~~~
 
-**기대 결과:** 런타임 서비스가 active이고 runc의 SystemdCgroup 값이 true인지 확인한다. kubelet의 cgroup Driver도 일치해야 한다(버전 및 런타임 지원에 따라 자동 감지 또는 KubeletConfiguration 사용). 기존 운영 노드에서 드라이버를 임의 변경하지 않는다.
+| 검증 항목 | 실제 확인 결과 / 다음 확인 |
+| --- | --- |
+| containerd 서비스 | active (running), enabled 확인 |
+| CRI 플러그인 | images, runtime, grpc cri의 상태 ok 확인 |
+| 오류 발생 시 cgroup | SystemdCgroup = false 및 unknown key 경고 확인 |
+| 수정한 설정 파일 | 올바른 runc 옵션에서 SystemdCgroup = true 확인 |
+| 최종 적용 확인 | 재시작 후 config dump에서 true, CRI ok 및 경고 소실 재확인 필요 |
 
-[공식 containerd cgroup Driver 설정](https://kubernetes.io/docs/setup/production-environment/container-runtimes/#containerd)
+kubelet도 systemd 드라이버를 사용하도록 맞춘다. Kubernetes 및 컨테이너 런타임 버전에 따라 자동 감지하거나 KubeletConfiguration의 cgroupDriver: systemd를 확인한다. 이미 클러스터에 등록된 운영 노드에서 드라이버를 임의로 변경하면 기존 Pod sandbox 재생성에 문제가 발생할 수 있다.
+
+참고: [Kubernetes 공식 컨테이너 런타임 및 cgroup Driver 설정](https://kubernetes.io/docs/setup/production-environment/container-runtimes/#containerd)
+
 
 ## 9. 진행 상태 및 다음 실습
 
@@ -658,7 +716,8 @@ sudo containerd config dump | grep SystemdCgroup
 | 고정 IP 직접 SSH 접속, 재부팅 후 유지 검증 | 추가 확인 |
 | IP Forwarding / Bridge Netfilter | 초기 IP Forwarding 0 확인, 3개 설정값 적용 결과 확인 필요 |
 | 커널 모듈 | overlay·br_netfilter 설정 방법 학습, 로드 결과 확인 필요 |
-| 컨테이너 런타임, kubeadm/kubelet/kubectl | 예정 |
+| containerd CRI 및 systemd cgroup | 서비스 enabled·running, CRI ok, 설정 파일 true 확인; 최종 적용 검증 필요 |
+| kubeadm/kubelet/kubectl | 예정 |
 | 클러스터 초기화, CNI 설치, Worker 연결 | 예정 |
 
 ## 참고 자료

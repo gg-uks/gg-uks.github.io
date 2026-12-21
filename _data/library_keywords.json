@@ -1177,6 +1177,12 @@
       "keyword": "cgroup Driver / systemd",
       "definition": "kubelet과 컨테이너 런타임의 cgroup 관리 방식을 일치시켜 자원 관리 불일치를 줄인다.",
       "url": "/posts/kubernetes-day-1/"
+    },
+    {
+      "section": "설치 준비",
+      "keyword": "CRI 활성화 / SystemdCgroup",
+      "definition": "containerd의 CRI 플러그인을 활성화하고 runc 옵션을 systemd로 맞춰 kubelet의 런타임 통신과 자원 관리 방식을 준비한다.",
+      "url": "/posts/kubernetes-day-1/"
     }
   ],
   "monitoring": [
