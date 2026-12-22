@@ -919,6 +919,12 @@ sudo vi /etc/hosts
 
 ![Kubernetes Node, Pod, Service CIDR 관계](/assets/images/kubernetes/kubernetes-node-pod-service-cidr.svg)
 
+#### 네트워크 한 방 정리: 직접 통신 / Service / 외부 접속
+
+Pod CIDR은 실제 Pod IP 할당 범위, Service CIDR은 안정적인 가상 접속 주소 범위다. 서로 다른 노드의 Pod도 CNI가 구성한 경로로 직접 통신할 수 있다. 외부 클라이언트는 NodePort, LoadBalancer, Ingress 등의 별도 노출 방식을 사용한다.
+
+![Kubernetes 네트워크 한 방 정리](/assets/images/kubernetes/kubernetes-network-one-page.svg)
+
 CIDR은 IP 주소 범위를 나타낸다. Calico IPAM을 예시로 보면 기본 IPv4 할당 블록은 /26(64개 주소)이며, 전체 Pod CIDR은 /12다. 노드에 필요에 따라 여러 블록이 할당될 수 있고 실제 IPAM 방식은 CNI 선택에 따라 다르다. 아직 Calico 또는 다른 CNI가 설치됐다는 결과는 확인되지 않았다.
 
 Service는 오브젝트이며 그 자체가 NAT 장비인 것은 아니다. Control Plane이 Service CIDR에서 고유한 ClusterIP를 할당하고, 일반적인 kube-proxy iptables 구현은 Service IP:Port로 향하는 트래픽을 백엔드 Pod의 IP:targetPort로 DNAT한다. 예를 들어 20.96.0.20:80 → 10.96.0.2:8080은 개념 설명용 주소다. Headless Service와 ExternalName 등은 같은 방식으로 ClusterIP를 할당하지 않는다.
@@ -1184,6 +1190,251 @@ Ready 상태만으로 실제 Pod 간 통신이 보장되는 것은 아니다. �
 참고: [Calico v3.33.1 매니페스트](https://raw.githubusercontent.com/projectcalico/calico/v3.33.1/manifests/calico.yaml) · [Calico 매니페스트 설정](https://docs.tigera.io/calico/latest/getting-started/kubernetes/self-managed-onprem/config-options) · [Calico IP 자동 감지 설정](https://docs.tigera.io/calico/latest/networking/ipam/ip-autodetection)
 
 
+### 9-5. SSH 공개키 인증 및 Kubernetes 환경 구성 자동화 (Bash)
+
+두 스크립트는 수업에서 제공된 환경 구성 자동화 예시다. 현재 클러스터에서 실제 실행한 결과는 미확인이다. 아래 코드는 원본의 기능을 유지하면서 실습 주소·Kubernetes v1.37.1 버전에 맞추고 위험한 덮어쓰기를 피하도록 수정한 학습용 개선본이다.
+
+| 스크립트 | 목적 | 실행 위치 | 실행 시점 |
+| --- | --- | --- | --- |
+| ssh-key-setup.sh | 키 생성 → 공개키 배포 → 접속 검증 | 관리 노드 1대 | SSH 원격 관리 준비 |
+| k8s-infra-setup.sh | OS·네트워크·containerd·Kubernetes 패키지 준비 | 신규 Control Plane / Worker 각각 | kubeadm init 또는 join 이전 |
+
+#### SSH 공개키 인증 자동화: ssh-key-setup.sh
+
+사전에 대상 노드에 openssh-server가 실행 중이어야 하며 호스트명이 올바른 노드 IP로 해석되어야 한다. 관리 노드에서 다음 파일을 작성한다.
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Control Plane에서 관리할 노드 목록
+NODES=("lab-k8s-master" "k8s-node1" "k8s-node2" "k8s-node3")
+REMOTE_USER="${REMOTE_USER:-labuser}"
+KEY_PATH="$HOME/.ssh/id_ed25519_k8s"
+failed=0
+
+# 1. SSH 인증 키 생성: 기존 키는 덮어쓰지 않음
+mkdir -p "$HOME/.ssh"
+chmod 700 "$HOME/.ssh"
+if [[ ! -f "$KEY_PATH" ]]; then
+    [[ ! -e "$KEY_PATH.pub" ]] || { echo "공개키만 존재합니다."; exit 1; }
+    ssh-keygen -t ed25519 -C "$REMOTE_USER@kubernetes" -f "$KEY_PATH"
+fi
+if [[ ! -f "$KEY_PATH.pub" ]]; then
+    ssh-keygen -y -f "$KEY_PATH" > "$KEY_PATH.pub"
+fi
+chmod 600 "$KEY_PATH"
+# 암호가 설정된 키는 미리 시작한 ssh-agent에 등록
+if [[ -n "${SSH_AUTH_SOCK:-}" ]]; then
+    ssh-add "$KEY_PATH"
+fi
+
+# 2. 각 노드에 공개키 배포
+for NODE in "${NODES[@]}"; do
+    if ssh-copy-id -i "$KEY_PATH.pub" "$REMOTE_USER@$NODE"; then
+        echo "$NODE: 공개키 배포 성공"
+    else
+        echo "$NODE: 배포 실패" >&2
+        failed=1
+    fi
+done
+
+# 3. SSH 접속 검증
+for NODE in "${NODES[@]}"; do
+    if ssh -o BatchMode=yes -o ConnectTimeout=5 -o IdentitiesOnly=yes \
+        -i "$KEY_PATH" "$REMOTE_USER@$NODE" hostname; then
+        echo "$NODE: SSH 접속 성공"
+    else
+        echo "$NODE: 접속 실패" >&2
+        failed=1
+    fi
+done
+(( failed == 0 )) || exit 1
+echo "모든 노드의 SSH 공개키 인증 검증 완료"
+```
+
+```bash
+eval "$(ssh-agent -s)"
+chmod +x ssh-key-setup.sh
+./ssh-key-setup.sh
+```
+
+| 명령 및 구문 | 역할 |
+| --- | --- |
+| ssh-keygen -t ed25519 | 공개키·개인키 생성 |
+| ssh-copy-id -i | 공개키를 원격 계정의 authorized_keys에 등록 |
+| for NODE in 배열 | 모든 대상 노드에 동일한 작업 반복 |
+| BatchMode=yes | 대화형 비밀번호 요청 없이 접속 검증 |
+| IdentitiesOnly=yes, -i | 지정한 개인키로 검증 |
+| failed / exit 1 | 배포 또는 접속 실패 시 종료 코드로 알림 |
+
+첫 공개키 등록 시 원격 계정의 비밀번호를 입력할 수 있다. SSH 서버 호스트키 지문을 확인한 후 접속한다. 원본의 -N ""는 개인키에 암호를 설정하지 않는 옵션이다. 개선본은 개인키 암호를 설정할 수 있게 하며 ssh-agent로 편리하게 인증한다. 개인키는 관리 노드에만 보관하고 공개키만 배포한다. 이 실습에서 master의 자기 자신에 대한 SSH는 필수가 아니며 node4는 실제 구성 후 목록에 추가한다. SSH 연결은 Ansible 등 자동화의 기반이 된다.
+
+#### Kubernetes 사전 환경 구성 자동화: k8s-infra-setup.sh
+
+이미 만들어진 Kubernetes 클러스터의 노드에서 실행하지 않는다. 신규 VM의 기존 설정을 점검하고 스냅샷을 확보한 후 실행한다. 먼저 각 VM의 고유 Hostname과 Host-only 주소를 설정하고 DHCP 중복을 방지한다.
+
+```bash
+sudoedit /etc/hosts
+```
+
+기존 localhost 및 IPv6 항목을 보존하고 다음과 같이 노드별 이름/주소를 정리한다. 공개 글 주소는 재현용 예시다.
+
+```text
+192.168.57.100  lab-k8s-master
+192.168.57.101  k8s-node1
+192.168.57.102  k8s-node2
+192.168.57.103  k8s-node3
+192.168.57.104  k8s-node4
+```
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+# 신규 Ubuntu 실습 노드에서만 실행
+sudo -v
+if sudo test -f /etc/kubernetes/kubelet.conf || \
+   sudo test -f /etc/kubernetes/manifests/kube-apiserver.yaml || \
+   sudo test -f /etc/kubernetes/pki/ca.crt; then
+    echo "이미 초기화 또는 가입된 노드입니다. 중단합니다." >&2
+    exit 1
+fi
+
+K8S_MINOR="v1.37"
+K8S_PKG_VERSION="1.37.1-1.1"
+STAMP="$(date +%Y%m%d-%H%M%S)"
+echo "Kubernetes 사전 환경 구성 시작: $(date)"
+
+# 1. 서버 관리 도구 / SSH
+sudo apt-get update
+sudo apt-get install -y net-tools vim openssh-server tree htop \
+    ca-certificates curl gnupg python3 python3-pip git ansible
+sudo systemctl enable --now ssh
+if command -v ufw >/dev/null; then sudo ufw status; fi
+
+# 2. Swap 비활성화 (fstab 백업 + 재부팅 후 적용)
+sudo swapoff -a
+sudo cp -a /etc/fstab "/etc/fstab.bak.$STAMP"
+sudo sed -Ei '/^[[:space:]]*[^#[:space:]]+[[:space:]]+[^[:space:]]+[[:space:]]+swap([[:space:]]|$)/s/^/# /' /etc/fstab
+sudo tee /etc/systemd/system/swapoff.service >/dev/null <<'EOF'
+[Unit]
+Description=Turn off all swap
+After=swap.target local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/sbin/swapoff -a
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+sudo systemctl daemon-reload
+sudo systemctl enable --now swapoff.service
+free -h
+swapon --show
+
+# 3. 시간 동기화
+sudo apt-get install -y ntpsec
+sudo timedatectl set-timezone Asia/Seoul
+sudo systemctl enable --now ntpsec.service
+ntpq -p
+timedatectl
+
+# 4. 커널 모듈 / IP forwarding
+sudo tee /etc/modules-load.d/containerd.conf >/dev/null <<'EOF'
+overlay
+br_netfilter
+EOF
+sudo modprobe overlay
+sudo modprobe br_netfilter
+sudo tee /etc/sysctl.d/99-kubernetes-cri.conf >/dev/null <<'EOF'
+net.bridge.bridge-nf-call-iptables = 1
+net.ipv4.ip_forward = 1
+net.bridge.bridge-nf-call-ip6tables = 1
+EOF
+sudo sysctl --system
+sysctl net.ipv4.ip_forward net.bridge.bridge-nf-call-iptables net.bridge.bridge-nf-call-ip6tables
+
+# 5. containerd 설치 / CRI 및 systemd cgroup 설정
+if ! command -v containerd >/dev/null 2>&1; then
+    sudo apt-get install -y containerd
+fi
+sudo install -d -m 0755 /etc/containerd
+if sudo test -f /etc/containerd/config.toml; then
+    sudo cp -a /etc/containerd/config.toml "/etc/containerd/config.toml.bak.$STAMP"
+fi
+sudo containerd config default | sudo tee /etc/containerd/config.toml >/dev/null
+sudo sed -i 's/SystemdCgroup = false/SystemdCgroup = true/g' /etc/containerd/config.toml
+sudo grep 'SystemdCgroup = true' /etc/containerd/config.toml
+sudo systemctl enable containerd
+sudo systemctl restart containerd
+sudo systemctl is-active containerd
+sudo containerd config dump | grep 'SystemdCgroup = true'
+sudo ctr plugins ls | grep cri
+
+# 6. 호스트명 및 IP 확인 (hosts 수정은 별도 수행)
+hostnamectl --static
+ip -br addr
+cat /etc/hosts
+
+# 7. Kubernetes APT 저장소 등록 / 버전 지정
+sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL "https://pkgs.k8s.io/core:/stable:/$K8S_MINOR/deb/Release.key" |
+    sudo gpg --batch --yes --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+sudo chmod 644 /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+echo "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/$K8S_MINOR/deb/ /" |
+    sudo tee /etc/apt/sources.list.d/kubernetes.list >/dev/null
+sudo apt-get update
+apt-cache madison kubeadm
+sudo apt-get install -y "kubeadm=$K8S_PKG_VERSION" \
+    "kubelet=$K8S_PKG_VERSION" "kubectl=$K8S_PKG_VERSION"
+sudo apt-mark hold kubeadm kubelet kubectl
+kubeadm version
+kubelet --version
+kubectl version --client
+apt-mark showhold
+
+# 8. kubelet 켜기
+sudo systemctl enable kubelet
+sudo systemctl start kubelet || true
+sudo systemctl is-enabled kubelet
+# init/join 전에는 kubelet이 설정을 기다리며 재시작할 수 있다.
+sudo systemctl status kubelet --no-pager || true
+echo "사전 환경 구성 종료: $(date)"
+echo "다음 단계: kubeadm init/join 및 CNI 설치"
+```
+
+```bash
+chmod +x k8s-infra-setup.sh
+./k8s-infra-setup.sh
+```
+
+| 단계 | 목적 | 검증 |
+| --- | --- | --- |
+| 관리 도구 / SSH | 노드 원격 관리 | systemctl status ssh |
+| Swap 비활성화 | kubelet 기본 실행 조건, 재부팅 후 적용 | free -h, swapon --show |
+| NTPsec | 인증서와 시스템 로그 시간 일치 | ntpq -p, timedatectl, ntpwait -v |
+| overlay, br_netfilter, sysctl | 컨테이너 파일시스템 및 Pod 통신 지원 | lsmod, sysctl 값 1 |
+| containerd / CRI / SystemdCgroup | 컨테이너 런타임 및 cgroup 관리 일치 | systemctl is-active containerd, ctr plugins ls에서 CRI ok |
+| 호스트명/hosts | 노드 이름과 주소 매핑 | hostnamectl --static, getent hosts |
+| APT 저장소 및 v1.37.1 | kubeadm·kubelet·kubectl 같은 버전 설치 | 각 버전 조회 |
+| apt-mark hold | 의도치 않은 자동 버전 변경 방지 | apt-mark showhold |
+| kubelet enable | 재부팅 시 노드 에이전트 시작 | systemctl is-enabled kubelet |
+
+원본과 개선본의 차이 및 주의:
+
+- 원본은 k8s-master와 .200~.202, Kubernetes v1.36 저장소를 사용했다. 이번 실습은 관리 노드 이름/Host-only 주소를 확인하고 v1.37.1-1.1로 명시한다. APT hold는 Control Plane 이미지 버전까지 고정하지 않는다.
+- ufw disable은 전체 방화벽 비활성화이므로 자동 실행에서 제거했다. 실제 환경과 선택한 CNI에 맞는 필요한 포트만 신뢰된 네트워크에 허용한다.
+- 원본은 /etc/hosts 전체를 덮어썼다. 개선본은 수동 확인으로 분리하여 기존 localhost, IPv6 및 필요한 매핑을 보존한다.
+- 원본의 Docker CE, CLI, Buildx, Compose 설치는 Docker 실습 목적이라면 별도로 실행할 수 있다. Kubernetes가 containerd CRI를 사용하는 경우 Docker Engine 자체나 docker 그룹 등록은 필수가 아니다. Docker 그룹에는 사실상 높은 시스템 권한이 있으므로 신중히 부여한다. Docker의 daemon.json과 containerd config.toml은 서로 다른 설정이다.
+- 원본의 containerd config default와 설정 파일 생성은 기존 구성에 영향을 줄 수 있어 신규 노드에 한정하고 백업한다. 기존 운영 노드에서는 해당 버전에 맞는 CRI와 runc 옵션만 수정한다. 실제 패키지 설치 및 버전 존재 여부, CRI 상태, 시간 동기화는 실행 환경에서 검증한다.
+- Bash 문법 검사(bash -n)는 두 개선본 모두 통과했지만 실제 VM에서 실행하지 않았으므로 동작 성공을 보장하지 않는다. init/join 이전에 kubelet이 반복 재시작하는 경우 설정을 아직 받지 못했을 수 있다.
+
+참고: [kubeadm 설치](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/) · [containerd 런타임과 systemd cgroup](https://kubernetes.io/docs/setup/production-environment/container-runtimes/) · [Docker 그룹 권한 주의](https://docs.docker.com/engine/install/linux-postinstall/)
+
+
 ## 10. 진행 상태 및 다음 실습
 
 | 항목 | 상태 |
@@ -1204,6 +1455,7 @@ Ready 상태만으로 실제 Pod 간 통신이 보장되는 것은 아니다. �
 | 리스닝 포트 및 kube-system Pod 확인 | API Server·핵심 Pod·kube-proxy Running; CoreDNS Pending |
 | Calico v3.33.1 설치 절차 | 다운로드·CIDR 설정·적용 절차 학습 |
 | CNI 설치 및 Node Ready 전환 | 실습 결과 미확인 |
+| Bash 자동화 스크립트 | 코드 및 역할 학습, 문법 검사 완료; VM 실행 미확인 |
 
 ## 참고 자료
 
