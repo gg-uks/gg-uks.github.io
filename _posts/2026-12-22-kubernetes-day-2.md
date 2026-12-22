@@ -1,8 +1,8 @@
 ---
-title: "Kubernetes 2일차: Namespace와 NetworkPolicy"
+title: "Kubernetes 2일차: NetworkPolicy · Calico 복구 · Dashboard RBAC"
 date: 2026-12-22 00:00:00 +0900
 categories: [Kubernetes]
-tags: [kubernetes, namespace, networkpolicy, calico, ingress, egress, cni, security, troubleshooting]
+tags: [kubernetes, namespace, networkpolicy, calico, ingress, egress, cni, security, troubleshooting, dashboard, rbac]
 study_order: 20
 permalink: /posts/kubernetes-day-2/
 ---
@@ -20,6 +20,8 @@ Kubernetes 1일차 클러스터 초기화와 CNI 설치 절차에 이어 Namespa
 | Ingress / Egress | 선택된 Pod의 수신 / 송신 연결 제어 | 접근 방향을 기준으로 허용 범위를 명시 |
 | Calico CNI | Pod 네트워크 구성 및 정책 적용 | 노드 간 Pod 통신과 네트워크 정책을 실제로 구현 |
 | 시스템 Pod 확인 | STATUS와 READY를 함께 확인 | 프로세스 실행 여부와 준비 상태를 구분 |
+| Calico 장애 복구 | 토큰 인증 및 CNI ADD/DEL 오류 분석 | 장애 구성 요소만 순차 복구 |
+| Dashboard / RBAC | GUI 관리와 API 접근 권한 분리 | 역할 기반 최소 권한 관리 |
 
 ## 강의 필기
 
@@ -92,7 +94,7 @@ kubectl get po -A -o wide
 
 실제 화면의 Pod IP는 지정 Pod CIDR인 10.96.0.0/12 안에 있었다. 공개 글에서는 개별 노드 및 Pod의 실제 접속 주소를 생략했다.
 
-CoreDNS가 1/1 Running으로 전환됐다는 사실은 1일차의 Pending 상태에서 진전된 결과다. 단, Node Ready 상태 전체 및 Pod 간 통신 검증, NetworkPolicy 적용 테스트는 아직 확인하지 않았다.
+CoreDNS가 1/1 Running으로 전환됐다는 사실은 1일차의 Pending 상태에서 진전된 결과다. 이 초기 점검에서는 Node Ready 상태 전체 및 Pod 간 통신 검증, NetworkPolicy 적용 테스트를 아직 확인하지 않았다. 이후의 복구 결과는 아래에 별도로 기록한다.
 
 ### 2. NetworkPolicy 작성 (예제, 실제 적용 미확인)
 
@@ -176,13 +178,174 @@ ntpq -p
 ntpwait -v
 ```
 
+## Calico CNI 장애 복구 (2026-12-22)
+
+### 실제 증상과 원인 분석
+
+초기 상태에서는 calico-kube-controllers가 0/1 Running이었고 readiness probe가 HTTP 503을 반환했다. API Server 로그에는 `invalid bearer token, service account token is not valid yet`가, Calico 로그에는 `connection is unauthorized: Unauthorized`가 반복됐다. 이전 종료 시간이 새 시작 시간보다 약 9시간 뒤에 기록돼 있었고 RESTARTS에 `<invalid> ago`가 표시됐다. 시간 역행으로 기존 토큰의 유효 시작 시각이 현재보다 미래가 된 것으로 판단했다. 시간 변경이 발생한 원인 자체는 확인하지 않았다.
+
+```text
+시간 역행 → 토큰 유효 시작 시각 불일치 → API 인증 실패(401)
+   ├─ 기존 Pod의 CNI DEL 실패 → Terminating 지속
+   └─ 새 Pod의 CNI ADD 실패 → ContainerCreating 지속
+```
+
+컨트롤러 Deployment의 전략은 Recreate였다. 기존 ReplicaSet이 0으로 축소됐지만 기존 Pod의 네트워크 삭제 실패 때문에 새 ReplicaSet 생성이 지연됐다. node2 kubelet 로그에서 `KillPodSandboxError`와 Calico CNI delete 인증 실패를 확인했고, 이후 node1에서도 `FailedCreatePodSandBox` 및 add 인증 실패를 확인했다. Node Ready 및 calico-node 1/1만으로 CNI의 모든 API 요청이 정상인지 보장할 수 없다.
+
+### 복구 순서 (실제 수행)
+
+```bash
+# 1. 모든 노드의 UTC 및 동기화 확인 (마스터에서)
+date -u
+for node in k8s-node1 k8s-node2 k8s-node3; do
+  ssh USER@$node 'hostname; date -u; timedatectl show -p NTPSynchronized'
+done
+
+# 2. Deployment, 이벤트와 kubelet 로그 확인
+kubectl describe deployment calico-kube-controllers -n kube-system
+kubectl get events -n kube-system --sort-by=.lastTimestamp | tail -n 25
+ssh -t USER@k8s-node2 'sudo journalctl -u kubelet --since "10 minutes ago" --no-pager | grep -Ei "sandbox|unauthorized|killpod|calico" | tail -n 30'
+
+# 3. 노드별 Calico Pod 이름 확인
+kubectl get pods -n kube-system -l k8s-app=calico-node -o wide
+```
+
+UTC 시각은 네 노드에서 1초 이내로 일치했고 NTP 동기화도 확인됐다. node2 → node3 → node1 → control-plane 순서로 문제가 있는 Calico Pod를 **한 번에 하나씩** 삭제하여 DaemonSet이 재생성하도록 했다. 각 노드가 1/1 Running이 된 다음 다음 노드로 진행했다. 다음 명령의 Pod명은 실행 시점의 실제 이름으로 바꾼다.
+
+```bash
+kubectl delete pod CALICO_NODE_POD -n kube-system --wait=false
+kubectl get pods -n kube-system -o wide -w
+```
+
+재생성 과정에서 init 컨테이너가 다시 실행되면서 CNI 인증 정보가 갱신된 것으로 판단한다. 실제 토큰 내용은 조회하지 않았다. 기존 컨트롤러가 정상 종료되었고 새 컨트롤러는 IP를 할당받고 1/1 Running이 됐다. 강제 삭제 또는 kubeadm reset은 사용하지 않았다. 운영 환경에서는 CNI 재시작이 해당 노드의 네트워크에 영향을 미칠 수 있으므로 변경 영향과 복구 계획을 먼저 검토한다.
+
+```bash
+kubectl get nodes
+kubectl get ds -n kube-system
+kubectl get deploy -n kube-system
+kubectl get po -A -o wide
+```
+
+| 최종 검증 | 실제 결과 |
+| --- | --- |
+| 전체 노드 | 4/4 Ready |
+| calico-node DaemonSet | 4/4 Ready |
+| kube-proxy DaemonSet | 4/4 Ready |
+| calico-kube-controllers Deployment | 1/1 Ready |
+| CoreDNS Deployment | 2/2 Ready |
+| Control Plane | 4개 Pod 모두 1/1 Running |
+
+시스템 구성 요소 복구 완료. 실제 Pod 간 통신, Service DNS, NetworkPolicy 적용 후 통신 검증은 별도 수행 필요. 이전의 `<invalid> ago`는 과거 시간 기록의 영향으로 보이며 표시만 없애려고 정상 Pod를 재시작할 필요는 없다.
+
+## Kubernetes Dashboard 설치 및 RBAC 권한 확인
+
+### 1. Dashboard와 RBAC의 역할
+
+Dashboard는 웹 기반으로 클러스터 리소스를 조회·관리하는 GUI다. RBAC(Role-Based Access Control)는 사용자, 그룹, ServiceAccount가 Kubernetes API의 어떤 리소스에 어떤 작업(verb)을 할 수 있는지 결정하는 인가 방식이다. Dashboard 자체가 권한을 부여하는 것은 아니다.
+
+```text
+kubectl 또는 Dashboard
+           ↓
+kube-apiserver: 인증(누구인가?) → RBAC 인가(무엇을 할 수 있는가?)
+                      ├─ 허용 → 리소스 조회/변경
+                      └─ 거부 → 403 Forbidden
+```
+
+| 오브젝트 | 역할 | 범위 |
+| --- | --- | --- |
+| Role | API 권한 규칙 정의 | 특정 Namespace |
+| ClusterRole | API 권한 규칙 정의 | 클러스터 수준 정의 |
+| RoleBinding | Role 또는 ClusterRole을 사용자·그룹·ServiceAccount에 연결 | 해당 Namespace |
+| ClusterRoleBinding | ClusterRole을 사용자·그룹·ServiceAccount에 연결 | 클러스터 전체 |
+
+RBAC는 API 접근을 제어하며 NetworkPolicy는 Pod 네트워크 접근을 제어한다. Metrics 수집 및 시각화는 별도의 모니터링 기능이다.
+
+### 2. 설치 및 YAML 로컬 관리 (실제 수행)
+
+```bash
+# 원격 YAML을 읽어서 클러스터에 바로 적용
+kubectl apply -f https://raw.githubusercontent.com/kubernetes/dashboard/v2.7.0/aio/deploy/recommended.yaml
+```
+
+Namespace, ServiceAccount, Service, Secret, ConfigMap, Role, ClusterRole, RoleBinding, ClusterRoleBinding, Deployment 등이 생성됐다. 원격 URL로 apply를 실행하면 현재 디렉터리에 YAML 파일이 자동으로 저장되지 않으므로 다음 명령은 처음에 실패했다.
+
+```bash
+kubectl apply -f recommended.yaml
+# error: the path "recommended.yaml" does not exist
+```
+
+```bash
+# 로컬 파일로 다운로드 후 확인 및 적용
+curl -O https://raw.githubusercontent.com/kubernetes/dashboard/v2.7.0/aio/deploy/recommended.yaml
+ls -l recommended.yaml
+kubectl apply -f recommended.yaml
+```
+
+실습에서는 7,621바이트의 recommended.yaml 파일이 확인됐다. 재적용 시 대다수 리소스는 unchanged, CSRF 및 key-holder Secret은 configured로 표시됐다. 이미 같은 설정이 적용된 리소스는 중복 생성할 필요가 없다.
+
+| apply 결과 | 의미 |
+| --- | --- |
+| created | 새로운 리소스 생성 |
+| unchanged | 변경할 선언적 설정이 없음 |
+| configured | 기존 리소스 설정 반영 |
+| Warning | 주의 사항이며 반드시 실패를 뜻하지는 않음 |
+
+key-holder Secret에 `kubectl.kubernetes.io/last-applied-configuration` annotation이 없다는 경고가 나왔고 kubectl이 이를 자동으로 패치했다. Client-side apply는 해당 annotation을 이전 선언 설정과 비교하는 데 사용한다. 런타임에서 별도로 생성 또는 관리된 Secret일 수 있으므로 경고만으로 장애를 판단하지 않는다. Secret 값을 출력하거나 공개 저장소에 올리지 않는다.
+
+### 3. 설치 결과 검증
+
+```bash
+kubectl get all -n kubernetes-dashboard
+```
+
+| 리소스 | 실제 결과 |
+| --- | --- |
+| Dashboard Pod | 1/1 Running, RESTARTS 0 |
+| Metrics Scraper Pod | 1/1 Running, RESTARTS 0 |
+| Dashboard Service | ClusterIP, 443/TCP |
+| Metrics Scraper Service | ClusterIP, 8000/TCP |
+| Dashboard Deployment / ReplicaSet | 1/1 Ready |
+| Metrics Scraper Deployment / ReplicaSet | 1/1 Ready |
+
+Dashboard와 Metrics Scraper 모두 설치 및 기동은 정상이다. Dashboard Service는 ClusterIP라 클러스터 내부 접근용이며 EXTERNAL-IP가 없는 것은 정상이다. 웹 브라우저 접속과 로그인 검증은 아직 수행하지 않았다. 접근할 때는 로컬 포트 포워딩 등 제한된 접근 방법을 쓰고 외부에 무방비로 노출하지 않는다.
+
+### 4. cluster-admin 권한을 확인하는 이유
+
+```bash
+kubectl describe clusterrole cluster-admin
+```
+
+실제 출력의 PolicyRule에는 Resources `*.*`, Verbs `[*]`, Non-Resource URLs `[*]`처럼 와일드카드가 보였다. 이는 모든 API 그룹의 리소스 및 작업과 비리소스 URL에 대한 광범위한 허용을 뜻한다. Resource Names가 비어 있으면 특정 리소스 이름으로 한정하지 않는다. `cluster-admin`은 권한을 **정의한** ClusterRole이며, 그 역할이 존재한다고 Dashboard의 ServiceAccount나 로그인 사용자가 자동으로 관리자 권한을 가지는 것은 아니다.
+
+```bash
+# 실제 권한 연결을 확인하는 추가 검증 예시 (미실행)
+kubectl get role,rolebinding -n kubernetes-dashboard
+kubectl get clusterrole,clusterrolebinding | grep dashboard
+kubectl auth can-i get pods -n kubernetes-dashboard
+kubectl auth can-i delete deployments -n kubernetes-dashboard
+```
+
+모니터링 담당자는 읽기 전용 권한 등 업무에 필요한 최소 권한만 사용한다. 전역 cluster-admin 바인딩이나 장기 관리자 토큰의 공유·공개는 지양한다. 이 실습은 권한 정의 조회까지 완료했으며 별도의 관리자 바인딩 생성·토큰 발급은 확인하지 않았다.
+
+**버전 주의:** v2.7.0은 강의에서 사용한 레거시 Dashboard 버전이다. Kubernetes 공식 프로젝트는 2026년 보관 처리되어 후속 GUI로 Headlamp를 안내하고 있다. 현재 클러스터에서 리소스가 Running이라는 사실이 지원·보안 업데이트·완전한 호환성을 보장하는 것은 아니다.
+
+### 참고 자료
+
+- [Kubernetes RBAC 공식 문서](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)
+- [kubectl apply 공식 문서](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/)
+- [Dashboard에서 Headlamp로의 전환](https://kubernetes.io/blog/2026/06/01/dashboard-to-headlamp/)
+- [Calico Troubleshooting](https://docs.tigera.io/calico/latest/operations/troubleshoot/troubleshooting)
+
 ## 복습 체크리스트
 
 - [x] Namespace의 논리적 분리와 기본 통신 개념 정리
 - [x] NetworkPolicy Ingress / Egress 차이와 YAML 예시 정리
 - [x] Calico 및 CoreDNS의 실제 화면 상태 확인
-- [ ] 전체 노드 Ready 확인
-- [ ] Calico 컨트롤러 0/1 원인 확인 및 Ready 검증
+- [x] 전체 노드 Ready 확인
+- [x] Calico 컨트롤러 0/1 원인 확인 및 Ready 검증
+- [x] Dashboard 설치 및 cluster-admin 역할 정의 확인
+- [ ] Dashboard 접속 및 로그인 검증
+- [ ] 실제 Pod 간 통신과 Service DNS 검증
 - [ ] NetworkPolicy 적용 후 Frontend → DB 차단 / Backend → DB 허용 실제 검증
 
 ## 참고 자료
