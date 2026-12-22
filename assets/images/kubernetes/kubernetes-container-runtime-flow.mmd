@@ -1,0 +1,13 @@
+flowchart TB
+  U["kubectl"] --> A["kube-apiserver"]
+  A -->|"노드 배정 후 Pod 명세 감시"| K["kubelet"]
+  K -->|"CRI · gRPC"| C["containerd + CRI plugin"]
+  K -->|"CRI · gRPC"| O["CRI-O"]
+  K -->|"CRI · gRPC"| D["cri-dockerd"]
+  D --> E["Docker Engine: dockerd → containerd"]
+  C --> R["OCI runtime · runc 예시"]
+  O --> R
+  E --> R
+  R --> L["Linux kernel: namespaces / cgroups / rootfs"]
+  classDef chosen fill:#dcfce7,stroke:#16a34a,color:#14532d
+  class C chosen
