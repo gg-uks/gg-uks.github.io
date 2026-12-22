@@ -1,8 +1,8 @@
 ---
-title: "Kubernetes 2일차: NetworkPolicy · Calico 복구 · Dashboard RBAC"
+title: "Kubernetes 2일차: 네트워크 보안 · Dashboard RBAC · Portainer"
 date: 2026-12-22 00:00:00 +0900
 categories: [Kubernetes]
-tags: [kubernetes, namespace, networkpolicy, calico, ingress, egress, cni, security, troubleshooting, dashboard, rbac]
+tags: [kubernetes, namespace, networkpolicy, calico, ingress, egress, cni, security, troubleshooting, dashboard, rbac, portainer, pv, pvc, nodeport, kube-proxy]
 study_order: 20
 permalink: /posts/kubernetes-day-2/
 ---
@@ -22,6 +22,8 @@ Kubernetes 1일차 클러스터 초기화와 CNI 설치 절차에 이어 Namespa
 | 시스템 Pod 확인 | STATUS와 READY를 함께 확인 | 프로세스 실행 여부와 준비 상태를 구분 |
 | Calico 장애 복구 | 토큰 인증 및 CNI ADD/DEL 오류 분석 | 장애 구성 요소만 순차 복구 |
 | Dashboard / RBAC | GUI 관리와 API 접근 권한 분리 | 역할 기반 최소 권한 관리 |
+| Local PV / PVC · Portainer | 영구 볼륨 연결과 GUI 배포 | 저장소 및 노드 배치 제어 |
+| kube-proxy 장애 복구 | Service 경로와 API 인증 문제 구분 | 신규 ClusterIP 및 NodePort 통신 복구 |
 
 ## 강의 필기
 
@@ -423,6 +425,307 @@ kubectl create token admin-user -n kubernetes-dashboard --duration=1h
 - [Dashboard에서 Headlamp로의 전환](https://kubernetes.io/blog/2026/06/01/dashboard-to-headlamp/)
 - [Calico Troubleshooting](https://docs.tigera.io/calico/latest/operations/troubleshoot/troubleshooting)
 
+## Dashboard 보안 접속 실습: 클라이언트 인증서와 JWT
+
+### 1. API Server Proxy 접속 및 403 확인
+
+기본 Dashboard Service는 ClusterIP이므로 브라우저에서 API Server의 Service Proxy URL을 통해 접근하려고 했다. 초기에는 `403 Forbidden`, `system:anonymous` 및 `services/proxy` 권한 거부가 표시됐다. 서버에 네트워크 요청이 도달했지만 브라우저 사용자 인증·인가가 이뤄지지 않은 경우다.
+
+```text
+Windows Chrome
+  → TLS 서버 인증 및 클라이언트 인증서 선택
+  → kube-apiserver:6443 (인증 + RBAC services/proxy 인가)
+  → kubernetes-dashboard Service:443
+  → Dashboard Pod:8443
+  → Dashboard 로그인용 ServiceAccount JWT
+```
+
+| 구분 | 목적 |
+| --- | --- |
+| 서버 인증서(TLS) | 서버 신원 확인 및 HTTPS 암호화 |
+| 클라이언트 인증서(X.509) | 브라우저 사용자의 API Server 인증 |
+| JWT ServiceAccount 토큰 | Dashboard 로그인 및 API 접근 인증 |
+| RBAC | 인증된 사용자 또는 계정의 API 권한 검사 |
+
+Dashboard v2.7.0은 기본 manifest에서 HTTPS 인증서 자동 생성 옵션을 사용한다. API Server 서버 인증서나 CA 개인키를 변경할 필요는 없다.
+
+### 2. 클라이언트 인증서 작성 및 발급 절차
+
+아래는 dashboard-proxy-user 인증서를 생성하는 실습용 절차다. 실제 화면에서는 kubernetes가 발급한 dashboard-proxy 계열 클라이언트 인증서를 Windows 개인 인증서 저장소에 등록한 것을 확인했다. 개별 명령의 실행 출력과 CSR 상세는 별도 확인하지 않았다.
+
+```bash
+mkdir -p ~/dashboard-client
+cd ~/dashboard-client
+umask 077
+openssl req -new -newkey rsa:2048 -nodes \
+  -keyout dashboard-client.key -out dashboard-client.csr \
+  -subj "/CN=dashboard-proxy-user"
+
+cat <<EOF | kubectl apply -f -
+apiVersion: certificates.k8s.io/v1
+kind: CertificateSigningRequest
+metadata:
+  name: dashboard-proxy-user
+spec:
+  request: $(base64 -w 0 dashboard-client.csr)
+  signerName: kubernetes.io/kube-apiserver-client
+  expirationSeconds: 86400
+  usages:
+    - client auth
+EOF
+
+# 요청자의 신원 및 CSR 내용을 확인한 관리자가 승인
+kubectl certificate approve dashboard-proxy-user
+kubectl get csr dashboard-proxy-user \
+  -o jsonpath='{.status.certificate}' | base64 -d > dashboard-client.crt
+openssl pkcs12 -export -inkey dashboard-client.key \
+  -in dashboard-client.crt -out dashboard-client.p12
+```
+
+P12는 인증서와 개인키를 포함하므로 비밀번호로 보호하고 개인 저장소에서만 관리한다. 이 실습에서는 기본 관리자 인증서 자체를 내보내는 대신 접속 전용 인증서를 사용하도록 안내했다.
+
+```bash
+# Dashboard Proxy에만 접근할 Role/RoleBinding 예시 (실제 권한 상세 미검증)
+kubectl create role dashboard-proxy --verb=get,create \
+  --resource=services/proxy --resource-name='https:kubernetes-dashboard:' \
+  -n kubernetes-dashboard
+kubectl create rolebinding dashboard-proxy \
+  --role=dashboard-proxy --user=dashboard-proxy-user \
+  -n kubernetes-dashboard
+
+kubectl auth can-i get 'services/https:kubernetes-dashboard:' \
+  --subresource=proxy --as=dashboard-proxy-user -n kubernetes-dashboard
+```
+
+Windows의 Chrome 인증서 관리자 → 내 인증서 → Windows에서 가져온 인증서 관리 → 개인 → 가져오기에서 P12를 등록한다. 등록은 확인되었으나 재접속 시 여전히 403 화면이 나타났다. 오류의 사용자명이 익명인지 인증서 사용자명인지 확인하고 RBAC를 검사해야 한다. 브라우저 최종 Dashboard 로그인 성공은 확인하지 않았다. 서버 신뢰 경고를 무작정 우회하지 않고 실습 CA를 검증한다.
+
+### 3. JWT 로그인 토큰 15분 발급 및 자동 복사
+
+```bash
+kubectl create token admin-user -n kubernetes-dashboard --duration=15m
+# ~/.bashrc에 명령어 별칭 등록
+alias dtoken='kubectl create token admin-user -n kubernetes-dashboard --duration=15m'
+```
+
+사용자는 dtoken이라는 별칭을 만들었다. 토큰의 요청 유효기간은 15분이며 API Server가 실제 발급 시간을 결정한다. alias를 ~/.bashrc에 저장하고 source ~/.bashrc로 적용한다. 토큰 원문이 아닌 명령어만 저장한다.
+
+MobaXterm의 SSH 원격 셸과 Windows 클립보드는 별개다. OSC 52 방식으로 자동 복사가 되지 않아, 실제로 Windows PowerShell의 다음 명령어로 클립보드 복사에 성공했다고 확인했다.
+
+```powershell
+ssh USER@NODE_IP "kubectl create token admin-user -n kubernetes-dashboard --duration=15m" | Set-Clipboard
+```
+
+MobaXterm X11 Forwarding 및 xclip 연동 방법도 안내했지만 성공 여부는 확인되지 않았다. JWT, P12, 개인키는 공개하지 않는다. 단순 Dashboard 접속만 필요한 경우 로컬 port-forward + SSH 터널도 대안이다.
+
+- [Kubernetes CSR API](https://kubernetes.io/docs/reference/access-authn-authz/certificate-signing-requests/)
+- [Kubernetes ServiceAccount 토큰](https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/)
+
+## Portainer CE 구축 실습: Local PV · PVC · NodePort
+
+Docker Swarm에서 사용했던 Portainer를 이제 Kubernetes의 Deployment로 구성했다. 목적은 GUI를 통해 로컬 Kubernetes 클러스터를 관리하고 Kubernetes의 스토리지 및 Service 동작을 이해하는 것이다.
+
+### 1. Local PersistentVolume 구성
+
+```bash
+vi portainer-pv.yaml
+kubectl apply -f portainer-pv.yaml
+kubectl get pv
+kubectl describe pv portainer-pv
+```
+
+실제 describe 결과에 LocalVolume, 경로 /DATA1, 노드 k8s-node1, 10Gi, RWO, Retain, StorageClass 없음이 확인됐다. 아래는 해당 결과를 바탕으로 재구성한 YAML 예시이며 실제 파일 원문은 확인하지 않았다.
+
+```yaml
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: portainer-pv
+spec:
+  capacity:
+    storage: 10Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  local:
+    path: /DATA1
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - k8s-node1
+```
+
+| 설정 | 의미 |
+| --- | --- |
+| Local PV | 특정 노드의 로컬 디스크 또는 디렉터리를 사용하는 PV |
+| PVC | 애플리케이션이 필요한 스토리지를 요청하는 리소스 |
+| RWO(ReadWriteOnce) | 하나의 노드에서 읽기·쓰기로 마운트 가능한 접근 모드 |
+| Retain | PVC가 삭제돼도 PV 및 데이터의 회수·정리는 수동 관리 |
+| Node Affinity | 로컬 볼륨을 사용할 수 있는 노드로 Pod 배치 제한 |
+| 10Gi | PV가 선언한 할당 용량; 단순 디렉터리에 실제 용량 제한을 강제하는 것은 아님 |
+
+처음에는 마스터에서 /DATA1을 mkdir 하려다 권한 오류가 발생하여 sudo로 생성했다. 그러나 PV는 k8s-node1에 묶여 있으므로 실제 데이터 디렉터리도 node1에 생성해야 한다.
+
+### 2. Portainer YAML 다운로드 및 에러 해결
+
+초기 raw.githubusercontent.com URL로 curl -O를 실행한 결과 14바이트 파일만 다운로드되었다. apply에서 apiVersion 및 kind가 없다는 검증 오류가 발생했다. 정상 YAML 대신 HTTP 오류 응답을 다운로드한 것으로 판단했다. 404 본문 자체는 확인하지 않았다.
+
+```bash
+# 공식 CE LTS NodePort 설치 manifest로 재다운로드
+curl -fL https://downloads.portainer.io/ce-lts/portainer.yaml -o portainer.yaml
+head -n 20 portainer.yaml
+kubectl apply -f portainer.yaml
+kubectl get all -n portainer
+kubectl get pv,pvc -A
+```
+
+curl -fL은 HTTP 오류를 실패로 처리하고 리다이렉션을 따른다. --validate=false로 오류를 숨기지 않는다.
+
+실제 적용 결과 namespace/portainer, serviceaccount/portainer-sa-clusteradmin, persistentvolumeclaim/portainer, clusterrolebinding/portainer, service/portainer, deployment/portainer가 생성됐다. PVC는 portainer-pv와 Bound 상태가 됐다.
+
+### 3. FailedMount 해결 및 Pod 시작
+
+PVC는 Bound였으나 Portainer Pod가 ContainerCreating이었다. Events에 다음 오류가 보였다.
+
+```text
+FailedMount: MountVolume.NewMounter initialization failed
+path "/DATA1" does not exist
+```
+
+PV Node Affinity에 맞춰 node1에서 디렉터리를 만들었다.
+
+```bash
+ssh -t USER@k8s-node1 'sudo mkdir -p /DATA1 && sudo ls -ld /DATA1'
+kubectl get po -n portainer -o wide -w
+kubectl describe pod -n portainer -l app.kubernetes.io/name=portainer
+```
+
+node1의 /DATA1은 root:root 소유, 0755 권한으로 생성된 것을 확인했다. 이후 kubelet의 재시도로 볼륨 마운트가 이루어지고 Portainer 이미지가 다운로드되었다. 초기에 Readiness probe가 connection refused였으나 최종 1/1 Running, RESTARTS 0, k8s-node1 배치, /data RW 마운트를 확인했다.
+
+```text
+Portainer Pod(k8s-node1) 의 /data
+                ↓
+PVC: portainer/portainer
+                ↓ Bound
+PV: portainer-pv (10Gi, Retain)
+                ↓ nodeAffinity
+k8s-node1의 실제 /DATA1
+```
+
+Bound는 PV-PVC 매칭 성공을 의미한다. 실제 디렉터리 마운트까지 성공했는지는 Pod Events와 READY를 별도로 확인해야 한다. 로컬 디스크는 해당 노드의 장애에도 종속되므로 공유 스토리지나 백업을 대체하지 않는다.
+
+### 4. Service / NodePort 구조
+
+```bash
+kubectl get svc -n portainer -o wide
+kubectl get endpointslice -n portainer -o wide
+```
+
+| 포트 | 역할 |
+| --- | --- |
+| NodePort 30777 → 9000/TCP | HTTP |
+| NodePort 30779 → 9443/TCP | HTTPS (관리 UI) |
+| NodePort 30776 → 30776/TCP | Edge Agent 연결용 |
+
+```text
+Windows 브라우저 → Node IP:30779
+         → NodePort / kube-proxy (Service 처리 규칙)
+         → Service ClusterIP:9443
+         → EndpointSlice가 가리키는 Portainer Pod:9443
+         → /data (PVC → Local PV)
+```
+
+이 흐름은 논리적인 Service 매핑이며 NodePort 패킷이 반드시 ClusterIP를 별도 중간 홉으로 거치는 것은 아니다. kube-proxy는 각 노드에서 Service 및 EndpointSlice 변경을 감시해 데이터플레인 규칙을 구성한다.
+
+### 5. NodePort 접속 실패: 계층별 트러블슈팅
+
+Portainer가 1/1 Running인데 Windows에서 마스터와 node1의 30779 포트 모두 TCP 연결에 실패했다. Ping은 양쪽 모두 성공. EndpointSlice는 Pod IP 및 포트들을 정상적으로 가지고 있었다.
+
+```bash
+# 실제 IP 대신 kubectl get po/svc 결과로 지정
+kubectl get po -n portainer -o wide
+kubectl get svc -n portainer -o wide
+kubectl get endpointslice -n portainer -o wide
+curl -kI --connect-timeout 5 https://POD_IP:9443
+curl -kI --connect-timeout 5 https://CLUSTER_IP:9443
+curl -kI --connect-timeout 5 https://NODE_IP:30779
+```
+
+| 테스트 | 실제 결과 | 판단 |
+| --- | --- | --- |
+| Windows → 노드 Ping | 성공 | 호스트 도달 가능 |
+| Pod IP:9443 | HTTP 200 OK | Portainer 및 해당 Pod IP 경로 정상 |
+| ClusterIP:9443 | Timeout | Service 전달 경로 문제 |
+| NodePort:30779 | 연결 실패 | 외부 Service 경로 문제 |
+
+-k는 자체 서명 인증서 검증을 생략하는 실습용 연결 진단 옵션이며, 인증 정보 전송에는 사용하지 않는다.
+
+### 6. kube-proxy 인증 오류 확인 및 복구
+
+```bash
+kubectl logs -n kube-system -l k8s-app=kube-proxy --tail=30 --prefix=true
+```
+
+4개 kube-proxy 로그에서 Service, EndpointSlice, Node에 대한 list/watch 요청이 Unauthorized로 반복 실패했다. 오전 시간 역행에 따른 토큰 문제와 연관됐을 가능성이 높으나 이번 kube-proxy 토큰 자체의 시간 클레임은 확인하지 않았다. Running 상태만으로 API 접근 및 Service 규칙 동기화를 보장하지 못한다.
+
+```text
+API Server 인증 실패 (401)
+    → kube-proxy Service/EndpointSlice 갱신 실패
+    → 신규 ClusterIP/NodePort 전달 규칙 반영 실패
+    → Pod IP는 통신 가능하나 Service 경유 접속 실패
+```
+
+```bash
+kubectl rollout restart daemonset/kube-proxy -n kube-system
+kubectl rollout status daemonset/kube-proxy -n kube-system --timeout=120s
+kubectl get ds kube-proxy -n kube-system
+curl -kI --connect-timeout 5 https://CLUSTER_IP:9443
+```
+
+실제 결과: rollout 성공, DESIRED/CURRENT/READY/UP-TO-DATE/AVAILABLE 모두 4. 이후 ClusterIP 접속에 HTTP 307 Temporary Redirect 및 Location: /timeout.html 응답을 받았다. 네트워크 접속 자체는 복구된 것이다. API 인증 원인 추적 및 영향을 받는 DaemonSet만 재시작했으며 클러스터와 데이터 볼륨은 삭제하지 않았다.
+
+### 7. Portainer 초기 설정 및 보안
+
+Portainer는 초기 관리자 설정이 일정 시간(공식 안내 5분) 안에 완료되지 않으면 보안 목적으로 초기 설정을 차단한다. /timeout.html 리다이렉션은 이 초기 설정 시간 초과에 해당한다.
+
+```bash
+# 초기 설정 시간이 초과된 경우
+kubectl rollout restart deployment/portainer -n portainer
+kubectl rollout status deployment/portainer -n portainer
+
+# 현재 Portainer Pod의 Setup Token 확인 (토큰 원문은 기록하지 않음)
+kubectl logs -n portainer deployment/portainer | grep setup_token
+```
+
+브라우저에서 https://NODE_IP:30779에 접속해 초기 관리자 이름, 최소 12자리 비밀번호 및 로그의 일회용 Setup Token을 입력한다. Dashboard JWT와 달리 Portainer Setup Token은 최초 설치 인수 방지용이다. 실제 비밀번호와 토큰은 공개하지 않는다.
+
+초기 설정 후 Edge Compute 설정 화면에 도달한 것을 확인했다. Edge Compute는 직접 접근하기 어려운 원격 클러스터/장비를 리버스 터널 방식으로 관리할 때 적합하다. 지금처럼 Portainer가 로컬 Kubernetes 클러스터 안에서 API에 접근하는 실습에서는 Skip을 선택하도록 안내했다. 환경 선택 후 실제 리소스 조회까지 완료했는지는 확인하지 않았다.
+
+### 8. 실습 결과와 복습
+
+| 작업 | 결과 |
+| --- | --- |
+| Local PV/PVC | 10Gi Bound |
+| Local 저장소 | node1 /DATA1 생성, Pod /data 마운트 |
+| Portainer 배포 | 1/1 Running |
+| kube-proxy 롤아웃 | 4/4 Ready |
+| ClusterIP 통신 | HTTP 응답 정상 |
+| 브라우저 초기 설정 | Edge Compute 설정 화면 도달 |
+| Edge Compute | 로컬 실습이므로 Skip 안내 |
+| 전체 Pod 간 통신 및 DNS/NetworkPolicy | 별도 검증 필요 |
+
+- [Portainer CE Kubernetes 설치](https://docs.portainer.io/start/install-ce/server/kubernetes/baremetal)
+- [Portainer 초기 설정 토큰](https://docs.portainer.io/faqs/installing/setup-token)
+- [Portainer 초기 설정 시간 초과](https://docs.portainer.io/faqs/installing/your-portainer-instance-has-timed-out-for-security-purposes-error-fix)
+- [Kubernetes PersistentVolume](https://kubernetes.io/docs/concepts/storage/persistent-volumes/)
+- [Kubernetes EndpointSlice](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/)
+- [Kubernetes Service Proxy](https://kubernetes.io/docs/reference/networking/virtual-ips/)
+
 ## 복습 체크리스트
 
 - [x] Namespace의 논리적 분리와 기본 통신 개념 정리
@@ -433,7 +736,12 @@ kubectl create token admin-user -n kubernetes-dashboard --duration=1h
 - [x] Dashboard 설치 및 cluster-admin 역할 정의 확인
 - [x] admin-user ServiceAccount 및 ClusterRoleBinding 생성
 - [ ] admin-user의 실제 roleRef, subjects 및 권한 검증
+- [x] Dashboard 클라이언트 인증서 Windows 등록 및 15분 토큰 클립보드 복사
 - [ ] Dashboard 접속 및 로그인 검증
+- [x] Portainer Local PV/PVC 및 Pod 정상화
+- [x] kube-proxy 재시작 및 ClusterIP 응답 복구
+- [x] Portainer 초기 설정 Edge Compute 화면 도달
+- [ ] Portainer 로컬 환경의 실제 리소스 조회 검증
 - [ ] 실제 Pod 간 통신과 Service DNS 검증
 - [ ] NetworkPolicy 적용 후 Frontend → DB 차단 / Backend → DB 허용 실제 검증
 
