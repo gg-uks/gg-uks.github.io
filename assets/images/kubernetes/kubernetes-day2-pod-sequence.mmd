@@ -1,0 +1,29 @@
+sequenceDiagram
+    participant U as kubectl
+    participant A as API Server
+    participant E as etcd
+    participant S as Scheduler
+    participant K as node2 kubelet
+    participant R as CRI runtime
+    Note over S,A: Scheduler와 kubelet은 API List/Watch 연결 유지
+    U->>A: 1. Pod 생성 요청
+    Note over A: TLS, 인증, 인가, Admission
+    A->>E: 2. Pod 객체 저장
+    E-->>A: 저장 성공
+    A-->>U: 생성 성공 (실행 완료는 아님)
+    A-->>S: 3. 미배치 Pod Watch 이벤트
+    S->>S: Filter 및 Score
+    S->>A: 4. Bind myweb to node2
+    A->>E: 5. spec.nodeName 저장
+    E-->>A: 저장 응답
+    A-->>K: 6. node2 배정 Pod Watch 이벤트
+    K->>K: 필요한 볼륨 준비
+    K->>R: 7. RunPodSandbox
+    Note over R: 일반 Pod CNI 및 IPAM
+    K->>R: 8. PullImage (필요 시)
+    K->>R: CreateContainer / StartContainer
+    R-->>K: 9. 요청 응답 / 상태 조회
+    K->>A: 10. Pod status 업데이트
+    A->>E: 11. 상태 저장
+    U->>A: 12. kubectl get po
+    A-->>U: 조회 당시 객체 상태
