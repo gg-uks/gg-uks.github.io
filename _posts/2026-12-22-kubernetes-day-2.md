@@ -325,7 +325,94 @@ kubectl auth can-i get pods -n kubernetes-dashboard
 kubectl auth can-i delete deployments -n kubernetes-dashboard
 ```
 
-모니터링 담당자는 읽기 전용 권한 등 업무에 필요한 최소 권한만 사용한다. 전역 cluster-admin 바인딩이나 장기 관리자 토큰의 공유·공개는 지양한다. 이 실습은 권한 정의 조회까지 완료했으며 별도의 관리자 바인딩 생성·토큰 발급은 확인하지 않았다.
+모니터링 담당자는 읽기 전용 권한 등 업무에 필요한 최소 권한만 사용한다. 전역 cluster-admin 바인딩이나 장기 관리자 토큰의 공유·공개는 지양한다. 이후 실습에서 admin-user ServiceAccount와 같은 이름의 ClusterRoleBinding 생성까지 확인했다. 바인딩의 roleRef 및 subjects 상세와 토큰 발급·로그인은 아직 확인되지 않았다.
+
+### 5. Dashboard 로그인용 ServiceAccount와 ClusterRoleBinding 구성
+
+ServiceAccount는 Kubernetes API에 접근할 수 있는 Namespace 단위의 서비스 계정이다. RBAC로 권한을 별도로 부여해야 한다. 이 실습에서는 Dashboard 로그인용 admin-user라는 ServiceAccount와 ClusterRoleBinding을 생성했다.
+
+```text
+ServiceAccount: kubernetes-dashboard/admin-user (계정)
+       ↓ subjects
+ClusterRoleBinding: admin-user (권한 연결)
+       ↓ roleRef
+ClusterRole: cluster-admin (권한 정의)
+       ↓
+API Server 인가: 클러스터 전체 관리자 권한
+```
+
+위 흐름은 실제 바인딩의 roleRef가 cluster-admin이고 subjects에 해당 ServiceAccount가 포함된 경우에 성립한다.
+
+**실습용 YAML 예시 — 실제 작성한 파일 내용은 아직 미확인**
+
+```yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: admin-user
+  namespace: kubernetes-dashboard
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: admin-user
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin
+subjects:
+  - kind: ServiceAccount
+    name: admin-user
+    namespace: kubernetes-dashboard
+```
+
+- ServiceAccount의 namespace는 계정이 속한 Namespace다.
+- ClusterRoleBinding 자체는 클러스터 범위 리소스이며 namespace를 지정하지 않는다.
+- roleRef는 연결할 권한 규칙을, subjects는 권한을 지급받는 대상을 정의한다.
+- ClusterRoleBinding으로 cluster-admin을 연결하면 모든 Namespace와 클러스터 범위 리소스에 대한 관리자 권한을 부여할 수 있다.
+
+**실제 수행 결과**
+
+```bash
+vi dashboard-admin-user.yaml
+kubectl apply -f dashboard-admin-user.yaml
+kubectl get sa -n kubernetes-dashboard
+```
+
+```text
+serviceaccount/admin-user created
+clusterrolebinding.rbac.authorization.k8s.io/admin-user created
+
+NAME                   AGE
+admin-user             29s
+default                10m
+kubernetes-dashboard   10m
+```
+
+| ServiceAccount | 의미 |
+| --- | --- |
+| admin-user | 실습용 Dashboard 로그인 계정 |
+| default | Namespace 기본 ServiceAccount |
+| kubernetes-dashboard | Dashboard 워크로드용 ServiceAccount |
+
+**실제 권한 검증 및 로그인 토큰 발급 (다음 단계, 미실행)**
+
+```bash
+kubectl describe clusterrolebinding admin-user
+kubectl auth can-i get nodes --as=system:serviceaccount:kubernetes-dashboard:admin-user
+kubectl auth can-i get pods -A --as=system:serviceaccount:kubernetes-dashboard:admin-user
+```
+
+describe에서 Role이 ClusterRole/cluster-admin인지, Subjects에 kubernetes-dashboard Namespace의 admin-user가 있는지 확인한다. auth can-i로 실제 권한을 점검하려면 실행 계정에 impersonation 권한이 필요하다.
+
+```bash
+kubectl create token admin-user -n kubernetes-dashboard --duration=1h
+```
+
+이 명령은 해당 ServiceAccount로 인증할 수 있는 기간 제한 토큰을 요청한다. 실제 유효기간은 API Server 설정에 따라 달라질 수 있다. Dashboard 로그인 화면에서 사용하되 토큰은 터미널 화면 외부에 공개하거나 GitHub·Notion에 저장하지 않는다. cluster-admin은 실습 환경에만 제한하고 일반 운영 계정은 최소 권한으로 설계해야 한다. 실습 종료 후 더 이상 필요 없는 관리자 바인딩과 서비스 계정은 제거하는 것을 권장한다.
+
+- [ServiceAccount 설정 및 토큰 발급](https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/)
+- [kubectl create token](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_token/)
 
 **버전 주의:** v2.7.0은 강의에서 사용한 레거시 Dashboard 버전이다. Kubernetes 공식 프로젝트는 2026년 보관 처리되어 후속 GUI로 Headlamp를 안내하고 있다. 현재 클러스터에서 리소스가 Running이라는 사실이 지원·보안 업데이트·완전한 호환성을 보장하는 것은 아니다.
 
@@ -344,6 +431,8 @@ kubectl auth can-i delete deployments -n kubernetes-dashboard
 - [x] 전체 노드 Ready 확인
 - [x] Calico 컨트롤러 0/1 원인 확인 및 Ready 검증
 - [x] Dashboard 설치 및 cluster-admin 역할 정의 확인
+- [x] admin-user ServiceAccount 및 ClusterRoleBinding 생성
+- [ ] admin-user의 실제 roleRef, subjects 및 권한 검증
 - [ ] Dashboard 접속 및 로그인 검증
 - [ ] 실제 Pod 간 통신과 Service DNS 검증
 - [ ] NetworkPolicy 적용 후 Frontend → DB 차단 / Backend → DB 허용 실제 검증
