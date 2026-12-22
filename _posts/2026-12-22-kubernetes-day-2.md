@@ -978,6 +978,73 @@ kubectl get ippools.crd.projectcalico.org -o yaml
 
 올바른 IP 접속 성공 여부는 추가 확인이 필요하다. 정상 통신 시 마스터(192.168.56.100)에서 다른 노드 k8s-node2(192.168.56.102)의 Pod(10.109.131.9)로 접근한 사례다. Calico가 노드 간 Pod 네트워크의 경로를 구성하고 Linux IP forwarding이 패킷 전달을 지원한다. 직접 Pod IP에 접근하므로 Service 가상 IP나 kube-proxy의 Service 변환 경로가 필수는 아니다. IP-in-IP/VXLAN 또는 비캡슐화 라우팅 여부는 실제 IPPool 및 라우팅을 확인한다. Pod IP는 재생성 시 바뀔 수 있으므로 서비스 접근점에는 Service를 사용한다.
 
+### Pod 생성 시퀀스 다이어그램 (Sequence Diagram)
+
+Pod 생성은 API Server를 중심으로 각 컴포넌트가 요청하고, 상태를 저장하고, 감시(Watch)하며 실행하는 과정이다. 아래 그림은 수업 자료의 12단계 흐름을 실제 Kubernetes의 동작에 맞춰 다시 정리한 것이다.
+
+![Pod 생성 12단계 시퀀스 다이어그램](/assets/images/kubernetes/kubernetes-day2-pod-sequence.svg)
+
+[Mermaid 편집용 원본](/assets/images/kubernetes/kubernetes-day2-pod-sequence.mmd)
+
+| 단계 | 주체 → 대상 | 동작 |
+|---|---|---|
+| 1 | kubectl → API Server | YAML로 Pod 생성·변경 요청. HTTPS(TLS), 인증(Authentication), 인가(Authorization/RBAC), Admission(변경·검증) 처리 |
+| 2 | API Server → etcd | 아직 노드가 지정되지 않은 Pod 객체 저장. 일반적으로 Pending 상태로 관찰된다. |
+| 3 | Scheduler ↔ API Server | List/Watch로 미할당 Pod 및 노드 정보를 수집하고 Filter·Score로 적합한 노드 선택 |
+| 4 | Scheduler → API Server | Bind 요청으로 Pod를 k8s-node2에 할당 |
+| 5 | API Server → etcd | Pod의 노드 할당 정보(spec.nodeName) 저장 |
+| 6 | kubelet ↔ API Server | 자신의 노드에 할당된 Pod를 감시하고 실행 준비. 필요한 경우 볼륨을 준비한다. |
+| 7 | kubelet → containerd | CRI의 RunPodSandbox(gRPC) 호출. 런타임이 CNI(Calico)를 호출하여 Pod 네트워크와 IP 등을 구성한다. |
+| 8 | kubelet → containerd | 필요한 이미지 PullImage, CreateContainer, StartContainer 호출 |
+| 9 | containerd → kubelet | 호출 결과 반환. kubelet은 런타임의 컨테이너 상태도 조회한다. |
+| 10 | kubelet → API Server | Pod 상태 및 조건(예: Running, Ready)을 보고 |
+| 11 | API Server → etcd | Pod 상태(status) 저장 |
+| 12 | kubectl ↔ API Server | kubectl get po 요청을 보내고 최신 조회 결과를 응답받는다. |
+
+**정확하게 이해할 핵심**
+
+- Scheduler는 etcd에 직접 접근하거나 kubelet에 직접 명령하지 않는다. API Server로 정보를 조회하고 Bind 요청을 보낸다.
+- kubelet은 Pod 내부가 아니라 각 노드에서 실행되는 에이전트(시스템 서비스)다. API Server에 List/Watch 연결을 하므로 5초마다 반드시 조회하는 방식은 아니다.
+- API Server가 etcd에 상태를 저장하며 Watch 이벤트를 노출한다. 조회는 Watch cache를 통해 처리될 수도 있다.
+- CRI Runtime은 containerd 또는 CRI-O이며 kubelet은 gRPC로 요청한다. CNI 설정은 일반 Pod의 Sandbox를 생성하는 과정에서 런타임이 호출한다. 이미지가 이미 존재하면 정책에 따라 다운로드를 생략할 수 있다.
+- kubectl apply는 객체 생성 시 POST, 기존 객체 변경 시 PATCH 등의 요청을 사용할 수 있다. kubectl get은 별도의 조회 요청이다.
+- Running은 Pod의 단계(phase)이고 Ready는 트래픽을 받을 준비 상태다. Running이어도 Ready가 0/1일 수 있다.
+
+#### 인터페이스 구분 (CKA)
+
+| 인터페이스 | 연결 대상 | 역할 |
+|---|---|---|
+| Kubernetes REST API | kubectl, Scheduler, kubelet, Controller Manager ↔ API Server | 객체 생성·조회·변경·감시 |
+| CRI (Container Runtime Interface) | kubelet ↔ containerd/CRI-O | Pod Sandbox 및 컨테이너 실행·상태 조회 |
+| CNI (Container Network Interface) | 런타임 ↔ Calico 등 CNI 플러그인 | Pod 네트워크 연결 및 IPAM을 통한 IP 할당 |
+| CSI (Container Storage Interface) | Kubernetes 스토리지 구성요소 ↔ CSI 드라이버 | 볼륨 프로비저닝·연결·마운트 등 (필요한 경우) |
+
+**Controller Manager는 어디에 들어갈까?** 이번 실습은 kubectl run으로 직접 Pod 객체를 생성하므로 Deployment를 통한 Pod 생성 과정은 생략된다. Deployment를 생성하면 Deployment Controller가 ReplicaSet을 관리하고 ReplicaSet Controller가 필요한 Pod 객체를 생성한 뒤 동일한 스케줄링 과정을 거친다. Controller Manager는 원하는 상태를 유지하고, Scheduler는 배치 노드를 선택하고, kubelet은 배치된 Pod를 실제로 실행한다. kubeadm 환경에서 Scheduler와 Controller Manager 자체는 kubelet이 실행하는 Static Pod다.
+
+#### 실습 검증: myweb Pod
+
+수업에서 확인한 결과: lab-ns/myweb, nginx:1.31.1-alpine, k8s-node2, Pod IP 10.109.131.9, 1/1 Running.
+
+```bash
+kubectl -n lab-ns get pod myweb -o wide
+kubectl -n lab-ns get pod myweb -o yaml
+kubectl -n lab-ns get pod myweb -o jsonpath='{.spec.nodeName}{"\n"}{.status.podIP}{"\n"}{.status.phase}{"\n"}'
+kubectl -n lab-ns describe pod myweb
+kubectl -n lab-ns get events --field-selector involvedObject.name=myweb
+```
+
+할당된 노드에서 CRI 런타임 상태를 검증하는 추가 명령(실행 예시):
+
+```bash
+ssh kevin@k8s-node2
+sudo crictl pods
+sudo crictl ps
+```
+
+기억할 문장: **Scheduler가 위치를 정하고, kubelet이 감시하여 실행을 요청하고, containerd가 컨테이너를 실행하며, API Server가 전체 상태를 중개하고 etcd가 상태를 저장한다.**
+
+참고: [Kubernetes API Concepts](https://kubernetes.io/docs/reference/using-api/api-concepts/) · [Scheduler](https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/) · [CRI](https://kubernetes.io/docs/concepts/containers/cri/) · [Pod Lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/) · [Admission Controllers](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/)
+
 ## crictl: CRI 컨테이너 런타임 진단 (CKA)
 
 kubectl은 API Server를 통해 클러스터 전체의 리소스를 조작한다. crictl은 현재 접속한 노드의 CRI 호환 런타임(containerd 등)과 직접 통신해 로컬 sandbox, 컨테이너, 이미지와 로그를 점검한다. ctr은 containerd 전용 저수준 도구다. 실제 myweb 컨테이너가 배치된 node2로 SSH 접속하여 확인할 수 있다.
