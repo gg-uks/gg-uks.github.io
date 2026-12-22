@@ -247,6 +247,96 @@ kube-proxy 모드는 Service에 대한 트래픽 전달 규칙을 어떤 방식�
 
 참고: [Kubernetes 구성 요소](https://kubernetes.io/docs/concepts/overview/components/) · [Controller](https://kubernetes.io/docs/concepts/architecture/controller/) · [Annotation](https://kubernetes.io/docs/concepts/overview/working-with-objects/annotations/) · [Secret](https://kubernetes.io/docs/concepts/configuration/secret/)
 
+## 컨테이너 런타임 한눈에 정리: CRI · OCI · containerd
+
+강의의 Container Runtime 개념을 실제 1일차 containerd 설정과 연결하여 정리한다. 먼저 Kubernetes는 컨테이너를 직접 만드는 엔진이 아니라, 어떤 Pod를 어디서 어떤 상태로 실행할지 관리하는 오케스트레이션 도구라는 점을 이해해야 한다.
+
+![CRI와 OCI를 구분한 Kubernetes 컨테이너 런타임 실행 흐름](/assets/images/kubernetes/kubernetes-container-runtime-flow.svg)
+
+[Mermaid 편집용 원본](/assets/images/kubernetes/kubernetes-container-runtime-flow.mmd)
+
+**우리 실습의 실행 경로:** kubectl → kube-apiserver → kubelet → CRI → containerd → runc → Linux 커널. 실제로는 스케줄러가 Pod의 노드를 먼저 배정하고, containerd가 shim 등을 통해 OCI 런타임에 생명주기 작업을 위임한다. 아래 흐름은 역할 이해를 위해 단순화한 것이다.
+
+### 1. Pod 생성 요청부터 컨테이너 실행까지
+
+| 단계 | 구성 요소 | 하는 일 |
+| --- | --- | --- |
+| 1 | kubectl · kube-apiserver | Pod 매니페스트를 API에 제출하고 원하는 상태를 기록 |
+| 2 | kube-scheduler | 조건과 자원을 고려해 실행할 Node를 선정 |
+| 3 | kubelet | 배정된 Pod의 명세를 감시하고 런타임에 실행 요청 |
+| 4 | CRI (gRPC) | Pod sandbox, 이미지, 컨테이너 생성/시작/정지 등을 요청하는 공통 API |
+| 5 | containerd (상위 런타임) | 이미지 가져오기·해제, 스냅샷, 컨테이너 및 sandbox 생명주기 관리 |
+| 6 | runc (하위 OCI 런타임 예시) | OCI 설정에 맞춰 Linux 프로세스의 격리·자원 제한을 구성하고 실행 |
+| 7 | Linux Kernel | namespace(격리), cgroups(자원 제어), mount/rootfs(파일시스템 격리) 제공 |
+
+### 2. CRI는 왜 만들어졌을까?
+
+초기 Kubernetes에서는 Docker와 rkt 등 런타임별 구현을 kubelet에 직접 통합해야 했다. 런타임을 추가하거나 변경할 때마다 kubelet 코드가 달라지는 결합 문제가 있었다. CRI를 도입하면서 kubelet은 표준 gRPC 요청만 보내고, 각 런타임이 그 인터페이스를 구현하도록 분리할 수 있게 되었다.
+
+| 시점 | 변화 | 의미 |
+| --- | --- | --- |
+| 초기 | Docker/rkt 등의 런타임별 통합 | kubelet이 런타임에 강하게 의존 |
+| Kubernetes v1.5 (2016) | CRI 도입 | 런타임별 통합 코드를 공통 인터페이스로 분리 |
+| CRI 도입 과도기 | dockershim, CRI-containerd, rktshim | Docker 및 다른 런타임과 CRI를 연결하는 구현들. 현재 권장 구성과 구분 |
+| v1.20 | 내장 dockershim 사용 중단(deprecation) 예고 | Docker Engine 연동 방식 전환 시작 |
+| v1.23 | CRI v1 안정화 | 표준 CRI API 안정 버전 |
+| v1.24 | 내장 dockershim 제거 | Docker Engine을 직접 연동하려면 외부 cri-dockerd 필요 |
+| v1.26 이후 | CRI v1 API 지원 필수 | 지원하지 않는 런타임으로는 kubelet 노드 등록 불가 |
+
+**Docker가 사라진 것은 아니다.** 제거된 것은 kubelet에 포함되었던 dockershim이다. Docker로 빌드한 호환 이미지는 containerd나 CRI-O에서도 실행할 수 있다. Kubernetes가 특정 런타임만 강제하는 것도 아니며, 이번 실습에서는 containerd를 선택했다.
+
+### 3. CRI와 OCI는 무엇이 다를까?
+
+| 구분 | CRI (Container Runtime Interface) | OCI (Open Container Initiative) |
+| --- | --- | --- |
+| 표준화 대상 | kubelet과 컨테이너 런타임 사이의 호출 API | 컨테이너 이미지, 배포 및 실행 규격 |
+| 핵심 질문 | Kubernetes가 런타임을 어떻게 호출하지? | 이미지 형식과 컨테이너 실행을 어떻게 호환시키지? |
+| 연동 예시 | kubelet → containerd의 CRI 플러그인 | containerd → runc 등의 OCI 런타임 |
+| 비유 | 주문서·호출 인터페이스 | 제품 및 조립 규격 |
+
+OCI에는 Image, Runtime, Distribution Specification이 있다. runc는 OCI Runtime Specification을 구현하는 대표적인 저수준 런타임이며, OCI 자체는 런타임 프로그램이 아니라 표준을 정의하는 프로젝트다.
+
+### 4. Docker Engine과 Kubernetes의 차이
+
+| 실행 방식 | 실행 흐름 |
+| --- | --- |
+| Docker CLI | docker CLI → dockerd(Docker Engine) → containerd → runc → Linux |
+| 현재 Kubernetes 실습 | kubelet → CRI → containerd → runc → Linux |
+| Kubernetes에서 Docker Engine 사용 | kubelet → CRI → cri-dockerd → dockerd → containerd → runc → Linux |
+| 다른 CRI 구현 | kubelet → CRI-O → OCI 호환 런타임 → Linux |
+
+Docker Engine은 빌드·이미지·네트워크·볼륨 등을 관리하는 기능을 제공하고 내부에서 containerd 등을 사용한다. containerd 자체도 독립적으로 설치할 수 있기 때문에 Kubernetes에서 반드시 Docker Engine을 설치할 필요는 없다. runc는 일반적으로 컨테이너 실행의 저수준 작업을 수행하며, 상위 런타임이 컨테이너 생명주기를 관리한다.
+
+### 5. 그래서 우리가 containerd에서 바꾼 설정은?
+
+| 설정 | 이유 |
+| --- | --- |
+| /etc/containerd/config.toml의 disabled_plugins에서 cri 제거 | kubelet이 CRI API를 사용할 수 있도록 활성화 |
+| runc.options의 SystemdCgroup = true | kubelet과 런타임의 cgroup 관리 방식이 systemd와 일치하도록 구성 |
+| overlay · br_netfilter 및 sysctl 설정 | 실습의 이미지 파일시스템 및 Pod 네트워크 동작에 필요한 커널 기능 준비 |
+
+cgroups는 CPU·메모리 등의 자원 관리를 제공하는 커널 기능이고, systemd는 그 cgroups 계층을 관리하는 방식이다. cgroups 자체를 systemd로 교체하는 것이 아니다. 두 가지 containerd 설정은 같은 파일에 있어도 서로 다른 TOML 위치에 작성한다. 구체적인 버전별 설정 경로와 오류 해결 명령은 이 일차의 containerd 설정 실습을 참고한다.
+
+~~~bash
+# 각 노드에서 런타임 확인
+containerd --version
+sudo systemctl is-active containerd
+sudo ctr plugins ls | grep cri
+sudo containerd config dump | grep SystemdCgroup
+
+# crictl 설치 및 endpoint 설정 확인 전제
+sudo crictl --runtime-endpoint unix:///run/containerd/containerd.sock info
+
+# 클러스터 초기화 이후, 관리용 kubeconfig가 있는 곳에서
+kubectl get nodes -o wide
+kubectl get nodes -o custom-columns='NAME:.metadata.name,RUNTIME:.status.nodeInfo.containerRuntimeVersion'
+~~~
+
+**CKA 핵심:** kubelet은 실행을 지시하고 CRI는 인터페이스, containerd는 런타임, runc는 OCI 실행기, cgroups와 namespaces는 Linux 커널 기능이다. 서비스가 active라도 CRI 상태와 올바른 cgroup 옵션까지 확인해야 한다.
+
+참고: [CRI 도입 (Kubernetes)](https://kubernetes.io/blog/2016/12/container-runtime-interface-cri-in-kubernetes/) · [CRI API](https://kubernetes.io/docs/concepts/containers/cri/) · [Dockershim 제거 FAQ](https://kubernetes.io/blog/2022/02/17/dockershim-faq/) · [Container Runtimes](https://kubernetes.io/docs/setup/production-environment/container-runtimes/) · [OCI 표준](https://opencontainers.org/about/overview/)
+
+
 ## 3. etcd 고가용성 구성
 
 etcd는 API Server가 리소스 설정 및 상태를 기록하는 분산 키-값 저장소다. Control Plane 및 데이터 저장소의 가용성을 높이기 위한 두 가지 구성을 비교했다.
