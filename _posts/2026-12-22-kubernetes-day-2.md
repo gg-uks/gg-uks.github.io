@@ -1,8 +1,8 @@
 ---
-title: "Kubernetes 2일차: 네트워크 보안 · Dashboard RBAC · Portainer"
+title: "Kubernetes 2일차: 네트워크 보안 · 모니터링 · Pod 스케줄링"
 date: 2026-12-22 00:00:00 +0900
 categories: [Kubernetes]
-tags: [kubernetes, namespace, networkpolicy, calico, ingress, egress, cni, security, troubleshooting, dashboard, rbac, portainer, pv, pvc, nodeport, kube-proxy]
+tags: [kubernetes, namespace, networkpolicy, calico, ingress, egress, cni, security, troubleshooting, dashboard, rbac, portainer, pv, pvc, nodeport, kube-proxy, prometheus, grafana, k9s, kubectl, scheduler, crictl]
 study_order: 20
 permalink: /posts/kubernetes-day-2/
 ---
@@ -24,6 +24,10 @@ Kubernetes 1일차 클러스터 초기화와 CNI 설치 절차에 이어 Namespa
 | Dashboard / RBAC | GUI 관리와 API 접근 권한 분리 | 역할 기반 최소 권한 관리 |
 | Local PV / PVC · Portainer | 영구 볼륨 연결과 GUI 배포 | 저장소 및 노드 배치 제어 |
 | kube-proxy 장애 복구 | Service 경로와 API 인증 문제 구분 | 신규 ClusterIP 및 NodePort 통신 복구 |
+| Prometheus · Grafana | 메트릭 수집과 시각화 | 모니터링 환경 구축 및 검증 |
+| K9s / crictl | API 기반 TUI / CRI 런타임 조회 | 클러스터 관리와 노드 장애 진단 구분 |
+| API Resource · kubectl run | 객체 유형과 Pod 생성 | API 리소스 및 매니페스트 이해 |
+| Pod Scheduling | 인증·인가·Admission·etcd·Bind·kubelet | 실제 myweb의 node2 배치와 CNI 역할 이해 |
 
 ## 강의 필기
 
@@ -725,6 +729,286 @@ kubectl logs -n portainer deployment/portainer | grep setup_token
 - [Kubernetes PersistentVolume](https://kubernetes.io/docs/concepts/storage/persistent-volumes/)
 - [Kubernetes EndpointSlice](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/)
 - [Kubernetes Service Proxy](https://kubernetes.io/docs/reference/networking/virtual-ips/)
+
+## Prometheus·Grafana 모니터링 구성
+
+Dashboard·Portainer는 Kubernetes 리소스 관리용 GUI이고, Prometheus·Grafana는 수집한 데이터를 분석하는 모니터링 도구다. 애플리케이션 배포 전에 준비하면 배포·장애·성능 변화를 관찰하기 쉽지만 두 GUI는 필수 구성 요소가 아니다.
+
+| 구성 | 역할 |
+| --- | --- |
+| Node Exporter | 노드 CPU, 메모리, 디스크, 네트워크 지표 |
+| kube-state-metrics | API 객체의 상태(Deployment, Pod, Node 등)를 메트릭으로 제공 |
+| Prometheus | 대상의 메트릭을 Pull 방식으로 수집하고 시계열 저장 |
+| Grafana | PromQL 조회·시각화와 대시보드 |
+| Metrics Server | kubectl top, HPA 등을 위한 기본 CPU·메모리 지표 제공 (별도 구성) |
+| Dashboard / Portainer / K9s | Kubernetes 객체 조회 및 관리 |
+
+```text
+Node Exporter ─┐
+kube-state-metrics ─┼─→ Prometheus (scrape/저장) ←─ Grafana (조회/시각화)
+kubelet/cAdvisor ──┘ (scrape 설정 시)
+```
+
+### 1. 설치와 Namespace 오류 (실제 수행)
+
+```bash
+cd ~/git_dashboard/k8s-prometheus
+kubectl apply -f prometheus/ -f kube-state/ -f grafana/ -R
+```
+
+일부 RBAC·Service·kube-state-metrics 리소스는 생성됐지만 monitoring Namespace가 없어 Prometheus Deployment, Service, ConfigMap, node-exporter DaemonSet 및 Grafana 리소스 생성이 실패했다. kubectl apply는 여러 리소스 전체에 대한 원자적 트랜잭션이 아니다.
+
+```text
+namespaces "monitoring" not found
+apiVersion not set, kind not set (Grafana dashboard JSON)
+```
+
+```bash
+kubectl create namespace monitoring
+kubectl apply -f prometheus/ -f kube-state/ -f grafana/ -R
+```
+
+두 번째 실행에서 monitoring 관련 리소스는 생성되었고 앞서 생성된 리소스는 unchanged로 표시됐다. 마지막 Grafana JSON 오류는 Kubernetes 매니페스트가 아니라 Grafana Import용 설정을 -R로 함께 읽었기 때문이다. --validate=false로 우회하지 않는다.
+
+오류 없이 재적용하는 예시:
+
+```bash
+kubectl apply -f prometheus/ -f kube-state/ -R
+kubectl apply -f grafana/grafana-Deployment.yaml -f grafana/grafana-Service.yaml
+kubectl get all -n monitoring
+kubectl get pods,svc -A -o wide
+kubectl get endpointslice -A
+```
+
+앞서 생성된 node-exporter Service 및 kube-state-metrics가 다른 Namespace에 있을 수 있으므로 전체 조회 및 Prometheus scrape 설정을 확인한다. created는 API 등록 성공이지 Ready·데이터 수집 성공을 뜻하지 않는다.
+
+### 2. Grafana 데이터 소스 및 Dashboard Import (실습 화면)
+
+| 항목 | 실제 확인 |
+| --- | --- |
+| Grafana 접속 | http://192.168.56.101:30004 |
+| Prometheus 데이터 소스 | prometheus (default) |
+| 등록된 URL | http://192.168.56.101:30003/ |
+| Dashboard ID | 15661 (K8S Dashboard) |
+| Import 결과 | ID 조회 및 설정 화면 도달, 최종 Import 및 메트릭 표시 미확인 |
+
+- Connections → Data sources → Prometheus → Save & test.
+- Dashboards → New → Import → 숫자 15661만 입력 → Load.
+- DS_VICTORIAMETRICS-PROD-ALL에서 prometheus 데이터 소스 지정 → Import. 이 이름은 Dashboard의 데이터 소스 변수이며 VictoriaMetrics 설치가 반드시 필요한 것은 아니다. 실제 메트릭 이름·레이블의 호환성은 확인해야 한다.
+- 로컬 JSON으로 Import하려면 grafana/kubernetes-cluster-prometheus_rev1.json을 업로드하거나 JSON 모델로 붙여넣는다.
+- 같은 클러스터 내에서 서비스 간 통신 시 NodePort 대신 Service DNS 사용 권장. 서비스 포트는 get svc에서 실제 값을 확인한다.
+
+```bash
+kubectl get svc prometheus-service -n monitoring
+kubectl get svc -n monitoring
+# Service port가 9090일 때의 내부 주소 예시:
+# http://prometheus-service.monitoring.svc.cluster.local:9090
+```
+
+Prometheus의 Targets 화면에서 scrape 대상이 UP인지 확인하고 Grafana Explore에서 up, kube_node_info, node_cpu_seconds_total 등 실제 수집 여부를 확인한다. No data인 경우 데이터 소스 연결, Target Down, 메트릭·레이블 불일치를 구분한다.
+
+### 3. 향후 목표: 자체 통합 관제 플랫폼 (설계 구상, 미구현)
+
+React 기반 토폴로지 화면에서 노드 및 Pod 배치 상태와 트래픽·로그·장애 알림을 통합 관리하고 상세 분석은 Grafana/Kibana, 리소스 운영은 Kubernetes API/Portainer와 연결한다. Kubernetes API Watch로 객체 관계를 갱신하고, Prometheus로 메트릭, Fluent Bit + Elasticsearch로 웹/컨테이너 로그, OpenTelemetry와 Tempo/Jaeger 등으로 실제 서비스 호출 경로를 수집하는 구상이다. 객체 배치 관계만으로 실제 트래픽을 증명할 수 없다. 처음에는 2D 토폴로지 및 조회 전용 API부터 구현하고, 3D 시각화 및 권한별 운영 기능을 확장한다. API 토큰을 프론트엔드에 노출하지 않고 민감 로그를 마스킹한다.
+
+## K9s: 터미널 기반 Kubernetes 관리
+
+K9s는 kubeconfig를 통해 API Server의 리소스를 조회·관리하는 TUI다. kubectl·Dashboard·Portainer와 같은 클러스터를 다른 인터페이스로 관리한다. crictl처럼 노드의 런타임에 직접 접근하는 도구는 아니다.
+
+실습에서는 k9s-0.60.0.tar.gz를 해제했으나 find 결과 실행 파일이 없어 소스코드 아카이브임을 확인했다. 별도 빌드 대신 공식 릴리스 바이너리를 설치하는 방법을 안내했다 (설치 성공 로그 미확인).
+
+```bash
+uname -m
+# x86_64일 때 Linux amd64 바이너리 예시
+curl -fLO https://github.com/derailed/k9s/releases/download/v0.60.0/k9s_Linux_amd64.tar.gz
+mkdir -p ~/k9s-bin
+tar -zxvf k9s_Linux_amd64.tar.gz -C ~/k9s-bin
+sudo install -m 755 ~/k9s-bin/k9s /usr/local/bin/k9s
+k9s version
+k9s -n monitoring
+k9s --readonly
+```
+
+| 명령/키 | 의미 |
+| --- | --- |
+| :po / :no / :ns | Pods / Nodes / Namespaces |
+| :svc / :deploy / :ds | Service / Deployment / DaemonSet |
+| :pv / :pvc / :cm | PV / PVC / ConfigMap |
+| :events / :ctx | 이벤트 / Context |
+| d / l / y | 상세 정보 / 로그 / YAML |
+| s / e | 지원되는 컨테이너 Shell / 리소스 수정 |
+| /, ?, Ctrl+A, Esc | 필터 / 도움말 / 별칭 / 이전 화면 |
+
+실제 키는 선택된 화면의 도움말로 확인한다. CKA 대비는 kubectl 중심, 운영 조회 연습은 K9s --readonly부터 진행한다.
+
+## Kubernetes API Resource와 Object
+
+실제 kubectl api-resources 결과는 API가 제공하는 리소스 유형 목록이다. 생성된 개별 Pod 목록이 아니다.
+
+| NAME | SHORTNAMES | APIVERSION | NAMESPACED | KIND |
+| --- | --- | --- | --- | --- |
+| pods | po | v1 | true | Pod |
+| nodes | no | v1 | false | Node |
+| services | svc | v1 | true | Service |
+| deployments | deploy | apps/v1 | true | Deployment |
+| persistentvolumeclaims | pvc | v1 | true | PersistentVolumeClaim |
+| persistentvolumes | pv | v1 | false | PersistentVolume |
+| clusterroles | - | rbac.authorization.k8s.io/v1 | false | ClusterRole |
+| networkpolicies | netpol | networking.k8s.io/v1 | true | NetworkPolicy |
+
+Resource는 REST API에서 사용하는 유형/경로(예: pods), Kind는 객체 스키마 종류(Pod), Object는 실제 인스턴스(lab-ns/myweb)이다. 모든 API 리소스가 영구 저장 객체인 것은 아니며 TokenReview 같은 요청·응답 전용 유형도 있다. Namespace 범위 객체와 클러스터 범위 객체를 구분한다. 일반 객체의 metadata에는 이름·레이블 등이, spec에는 원하는 상태가, status에는 관찰된 상태가 들어가는 경우가 많다.
+
+```bash
+kubectl api-resources
+kubectl api-resources --namespaced=true
+kubectl api-resources --namespaced=false
+kubectl api-resources --api-group=apps
+kubectl get pods -A
+kubectl explain pod
+kubectl explain pod.spec
+```
+
+Calico 설치 후 crd.projectcalico.org/v1 그룹에서 IPPool, BGPConfiguration, GlobalNetworkPolicy 등이 추가로 보였다. CRD(CustomResourceDefinition)로 Kubernetes API를 확장한 결과다. 같은 NetworkPolicy 이름이라도 networking.k8s.io와 crd.projectcalico.org 그룹은 구별된다.
+
+## kubectl run: Pod 생성 명령어와 실제 실습
+
+### 1. 명령어 도움말과 옵션
+
+```bash
+kubectl -n lab-ns run -h
+kubectl -n lab-ns run NAME --image=IMAGE
+```
+
+kubectl run은 현재 기본적으로 단일 Pod 객체를 생성한다. Deployment를 생성하는 명령이 아니므로 복제본 유지가 필요하면 kubectl create deployment 또는 Deployment YAML을 사용한다.
+
+| 옵션 | 의미 |
+| --- | --- |
+| -n lab-ns | Namespace 지정 (전역 옵션) |
+| --image | 컨테이너 이미지 |
+| --port=80 | containerPort 선언 (Service/포트 공개와는 별개) |
+| --expose --port=80 | Pod에 연결되는 ClusterIP Service도 생성 |
+| --labels 또는 -l | Pod 레이블 지정 |
+| --env | 컨테이너 환경변수 (비밀값 직접 입력 주의) |
+| --restart=Always/OnFailure/Never | 컨테이너의 재시작 정책, Pod 자체 자동 재생성과 구분 |
+| --image-pull-policy | 이미지 다운로드 정책 |
+| -i -t / --attach | stdin / TTY / 표준 입출력 연결 |
+| --rm | attach된 임시 Pod가 종료된 후 삭제 |
+| --command -- | 이미지 기본 실행 명령을 재정의, 없으면 뒤 인자는 args |
+| --dry-run=client | 서버 저장 없이 클라이언트에서 객체 생성 미리보기 |
+| --dry-run=server | API Server에서 검증 및 Admission 처리, 저장하지 않음 |
+| -o yaml / json | 객체 출력 형식 |
+| --overrides | JSON으로 생성 객체 일부 설정 변경 |
+| --save-config | 이후 apply에 활용할 초기 구성 기록 |
+| --privileged / --force | 특권 실행·강제 삭제 관련 위험 옵션. 운영 환경에서 무분별하게 사용하지 않음 |
+
+### 2. 사용 예제 (추가 실습용)
+
+```bash
+# Namespace 존재 확인; 없을 때만 생성
+kubectl get ns lab-ns
+
+# 실제 리소스 생성 없이 YAML 생성 (이미 생성된 myweb과 별개 이름)
+kubectl -n lab-ns run web-demo --image=nginx:1.31.1-alpine \
+  --port=80 --labels=app=web-demo --dry-run=client -o yaml > web-demo.yaml
+
+# 미리보기 파일 검증 후 필요한 경우에만 적용
+kubectl apply -f web-demo.yaml -n lab-ns
+
+# 임시 진단용 Pod (예제)
+kubectl -n lab-ns run net-test --image=busybox --restart=Never \
+  -it --rm --command -- sh
+```
+
+### 3. 실제 생성 및 결과
+
+```bash
+kubectl -n lab-ns run myweb --image=nginx:1.31.1-alpine
+kubectl -n lab-ns get po -o wide
+```
+
+```text
+pod/myweb created
+NAME    READY   STATUS    RESTARTS   AGE   IP             NODE
+myweb   1/1     Running   0          19s   10.109.131.9   k8s-node2
+```
+
+Pod 이름 myweb, Namespace lab-ns, 실제 배치 k8s-node2, Pod IP 10.109.131.9, READY 1/1 및 Running을 확인했다. 정확히 어떤 점수/조건으로 node2가 선택됐는지는 이 출력만으로 알 수 없다.
+
+## Pod 생성 전체 과정: API Server · 인증 · etcd · Scheduler · kubelet
+
+![Pod 요청부터 API Server 인증·인가·Admission, etcd, Scheduler Bind, kubelet과 CRI 실행까지](/assets/images/kubernetes/kubernetes-day2-pod-api-scheduling.svg)
+
+강의 필기에서 다룬 kubectl apply -f pod.yaml을 기준으로, 실제 myweb 생성 결과와 연결한다. API Server가 모든 구성 요소의 API 연결점이다. 스케줄러와 kubelet이 etcd에 직접 접근하는 것은 아니다.
+
+| 순서 | 구성 요소 | 동작 |
+| --- | --- | --- |
+| 1 | 개발자 / kubectl | kubectl apply -f pod.yaml 또는 kubectl run으로 Pod 생성 요청 |
+| 2 | TLS / kube-apiserver | TLS로 전송 보호, API 요청 처리 |
+| 3 | Authentication / Authorization / Admission | 사용자 인증, 요청 권한(RBAC 등) 판단, 정책 기반 검증·필요 시 변형 |
+| 4 | API Server → etcd | 허용된 Pod 객체 저장. etcd는 클러스터 API 상태의 일관된 저장소(SSOT) |
+| 5-1 | Scheduler → API Server | List/Watch를 통해 Node 미할당 Pod와 노드 정보 확인 |
+| 5-2 | Scheduler → API Server → etcd | Filter 및 Score 후 Binding 요청, API Server가 spec.nodeName에 노드 배치 결과 기록 |
+| 6 | kubelet → API Server | 자신의 노드에 배정된 Pod 명세 감시 |
+| 7 | kubelet → CRI → containerd | Pod sandbox 생성, 이미지 필요 시 다운로드, 컨테이너 생성·실행 요청 |
+| 8 | Calico CNI / IPAM | 일반 Pod의 네트워크 및 IP 구성 (sandbox 준비 과정) |
+| 9 | kubelet → API Server → etcd | Pod 상태·노드 정보 등을 API를 통해 보고하고 저장 |
+
+Authentication은 누구인지 식별, Authorization은 요청을 수행할 권한(RBAC 등)을 판단, Admission은 객체 변경 시 추가 정책 적용이다. 필기의 '승인'은 일반적으로 Admission 정책 처리이며 사람이 매번 승인하는 과정이 아니다. etcd는 객체 상태 저장소이지 인증/인가 결과를 모두 별도 기록하는 감사 로그 저장소라는 뜻이 아니다. kubelet은 컨테이너를 직접 만드는 대신 CRI 런타임에 요청한다. CNI 네트워크 준비는 컨테이너 실행 전 Pod sandbox 구성 과정에 포함되므로 그림은 역할 중심의 단순화된 흐름이다.
+
+### Bind 결과 검증 (추가 확인)
+
+```bash
+kubectl -n lab-ns describe pod myweb
+kubectl -n lab-ns get pod myweb -o yaml
+kubectl -n lab-ns get pod myweb -o jsonpath='{.spec.nodeName}'
+kubectl -n lab-ns get events --field-selector involvedObject.name=myweb
+```
+
+spec.nodeName은 바인딩된 노드, status.podIP는 할당된 IP. Events의 Scheduled 메시지는 배치 확인에 유용하지만 이벤트가 만료될 수 있으며 선택 점수 상세까지 항상 남는 것은 아니다.
+
+### 10.109.131.9 접속 오류와 Node-to-Pod 통신
+
+실제 오류는 10.09.131.9:80로 잘못 입력하여 curl: (6) Could not resolve host가 발생했다. DNS 장애나 Calico 장애로 단정하지 않는다.
+
+```bash
+curl http://10.109.131.9:80
+ip route get 10.109.131.9
+kubectl get ippools.crd.projectcalico.org -o yaml
+```
+
+올바른 IP 접속 성공 여부는 추가 확인이 필요하다. 정상 통신 시 마스터(192.168.56.100)에서 다른 노드 k8s-node2(192.168.56.102)의 Pod(10.109.131.9)로 접근한 사례다. Calico가 노드 간 Pod 네트워크의 경로를 구성하고 Linux IP forwarding이 패킷 전달을 지원한다. 직접 Pod IP에 접근하므로 Service 가상 IP나 kube-proxy의 Service 변환 경로가 필수는 아니다. IP-in-IP/VXLAN 또는 비캡슐화 라우팅 여부는 실제 IPPool 및 라우팅을 확인한다. Pod IP는 재생성 시 바뀔 수 있으므로 서비스 접근점에는 Service를 사용한다.
+
+## crictl: CRI 컨테이너 런타임 진단 (CKA)
+
+kubectl은 API Server를 통해 클러스터 전체의 리소스를 조작한다. crictl은 현재 접속한 노드의 CRI 호환 런타임(containerd 등)과 직접 통신해 로컬 sandbox, 컨테이너, 이미지와 로그를 점검한다. ctr은 containerd 전용 저수준 도구다. 실제 myweb 컨테이너가 배치된 node2로 SSH 접속하여 확인할 수 있다.
+
+```bash
+ssh kevin@k8s-node2
+sudo crictl pods
+sudo crictl ps
+sudo crictl ps -a
+sudo crictl images
+sudo crictl info
+# 컨테이너 ID 확인 후 logs / inspect
+sudo crictl logs CONTAINER_ID
+sudo crictl inspect CONTAINER_ID
+```
+
+endpoint 경고가 나오면 /etc/crictl.yaml에서 runtime-endpoint 및 image-endpoint를 unix:///run/containerd/containerd.sock으로 정확히 지정한다 (실제 경로 확인). API Server 장애 시 마스터의 sudo crictl ps -a에서 kube-apiserver 컨테이너를 찾아 로그를 확인할 수 있다. runtime이 정상이고 권한/endpoint가 맞다는 전제이며 crictl 실제 실행 결과는 아직 기록되지 않았다. Kubernetes가 관리하는 컨테이너를 crictl로 직접 변경하는 작업은 일반 운영 방식이 아니다.
+
+## 추가 복습 및 검증 체크리스트
+
+- [x] monitoring Namespace 생성 후 Prometheus·Grafana 매니페스트 생성
+- [x] Grafana 데이터 소스 등록 및 Import 옵션 화면 확인
+- [ ] Prometheus Targets UP, Grafana Save & test 및 실제 대시보드 값 검증
+- [x] k9s 소스코드 압축 해제 및 바이너리 부재 확인
+- [ ] K9s 바이너리 설치 및 버전 검증
+- [x] kubectl api-resources 및 kubectl run 도움말 확인
+- [x] lab-ns/myweb Pod 생성, Ready 1/1, node2 배치 확인
+- [ ] 정확한 Pod IP curl 접속 성공 및 실제 Calico 라우팅 방식 확인
+- [ ] crictl로 node2의 컨테이너 및 마스터 Static Pod 로그 확인
+
+참고 자료: [Kubernetes API Concepts](https://kubernetes.io/docs/reference/using-api/api-concepts/) · [kubectl run](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_run/) · [Scheduler](https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/) · [Admission Controllers](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/) · [crictl](https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/) · [Calico Overlay](https://docs.tigera.io/calico/latest/networking/configuring/vxlan-ipip) · [Prometheus](https://prometheus.io/docs/introduction/overview/) · [Grafana Import](https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/import-dashboards/) · [K9s Commands](https://k9scli.io/topics/commands/).
 
 ## 복습 체크리스트
 
