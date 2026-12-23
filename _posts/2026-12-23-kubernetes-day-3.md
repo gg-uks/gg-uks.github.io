@@ -9,7 +9,7 @@ permalink: /posts/kubernetes-day-3/
 
 Kubernetes 2일차의 Pod 생성 및 스케줄링 학습에 이어 API 통신과 인가, Service 경로를 복습하고 실제 Calico IPAM의 IP Pool 및 할당 블록을 조회했다. 실제 실행 결과와 추가 검증 명령을 구분해 기록한다.
 
-[일차별 Kubernetes 학습 기록](/study/kubernetes/) · [Kubernetes 핵심 키워드](/library/kubernetes/) · [이전 2일차](/posts/kubernetes-day-2/)
+[일차별 Kubernetes 학습 기록](/study/kubernetes/) · [Kubernetes 핵심 키워드](/library/kubernetes/) · [이전 2일차](/posts/kubernetes-day-2/) · [CKA 실습 문제집](/posts/cka-practice/)
 
 ## 3일차 한눈에 보기
 
