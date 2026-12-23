@@ -1,0 +1,320 @@
+---
+title: "CKA 실습 문제집: Redis DNS 검증과 NotReady 노드 복구"
+date: 2026-12-23 00:00:00 +0900
+categories: [CKA]
+tags: [cka, kubernetes, deployment, redis, service, endpointslice, coredns, dns, kubelet, troubleshooting]
+permalink: /posts/cka-practice/
+toc: true
+toc_sticky: true
+---
+
+[Kubernetes 3일차 실습](/posts/kubernetes-day-3/) · [Kubernetes 학습 기록](/study/kubernetes/)
+
+> CKA(Certified Kubernetes Administrator) 대비 실습 문제집. 일차별 강의 노트와 별도로 문제 조건, 풀이, 검증, 오답을 기록한다. 실제 시험 문항의 원문이 아니라 2026년 12월 23일 수업 실습을 바탕으로 구성한 연습 문제다.
+
+## 문제 목록
+
+| 번호 | 문제 | 학습 범위 | 검증 상태 |
+| --- | --- | --- | --- |
+| 01 | Redis Deployment · ClusterIP Service · CoreDNS | Services & Networking | 리소스 확인 및 역방향 DNS 조회 성공 |
+| 02 | NotReady Worker 노드 복구 | Troubleshooting | 복구 절차 정리, 실제 전후 상태 미확인 |
+
+---
+
+## CKA 문제 01. Redis Service DNS 검증
+
+### 문제 조건
+
+lab-ns Namespace에서 Redis Deployment를 생성하고 Service를 노출한 뒤 DNS 이름 해석을 검증한다.
+
+- Deployment 이름: redis-dns
+- 컨테이너 이미지: redis
+- Replica: 1
+- Service 이름: redis-dns-svc
+- Service 유형: ClusterIP
+- Service port / targetPort: 6379 / 6379
+- 테스트용 이미지: busybox
+- Deployment, Pod, Service 상태와 주소를 확인하고 DNS 테스트를 수행한다.
+
+### 정답 풀이
+
+#### 1. Namespace 및 Deployment 확인
+
+```bash
+kubectl get namespace lab-ns
+# Namespace가 없는 실습 환경에서만: kubectl create namespace lab-ns
+kubectl -n lab-ns create deployment redis-dns --image=redis --replicas=1
+```
+
+실행 결과: deployment.apps/redis-dns created. 기존에 default에 생성된 redis-dns Deployment를 삭제하고 lab-ns에 다시 생성한 기록이 있었다. 동일 이름이어도 Namespace가 다르면 다른 객체이므로 삭제 전 Namespace를 확인한다.
+
+#### 2. Deployment를 Service로 노출
+
+```bash
+kubectl -n lab-ns expose deployment redis-dns \
+  --name=redis-dns-svc --port=6379 --target-port=6379
+```
+
+실행 결과: service/redis-dns-svc exposed. type을 생략하면 기본 ClusterIP가 생성된다.
+
+#### 3. 핵심 리소스 조회 (실제 결과)
+
+```bash
+kubectl -n lab-ns get deploy,po,svc -o wide | grep redis
+```
+
+```txt
+deployment.apps/redis-dns               1/1   1   1   2m13s   redis   redis   app=redis-dns
+pod/redis-dns-7f8bbd9f9c-6s9kh        1/1   Running   0   2m13s   10.111.218.77   k8s-node3   <none>   <none>
+service/redis-dns-svc                   ClusterIP   20.96.127.7   <none>   6379/TCP   34s   app=redis-dns
+```
+
+| 리소스 | 확인할 항목 | 실습 결과 |
+| --- | --- | --- |
+| Deployment | READY, UP-TO-DATE, AVAILABLE | 1/1, 1, 1 |
+| Pod | STATUS, IP, NODE | Running, 10.111.218.77, k8s-node3 |
+| Service | TYPE, CLUSTER-IP, PORT, SELECTOR | ClusterIP, 20.96.127.7, 6379/TCP, app=redis-dns |
+
+이 조회가 핵심이다. Deployment가 Pod를 유지하고, Service의 selector가 app=redis-dns인 Pod를 선택하는 구조를 한눈에 파악할 수 있다. 다만 실제 백엔드 연결은 EndpointSlice로 확인해야 한다.
+
+```bash
+kubectl -n lab-ns get endpointslice \
+  -l kubernetes.io/service-name=redis-dns-svc -o wide
+```
+
+위 명령의 실제 출력은 아직 미확인이다. 예상 주소는 10.111.218.77:6379이며, Pod 재생성 시 현재 IP를 다시 조회한다.
+
+#### 4. 역방향 DNS 검증 (실제 성공)
+
+```bash
+kubectl run dns-verify --image=busybox --restart=Never --rm -it \
+  -- nslookup 10.111.218.77
+```
+
+실제 조회 결과 (핵심 부분):
+
+```txt
+Server:         20.96.0.10
+Address:        20.96.0.10:53
+
+77.218.111.10.in-addr.arpa      name = 10-111-218-77.redis-dns-svc.lab-ns.svc.cluster.local
+
+pod "dns-verify" deleted from default namespace
+```
+
+| 결과 | 의미 |
+| --- | --- |
+| 20.96.0.10:53 | kube-dns Service (CoreDNS 접속점) |
+| 10.111.218.77 | 조회 대상 Redis Pod IP |
+| `77.218.111.10.in-addr.arpa` | IPv4 역방향 DNS 질의용 이름 |
+| 10-111-218-77.redis-dns-svc.lab-ns.svc.cluster.local | 실제 응답으로 반환된 서비스 범위의 Pod DNS 이름 |
+| default Namespace | 테스트 Pod는 Namespace를 명시하지 않아 default에 생성됨 |
+| --rm | 테스트 종료 시 임시 Pod 삭제 |
+
+즉 IP → DNS 이름(PTR) 조회에 성공했다. 이 결과는 CoreDNS 이름 해석을 검증한 것이고 Redis 애플리케이션의 TCP 통신 성공까지 입증한 것은 아니다.
+
+#### 5. 정방향 DNS 검증 (추가 연습)
+
+```bash
+kubectl run dns-verify --image=busybox:1.36 --restart=Never --rm -it \
+  -- nslookup redis-dns-svc.lab-ns.svc.cluster.local
+```
+
+예상 반환값: 20.96.127.7 (Service ClusterIP). 실제 Service IP가 바뀌지 않았는지 조회한다.
+
+Pod의 서비스 범위 DNS 이름을 직접 검증할 때는 앞서 반환된 이름을 조회한다.
+
+```bash
+kubectl run dns-verify --image=busybox:1.36 --restart=Never --rm -it \
+  -- nslookup 10-111-218-77.redis-dns-svc.lab-ns.svc.cluster.local
+```
+
+예상 반환값: 10.111.218.77. 이 레코드는 현재 CoreDNS 설정과 Service의 백엔드 정보에 의존한다.
+
+시험에서 조회 결과를 파일에 저장하라고 요구하는 경우, 문제에 지정된 절대 경로를 사용한다. 예시:
+
+```bash
+kubectl run dns-verify --image=busybox:1.36 --restart=Never --rm -i \
+  -- nslookup redis-dns-svc.lab-ns.svc.cluster.local > redis-service-dns.txt
+cat redis-service-dns.txt
+```
+
+#### 6. 실제 Redis 접속 검증 (추가 연습)
+
+```bash
+kubectl -n lab-ns run redis-client --image=redis --restart=Never --rm -i \
+  -- redis-cli -h redis-dns-svc -p 6379 ping
+```
+
+인증이 별도로 필요하지 않은 기본 실습 Redis의 예상 응답은 PONG이다. 이는 DNS 조회만 하는 것과 달리 Redis 연결을 실제 검증한다. 추가 연습 명령은 아직 실행 결과가 없다.
+
+### 동작 구조
+
+```txt
+Deployment redis-dns
+        │ 관리
+        ▼
+    ReplicaSet
+        │ 유지
+        ▼
+Redis Pod: 10.111.218.77:6379 (k8s-node3)
+        ▲
+        │ EndpointSlice가 백엔드 주소 동기화
+        │ kube-proxy가 서비스 전달 규칙 설정
+        │
+Service redis-dns-svc: 20.96.127.7:6379
+        ▲
+        │ DNS 질의 응답으로 Service IP 획득 후 실제 연결
+        │
+Client Pod
+        └── DNS 조회 → kube-dns 20.96.0.10:53 → CoreDNS
+```
+
+Label/Selector는 백엔드 선택 기준이고, CoreDNS는 DNS 이름 해석을 담당한다. 실제 통신은 IP와 포트로 이루어진다.
+
+### 오답 및 주의 사항
+
+| 실패 명령 또는 혼동 | 정답 |
+| --- | --- |
+| kubectl create deployment redis-dns --name=redis-dns-svc ... | Service 생성은 kubectl expose deployment |
+| --image=buxybox | --image=busybox (이미지 오타) |
+| Namespace 생략 | 동일 Namespace라면 짧은 Service 이름, 다른 경우 Namespace 또는 FQDN 사용 |
+| nslookup에 Pod IP 입력 | 역방향(PTR) 조회. Service 이름 조회는 정방향 |
+| DNS 성공 = Redis 연결 성공 | redis-cli ping 등으로 실제 포트 및 애플리케이션 응답 검증 |
+| Pod IP 고정 암기 | 현재 Pod IP를 kubectl로 다시 조회 |
+
+### 검증 체크리스트
+
+- [x] lab-ns에 Redis Deployment 생성, 1/1 확인
+- [x] ClusterIP Service 생성, 6379/TCP 및 selector 확인
+- [x] Pod IP·배치 노드 확인
+- [x] BusyBox를 이용한 Pod IP 역방향 조회 및 테스트 Pod 자동 삭제 확인
+- [ ] EndpointSlice에서 실제 Service 백엔드 확인
+- [ ] Service DNS 정방향 조회 및 Redis PONG 응답 확인
+
+---
+
+## CKA 문제 02. NotReady Worker 노드를 Ready 상태로 복구
+
+### 문제 조건
+
+클러스터의 k8s-node3 Worker가 NotReady 상태일 때 원인을 찾아 정상적인 Ready 상태로 복구한다. 아래는 kubelet이 중지되었거나 비정상 동작하는 경우를 포함한 장애 대응 연습 절차다. 실제로 문제 노드가 NotReady에서 Ready로 전환된 출력은 아직 별도 제공되지 않았다.
+
+### 정답 풀이
+
+#### 1. Control Plane에서 장애 노드 찾기
+
+```bash
+kubectl get nodes -o wide
+kubectl describe node k8s-node3
+```
+
+describe 출력의 Conditions, Reason, Message, Events를 집중적으로 확인한다.
+
+| 상태 | 의미 |
+| --- | --- |
+| Ready=True | 노드 정상 상태 |
+| Ready=False | kubelet이 노드의 비정상 상태를 보고함 |
+| Ready=Unknown | 노드에서 상태 보고를 일정 시간 받지 못함 |
+| DiskPressure / MemoryPressure / PIDPressure | 디스크, 메모리 또는 프로세스 자원 부족 점검 |
+| NetworkUnavailable | 네트워크 구성 장애 점검 |
+
+#### 2. 해당 Worker에 접속하여 kubelet 확인
+
+```bash
+ssh kevin@192.168.56.103
+sudo systemctl status kubelet --no-pager
+sudo journalctl -u kubelet -n 100 --no-pager
+```
+
+장애 노드의 실제 IP는 첫 조회 결과에 맞춰 사용한다.
+
+#### 3. kubelet 서비스 복구 (kubelet 장애인 경우)
+
+```bash
+sudo systemctl restart kubelet
+sudo systemctl status kubelet --no-pager
+```
+
+kubelet이 부팅 시 자동 실행되지 않도록 비활성화된 것이 원인이라면 상태 확인 후 enable도 수행한다.
+
+```bash
+sudo systemctl is-enabled kubelet
+# 필요할 때만
+sudo systemctl enable --now kubelet
+```
+
+#### 4. Control Plane에서 최종 Ready 확인
+
+```bash
+kubectl get nodes -o wide
+kubectl get nodes -w
+```
+
+대기 조건을 명확히 지정하는 방법:
+
+```bash
+kubectl wait --for=condition=Ready node/k8s-node3 --timeout=120s
+kubectl get pods -A -o wide --field-selector spec.nodeName=k8s-node3
+```
+
+정상 복구 기준은 노드 STATUS=Ready 및 Ready Condition=True, 해당 노드의 필요한 시스템 Pod와 워크로드 정상 동작이다. wait가 실패하면 로그와 Conditions로 돌아가 원인을 추가 진단한다.
+
+### kubelet 재시작이 필요한 이유
+
+```txt
+Worker의 kubelet
+      │ Node 상태 및 Lease 갱신
+      ▼
+API Server → Node 상태 관리
+      │
+      ▼
+kubectl get nodes → Ready / NotReady
+```
+
+kubelet은 노드 상태를 보고하고 Pod를 실행·관리한다. kubelet이 멈추거나 API Server에 접근할 수 없으면 상태 보고가 끊겨 NotReady로 표시될 수 있다. 해당 Worker의 kubelet을 정상적으로 실행하면 상태 보고가 재개되지만, 다른 문제가 있을 경우 재시작만으로 해결되지 않는다.
+
+### 재시작 후에도 NotReady라면
+
+| 확인할 대상 | 확인 명령 |
+| --- | --- |
+| kubelet 상세 로그 | sudo journalctl -u kubelet -n 100 --no-pager |
+| containerd | sudo systemctl status containerd |
+| IP 및 라우팅 | ip -br addr / ip route |
+| 디스크 / 메모리 | df -h / free -h |
+| 시간 동기화 | timedatectl |
+| Calico 및 시스템 Pod | kubectl get pods -n kube-system -o wide |
+| Node Conditions | kubectl describe node k8s-node3 |
+
+kubeadm reset은 기존 노드의 클러스터 구성을 초기화하므로 단순 NotReady 복구에 함부로 사용하지 않는다. Control Plane의 kube-controller-manager를 무조건 재시작하지 않는다. SchedulingDisabled는 cordon 상태로 NotReady와 별개이며, 스케줄링을 재개할 의도가 있을 때만 kubectl uncordon NODE를 사용한다.
+
+### 시험 직전 핵심 암기
+
+```bash
+# 마스터: 장애 노드 파악 및 진단
+kubectl get nodes -o wide
+kubectl describe node k8s-node3
+
+# 장애 Worker: kubelet 상태 확인 후 필요한 경우 재시작
+sudo systemctl status kubelet
+sudo systemctl restart kubelet
+
+# 마스터: 복구 결과 검증
+kubectl get nodes -o wide
+```
+
+### 검증 체크리스트
+
+- [ ] NotReady 노드 및 원인 확인
+- [ ] 해당 Worker에서 kubelet 로그 및 상태 확인
+- [ ] kubelet 장애일 때 해당 서비스 재시작
+- [ ] Ready 상태 전환 및 시스템 Pod 정상 동작 확인
+
+---
+
+## 공식 참고 자료
+
+- [CKA 공식 시험 영역 (Linux Foundation)](https://training.linuxfoundation.org/training/certified-kubernetes-administrator-cka/)
+- [Kubernetes DNS for Services and Pods](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)
+- [DNS 장애 진단](https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/)
+- [Kubernetes Node Status](https://kubernetes.io/docs/reference/node/node-status/)
