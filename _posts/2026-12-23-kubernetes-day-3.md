@@ -280,6 +280,143 @@ Pod 삭제 → CNI 네트워크 정리 → Calico IPAM이 IP 반환
 
 **검증 결론:** ip-check 생성·삭제에 따라 해당 블록 및 IPPool의 사용량이 각각 1씩 증가했다가 원래 값으로 돌아왔다. 따라서 Pod IP의 동적 할당과 반환을 실습에서 확인했다. 블록 자체는 삭제되지 않았으며 반환받은 주소는 재할당할 수 있는 상태가 된다. 블록 소유 노드 확인은 BlockAffinity 조회, 특정 주소 할당 여부 확인은 calicoctl ipam show --ip=10.111.156.74로 별도 검증할 수 있다(아직 미실행).
 
+## 강의 그림 해설: Calico veth · BIRD · 노드 간 라우팅
+
+첨부한 수업 그림 두 장을 바탕으로 Pod가 노드에 연결되는 과정과 서로 다른 노드의 Pod 통신을 정리했다. 그림의 주소 10.111.218.76과 인터페이스 이름 calie2804730689는 수업 그림의 예시다. 앞서 직접 조회한 ip-check 주소는 10.111.156.74였으므로 동일 시점의 실제 결과로 혼동하지 않는다.
+
+### 1. Pod 생성 시 가상 랜카드(veth pair)가 만들어지는 과정
+
+```text
+                 Node (VM)
+ ┌───────────────────────────────────────────────────┐
+ │ Pod: ip-check                                     │
+ │ eth0 (그림: 10.111.218.76)                         │
+ │   │                                               │
+ │   │ veth pair                                     │
+ │   ▼                                               │
+ │ calie2804730689 (호스트 측 가상 인터페이스)        │
+ │   │                                               │
+ │ Linux 커널 L3 라우팅 / Calico 정책                 │
+ │   ├── 같은 노드 Pod → 해당 Pod의 cali*            │
+ │   ├── IP-in-IP → tunl0 → enp0s8 → 다른 Node       │
+ │   └── 직접 라우팅 → enp0s8 → 다른 Node            │
+ └───────────────────────────────────────────────────┘
+```
+
+| 그림의 구성 요소 | 정확한 역할 |
+| --- | --- |
+| ip-check Pod / eth0 | Pod의 네트워크 네임스페이스에 있는 가상 NIC. IPAM이 할당한 Pod IP 사용 |
+| veth pair | 양 끝이 연결된 가상 이더넷 장치. 한쪽에서 들어간 프레임이 반대쪽으로 전달됨 |
+| calie2804730689 | veth의 호스트 측 인터페이스 예시. 일반적인 Calico Linux 네트워크 구성에서 cali로 시작하는 이름을 사용 |
+| vRouter (Calico) | 개념적으로 표시한 Linux 호스트의 L3 라우팅 및 네트워크 정책 처리. 별도 물리 라우터나 반드시 존재하는 독립 vRouter Pod가 아님 |
+| tunl0 | IP-in-IP 캡슐화를 사용하는 경우의 IPv4 터널 인터페이스 |
+| enp0s8 | 실습 VM의 노드 간 연결용 Host-only 네트워크 인터페이스 (실제 경로는 라우팅 테이블로 확인) |
+
+Pod 생성 시 순서:
+
+1. Scheduler가 Pod를 노드에 Bind하도록 API Server에 요청한다.
+2. 해당 노드 kubelet이 Pod 배치를 확인하고 CRI 런타임(containerd)에 sandbox 생성을 요청한다.
+3. 런타임이 Calico CNI를 호출하고 IPAM이 IPPool의 블록에서 IP를 할당한다.
+4. 일반적인 Calico veth 기반 구성에서 CNI가 가상 인터페이스 한쪽을 Pod 네임스페이스의 eth0, 다른 쪽을 노드의 cali* 인터페이스로 연결한다.
+5. Pod 인터페이스와 경로를 설정한다. Calico의 Felix 등 노드 에이전트는 호스트 라우팅 및 해당 구성의 네트워크 정책을 관리한다.
+6. 컨테이너가 Pod 네트워크 네임스페이스를 공유하며 통신한다.
+
+IPAM은 주소 할당 담당이고 veth는 실제 패킷을 옮기는 연결 장치다. 그림의 가로선은 연결을 설명하는 표시이지 Docker의 docker0 같은 공용 L2 브리지가 반드시 있다는 뜻은 아니다. 일반적인 Calico veth 기반 데이터 경로는 각 Pod를 호스트의 L3 라우팅에 연결한다. hostNetwork Pod는 별도의 일반 Pod 네트워크 구성과 다를 수 있다.
+
+### 2. 노드 간 라우팅 정보 공유 (BIRD / BGP)
+
+```text
+                  Calico IPAM
+                      │
+     주소 할당·회수 / 노드별 IPAM 블록 관리
+            ┌─────────┴─────────┐
+          Node A              Node B
+        IPAM Block A        IPAM Block B
+            │                    │
+        Linux routing        Linux routing
+            ↕                    ↕
+         BIRD ─── BGP ──────── BIRD
+            │                    │
+         cali*                 cali*
+            │                    │
+          Pod A                Pod B
+
+  BGP: 도달 가능한 Pod 대역과 다음 홉 정보 교환
+  실제 데이터 패킷: Linux 커널의 라우팅 경로를 사용
+```
+
+BGP가 활성화된 BIRD 기반 구성에서는 BIRD가 다른 노드로 도달 가능한 경로를 교환하고 경로 정보를 커널 라우팅과 연동한다. 기본적인 노드 간 BGP Full Mesh는 모든 피어가 연결되는 형태이며 대규모 환경에서는 Route Reflector도 사용할 수 있다. BIRD는 패킷마다 프록시하는 장비가 아니라 경로 교환을 담당하는 제어 영역 프로그램이다. VXLAN-only 구성 등에서는 BGP가 반드시 필요하지 않다.
+
+### 3. 실제 데이터 패킷이 이동하는 방법
+
+2일차의 myweb IP 10.109.131.9를 node2의 목적지 예시로, 3일차 ip-check IP 10.111.156.74를 node1의 출발지 예시로 사용해 설명한다. 두 Pod가 동시에 존재했고 연결에 성공했다는 기록은 아니며, ip-check는 앞선 실습에서 삭제했다.
+
+| 통신 방식 | 패킷 이동 경로 | 캡슐화 |
+| --- | --- | --- |
+| 같은 노드 Pod 간 | eth0 → cali* → 호스트 L3 라우팅 → 대상 cali* → eth0 | 일반적으로 없음 |
+| 다른 노드, Direct | eth0 → cali* → 출발 노드 L3 라우팅 → 노드 NIC → 목적 노드 L3 라우팅 → cali* → eth0 | 없음. 네트워크가 Pod 대역의 경로를 처리할 수 있어야 함 |
+| 다른 노드, IP-in-IP | eth0 → cali* → L3 라우팅 → tunl0 → 노드 NIC → 상대 노드에서 역캡슐화 → cali* → eth0 | 원래 IP 패킷에 외부 IPv4 헤더 추가 |
+| 다른 노드, VXLAN | eth0 → cali* → L3 라우팅 → VXLAN 인터페이스 → 노드 NIC → 상대 노드에서 역캡슐화 → cali* → eth0 | VXLAN/UDP/IP 캡슐화 |
+
+```text
+IP-in-IP 전송 예시 (개념)
+
+[외부 IP 헤더]
+ SRC Node IP: 192.168.56.101
+ DST Node IP: 192.168.56.102
+ └─ [원래 IP 패킷]
+    SRC Pod IP: 10.111.156.74
+    DST Pod IP: 10.109.131.9
+```
+
+물리/가상 노드 네트워크(Underlay)는 외부 노드 IP를 기준으로 패킷을 운반한다. 목적 노드에서 외부 헤더를 벗기면 내부 Pod IP 패킷이 전달된다. IP-in-IP 자체는 NAT가 아니며, 원래 Pod IP를 노드 IP로 바꾸는 것이 아니라 IP 헤더를 추가하여 감싸는 방식이다. CrossSubnet 설정에서는 노드의 서브넷이 다를 때만 캡슐화할 수 있다.
+
+Direct 방식에서는 tunl0가 패킷 경로에 필요하지 않다. VXLAN 방식에서는 일반적으로 vxlan.calico 인터페이스를 사용한다. tunl0가 그림에 존재하거나 실제 노드에 존재하는 것만으로 현재 모든 통신에 IP-in-IP가 적용되었다고 판단하면 안 된다.
+
+### 4. 그림과 실제 실습의 연결
+
+| 단계 | 담당 요소 |
+| --- | --- |
+| Pod를 어느 노드에 실행할지 결정 | Scheduler |
+| Pod IP 할당 및 반환 | Calico IPAM / IPAM Block |
+| Pod를 노드 네트워크에 연결 | Calico CNI / veth pair |
+| 로컬 라우팅 및 정책 설정 | Calico Felix 등의 노드 구성 요소 |
+| BGP 경로 교환 (활성 구성) | BIRD |
+| 실제 패킷 전달 | Linux 커널 |
+| Service 목적지를 Pod IP:targetPort로 변환 | kube-proxy 등 Service 데이터플레인 |
+
+Service가 아니라 Pod IP로 직접 접근하는 경우에는 일반적으로 kube-proxy의 Service DNAT가 필요하지 않다. Docker Swarm에서 공부한 overlay와 비교하면 둘 다 노드 간 컨테이너/Pod 통신을 해결하지만, Calico는 설정에 따라 캡슐화 없이도 L3 라우팅을 할 수 있다는 차이가 있다.
+
+### 5. 실제 인터페이스 및 경로 확인 (추가 실습용, 미실행)
+
+```bash
+# 현재 Pod와 배치 노드 확인
+pall
+
+# 살아 있는 일반 Pod 내부 (ip 명령이 설치된 경우)
+kubectl exec -n NAMESPACE POD_NAME -- ip -br addr
+kubectl exec -n NAMESPACE POD_NAME -- ip route
+
+# 해당 Pod가 실행되는 노드에 SSH 접속한 뒤
+ip -br link | grep '^cali'
+ip -d link show tunl0
+ip -d link show vxlan.calico
+ip route
+ip route | grep bird
+ip route get POD_IP
+
+# 클러스터의 실제 캡슐화 모드 확인
+kubectl get ippools.crd.projectcalico.org \
+  -o custom-columns='NAME:.metadata.name,CIDR:.spec.cidr,IPIP:.spec.ipipMode,VXLAN:.spec.vxlanMode'
+
+# 호스트에서 BGP 상태 확인 (BIRD 기반 구성)
+sudo calicoctl node status
+```
+
+삭제한 ip-check 대신 현재 실행 중인 Pod 이름 및 IP를 사용한다. 노드에서 ip route get으로 로컬 Pod 목적지와 다른 노드 Pod 목적지의 경로를 비교한다. `ip route | grep bird` 출력이 없었던 원인은 아직 미확인이다. 캡슐화 모드, BGP 설정, 실제 호스트의 경로를 함께 확인해야 한다.
+
+참고: [Calico networking architecture](https://docs.tigera.io/calico/latest/networking/determine-best-networking) · [Calico data path](https://docs.tigera.io/calico/latest/reference/architecture/data-path) · [Overlay networking](https://docs.tigera.io/calico/latest/networking/configuring/vxlan-ipip) · [BGP peering](https://docs.tigera.io/calico/latest/networking/configuring/bgp)
+
 ## 추가 확인 명령어 (아직 미실행)
 
 ### 노드별 블록 소유권과 IPAM 조회
