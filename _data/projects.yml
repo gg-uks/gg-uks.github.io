@@ -1,3 +1,15 @@
+- id: gamenuri-docker
+  title: "겜누리 | Docker Swarm · DevSecOps"
+  flow: [HAProxy, Nginx, MSA, DB]
+  period: "2026.12"
+  type: "4번째 팀 프로젝트 · 컨테이너 / 클라우드 인프라"
+  summary: "기존 게임 가격 비교 서비스의 VM 17대 systemd 운영을 Docker Compose 및 9노드 Swarm 환경으로 전환하고 배포·보안·관제를 설계."
+  role: "Compose/Swarm 렌더러 · IPAM/네트워크 보안 · secrets 및 CI 검증 코드 (커밋 확인)"
+  stack: [Docker, Swarm, HAProxy, Nginx, Gitea, Harbor, Trivy, Prometheus, Grafana]
+  evidence: "Swarm 9 VM · 서비스 52개 · 팀 복원 80초 · 개인 설계/구현 커밋"
+  url: "/projects/gamenuri-docker/"
+  repo: "https://github.com/gg-uks/Dokcer_Project/tree/main-snapshot-2026-12-17"
+
 - id: nat-haproxy
   title: "NAT · HAProxy · Nginx"
   flow: [Client, NAT, LB, Web]

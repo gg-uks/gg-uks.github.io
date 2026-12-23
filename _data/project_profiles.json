@@ -1,4 +1,51 @@
 {
+  "gamenuri-docker": {
+    "focus": "Docker Swarm · Network · DevSecOps",
+    "work": [
+      "Compose/Swarm 공통 설정 렌더러 및 네트워크 분리 설계",
+      "IPAM·MTU·암호화·DOCKER-USER 포트 접근 제어 후보 구현",
+      "Compose secrets 보호, Swarm 배치 설정 및 CI 검증 코드 추가"
+    ],
+    "result": "팀 검증: Swarm VM 9대 · 서비스 52개 · 복원 80초",
+    "lanes": [
+      {
+        "label": "서비스 요청",
+        "nodes": [
+          "HTTPS / HAProxy",
+          "Nginx Frontend",
+          "FastAPI 도메인 서비스 5개"
+        ]
+      },
+      {
+        "label": "배포",
+        "nodes": [
+          "Gitea Actions",
+          "Trivy",
+          "Harbor",
+          "Swarm"
+        ]
+      },
+      {
+        "label": "데이터",
+        "nodes": [
+          "MariaDB / MongoDB",
+          "Kafka",
+          "Valkey",
+          "Elasticsearch"
+        ],
+        "parallel": true
+      },
+      {
+        "label": "관제",
+        "nodes": [
+          "Alloy / Exporters",
+          "Prometheus / Loki",
+          "Grafana / Alertmanager",
+          "AI Monitor / Slack"
+        ]
+      }
+    ]
+  },
   "nat-haproxy": {
     "focus": "Linux · Network",
     "work": [
