@@ -16,7 +16,7 @@ toc_sticky: true
 
 | 번호 | 문제 | 학습 범위 | 검증 상태 |
 | --- | --- | --- | --- |
-| 01 | Redis Deployment · ClusterIP Service · CoreDNS | Services & Networking | 리소스 확인 및 역방향 DNS 조회 성공 |
+| 01 | Redis Deployment · ClusterIP Service · CoreDNS | Services & Networking | 리소스 확인 및 Pod·Service IP 역방향 DNS 조회 성공 |
 | 02 | NotReady Worker 노드 복구 | Troubleshooting | 복구 절차 정리, 실제 전후 상태 미확인 |
 
 ---
@@ -34,7 +34,7 @@ lab-ns Namespace에서 Redis Deployment를 생성하고 Service를 노출한 뒤
 - Service 유형: ClusterIP
 - Service port / targetPort: 6379 / 6379
 - 테스트용 이미지: busybox
-- Deployment, Pod, Service 상태와 주소를 확인하고 DNS 테스트를 수행한다.
+- Deployment, Pod, Service 상태와 주소를 먼저 확인하고 Pod IP 및 Service ClusterIP를 각각 역방향 DNS 조회한다.
 
 ### 정답 풀이
 
@@ -84,7 +84,7 @@ kubectl -n lab-ns get endpointslice \
 
 위 명령의 실제 출력은 아직 미확인이다. 예상 주소는 10.111.218.77:6379이며, Pod 재생성 시 현재 IP를 다시 조회한다.
 
-#### 4. 역방향 DNS 검증 (실제 성공)
+#### 4. Pod IP 및 Service IP 역방향 DNS 검증 (실제 성공)
 
 ```bash
 kubectl run dns-verify --image=busybox --restart=Never --rm -it \
@@ -111,7 +111,45 @@ pod "dns-verify" deleted from default namespace
 | default Namespace | 테스트 Pod는 Namespace를 명시하지 않아 default에 생성됨 |
 | --rm | 테스트 종료 시 임시 Pod 삭제 |
 
-즉 IP → DNS 이름(PTR) 조회에 성공했다. 이 결과는 CoreDNS 이름 해석을 검증한 것이고 Redis 애플리케이션의 TCP 통신 성공까지 입증한 것은 아니다.
+위 결과는 Pod IP → DNS 이름(PTR) 조회 성공을 보여 준다.
+
+이제 3번의 핵심 리소스 조회에서 확인한 Service ClusterIP(20.96.127.7)도 동일한 방식으로 검증한다.
+
+```bash
+kubectl run dns-verify --image=busybox --restart=Never --rm -it \
+  -- nslookup 20.96.127.7
+```
+
+실제 조회 결과 (핵심 부분):
+
+```text
+Server:         20.96.0.10
+Address:        20.96.0.10:53
+
+7.127.96.20.in-addr.arpa        name = redis-dns-svc.lab-ns.svc.cluster.local
+
+pod "dns-verify" deleted from default namespace
+```
+
+| 조회 대상 (실제 IP) | CoreDNS가 반환한 PTR 이름 | 검증 |
+| --- | --- | --- |
+| Pod IP: 10.111.218.77 | 10-111-218-77.redis-dns-svc.lab-ns.svc.cluster.local | 성공 |
+| Service IP: 20.96.127.7 | redis-dns-svc.lab-ns.svc.cluster.local | 성공 |
+
+**핵심 시험 풀이 순서:** kubectl get deploy,po,svc -o wide로 Pod IP와 Service IP를 먼저 확인한 후, BusyBox의 nslookup으로 두 IP를 각각 역방향 조회한다. 실습마다 주소가 달라질 수 있으므로 이전 IP를 그대로 암기하지 않는다.
+
+```bash
+kubectl -n lab-ns get deploy,po,svc -o wide | grep redis
+kubectl run dns-verify --image=busybox --restart=Never --rm -it -- nslookup 10.111.218.77
+kubectl run dns-verify --image=busybox --restart=Never --rm -it -- nslookup 20.96.127.7
+```
+
+실제 오류 및 경고:
+
+- 최초 실행에서 busybox를 buxybox로 잘못 입력하여 `error: timed out waiting for the condition`이 발생했다. 이미지 이름 수정 후 정상 조회했다. 당시 이미지 pull 이벤트는 제공되지 않았으므로 타임아웃의 세부 원인은 추정으로 둔다.
+- Service IP 조회 시 `couldn't attach to pod/dns-verify, falling back to streaming logs` 경고가 표시됐다. 짧게 실행되는 nslookup 컨테이너가 attach 전에 종료되었을 가능성이 있으며, 로그에 올바른 PTR 응답이 출력되고 테스트 Pod도 삭제되었으므로 DNS 검증 자체는 성공이다.
+
+두 결과 모두 IP → 이름인 역방향 DNS 검증이다. 이름 → IP 정방향 검증, 실제 Redis TCP 연결은 별도의 추가 실습이다.
 
 #### 5. 정방향 DNS 검증 (추가 연습)
 
@@ -189,6 +227,7 @@ Label/Selector는 백엔드 선택 기준이고, CoreDNS는 DNS 이름 해석을
 - [x] ClusterIP Service 생성, 6379/TCP 및 selector 확인
 - [x] Pod IP·배치 노드 확인
 - [x] BusyBox를 이용한 Pod IP 역방향 조회 및 테스트 Pod 자동 삭제 확인
+- [x] BusyBox를 이용한 Service ClusterIP 역방향 조회 및 FQDN 확인
 - [ ] EndpointSlice에서 실제 Service 백엔드 확인
 - [ ] Service DNS 정방향 조회 및 Redis PONG 응답 확인
 
