@@ -23,6 +23,7 @@ Kubernetes 2일차의 Pod 생성 및 스케줄링 학습에 이어 API 통신과
 | BIRD · BGP | BGP 사용 시 노드 간 경로 교환 및 라우팅 |
 | calicoctl | Calico의 노드, IPPool, IPAM 블록 조회 |
 | Node 확장 · 장애 대응 | VM 복제 후 Worker 가입, kube-proxy 및 Node IP 점검 |
+| CoreDNS | 내부 DNS, kube-dns Service 및 EndpointSlice |
 
 ## 강의 필기
 
@@ -847,6 +848,128 @@ kube-proxy는 DaemonSet이 관리하므로 기존 Pod를 삭제하면 새 Pod가
 
 참고: [kubelet --node-ip 옵션](https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/) · [kubeadm과 kubelet 설정 연동](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/kubelet-integration/) · [kubeadm 클러스터 구성](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/)
 
+## 실습 9. CoreDNS — Kubernetes 내부 DNS와 Service 이름 해석
+
+### 1. CoreDNS의 역할
+
+CoreDNS는 Kubernetes 내부의 DNS 서버다. Pod가 상대 서비스의 IP를 직접 기억하지 않고 Service 이름으로 접속할 수 있게 DNS 레코드를 제공한다. 일반 ClusterIP Service 이름의 A/AAAA 조회는 Service의 ClusterIP를 반환하며, Headless Service(clusterIP: None)는 준비 상태와 설정에 따른 백엔드 주소를 반환할 수 있다. CoreDNS는 Kubernetes API의 리소스 정보를 감시하고 클러스터 내부 이름을 해석한다. 외부 도메인은 Corefile의 forward 등 설정에 따라 외부 DNS로 전달할 수 있다.
+
+| 비교 대상 | 역할 |
+| --- | --- |
+| CoreDNS | Service 이름 → IP 주소 해석 (Service Discovery) |
+| Service | 안정적인 가상 접속 주소와 포트 제공 |
+| EndpointSlice | Service에 연결된 실제 백엔드 주소, 포트, 준비 상태 제공 |
+| kube-proxy | Service/EndpointSlice를 감시해 서비스 트래픽을 백엔드로 전달하는 규칙 구성 |
+| Calico | Pod IP 할당, 노드 간 Pod 통신 경로 및 네트워크 정책 구성 |
+
+CoreDNS는 DNS 질의에 응답하지 애플리케이션의 HTTP 트래픽을 직접 중계하거나 IPAM처럼 Pod IP를 할당하지 않는다.
+
+### 2. CoreDNS 실제 조회 결과
+
+```bash
+kubectl -n kube-system get po,svc,ep -l k8s-app=kube-dns -o wide
+```
+
+| 리소스 | IP | 상태 및 역할 |
+| --- | --- | --- |
+| coredns-559f6c778d-bsfqs | 10.109.131.15 | 1/1 Running, k8s-node2 |
+| coredns-559f6c778d-pzd52 | 10.109.131.12 | 1/1 Running, k8s-node2 |
+| Service/kube-dns | 20.96.0.10 | ClusterIP, selector: k8s-app=kube-dns |
+
+kube-dns라는 Service 이름은 기존 DNS 구현과의 호환성을 위해 CoreDNS를 사용하는 클러스터에서도 유지된다. 20.96.0.10은 Service CIDR(20.96.0.0/16)의 주소이며, 두 DNS Pod의 IP는 Calico가 관리하는 Pod CIDR(10.96.0.0/12)과 Node2의 10.109.131.0/26 블록에 속한다.
+
+| Service 포트 | 용도 |
+| --- | --- |
+| 53/UDP | 일반적인 DNS 질의 |
+| 53/TCP | TCP DNS 질의 및 UDP에서 처리하기 어려운 응답 등 |
+| 9153/TCP | CoreDNS Prometheus 메트릭 수집 (/metrics) |
+
+Endpoints 출력에서 10.109.131.12:9153, 10.109.131.15:9153, 10.109.131.12:53 및 추가 항목이 표시되었다. 두 DNS Pod와 Service의 연결 정보가 등록되어 있음을 확인했다. 포트와 프로토콜의 상세 매핑은 EndpointSlice를 조회하여 확인한다.
+
+### 3. Endpoints API deprecation 대응
+
+실제 경고:
+
+```text
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+```
+
+기존 ep(Endpoints)는 조회가 가능했지만 Kubernetes 1.33부터 deprecated API로 안내된다. 앞으로는 EndpointSlice를 사용한다. EndpointSlice에는 Service 이름을 나타내는 kubernetes.io/service-name Label이 사용되므로 별도로 조회한다.
+
+```bash
+# 권장 조회 (추가 실습)
+kubectl -n kube-system get po,svc -l k8s-app=kube-dns -o wide
+kubectl -n kube-system get endpointslices \
+  -l kubernetes.io/service-name=kube-dns -o wide
+kubectl -n kube-system get endpointslices \
+  -l kubernetes.io/service-name=kube-dns -o yaml
+```
+
+### 4. DNS 질의 흐름 (현재 실습 주소를 이용한 개념도)
+
+일반 Pod의 dnsPolicy가 ClusterFirst인 경우 kubelet은 설정된 클러스터 DNS 주소와 검색 도메인 정보를 컨테이너에 제공한다. 이 환경에서는 kube-dns Service(20.96.0.10)가 DNS 접속점이다. 실제 Pod의 /etc/resolv.conf를 확인해 DNS 서버 주소와 도메인을 검증한다.
+
+```text
+[애플리케이션 Pod]
+     │ DNS 질의: mynode-svc.lab-ns
+     ▼
+[kube-dns Service 20.96.0.10:53]
+     │ EndpointSlice 기반 kube-proxy의 서비스 전달 규칙
+     ├──► CoreDNS Pod 10.109.131.15:53
+     └──► CoreDNS Pod 10.109.131.12:53
+     │
+     ▼ DNS 응답: 20.96.22.225 (기존 mynode-svc ClusterIP 기준)
+
+[애플리케이션 Pod]
+     │ 별도의 HTTP 연결: 20.96.22.225:9000
+     ▼
+[mynode-svc Service]
+     │ kube-proxy의 서비스 전달 규칙
+     ▼
+[mynode-pod 10.111.156.75:8000] (실습 6의 기존 주소 예시)
+```
+
+DNS 질의와 애플리케이션 통신은 별개다. 일반 ClusterIP Service의 DNS 레코드는 Pod IP가 변경되어도 Service가 유지되는 한 같은 Service IP를 제공할 수 있다. DNS가 성공해도 준비된 백엔드가 없거나 앱이 포트에 리스닝하지 않으면 실제 연결은 실패할 수 있다. 위 예시는 앞선 실습의 Service와 Pod 주소를 사용했으며 DNS 및 HTTP 실측 결과가 아니다.
+
+### 5. Service 이름 규칙 및 DNS 확인 (추가 실습, 아직 미실행)
+
+클러스터 도메인이 기본값 cluster.local이라고 가정하면 FQDN(정규화된 도메인 이름)은 Service명.Namespace명.svc.cluster.local 형태다.
+
+| 호출하는 Pod 위치 | Service 이름 사용 예시 |
+| --- | --- |
+| 같은 Namespace(lab-ns) | mynode-svc |
+| 다른 Namespace | mynode-svc.lab-ns |
+| FQDN | mynode-svc.lab-ns.svc.cluster.local |
+
+```bash
+# DNS 테스트용 임시 Pod 생성 (default Namespace)
+kubectl run dns-check --image=busybox:1.36 \
+  --restart=Never --command -- sleep 3600
+kubectl wait --for=condition=Ready pod/dns-check --timeout=90s
+
+# Pod에 설정된 DNS 정보 확인
+kubectl exec dns-check -- cat /etc/resolv.conf
+
+# 기본 Kubernetes Service 및 이전 실습의 Service 이름 조회
+kubectl exec dns-check -- nslookup kubernetes.default
+kubectl exec dns-check -- nslookup mynode-svc.lab-ns
+
+# 실제 CoreDNS 설정과 kube-dns Service 조회
+kubectl -n kube-system get configmap coredns -o yaml
+kubectl -n kube-system get svc kube-dns -o wide
+
+# 테스트 종료
+kubectl delete pod dns-check
+```
+
+예상: /etc/resolv.conf의 nameserver가 20.96.0.10으로 표시되고, 이전 실습의 mynode-svc Service가 기존 ClusterIP로 남아 있으면 해당 이름 조회 시 20.96.22.225가 반환된다. search 도메인은 실제 설정을 확인한다. Service의 현재 상태와 DNS 질의 성공 여부는 추가 검증한다.
+
+### 6. 운영 관점
+
+DNS Pod가 2개 모두 Ready 상태였지만 동일한 k8s-node2에 배치된 점에 유의한다. 해당 노드 장애 시 DNS 서비스 중단 위험이 있으므로 운영 환경에서는 스케줄링 분산(예: topologySpreadConstraints 또는 Pod anti-affinity)과 충분한 노드 자원을 확인하는 것이 좋다. 또한 kube-dns Service 동작에는 노드의 Service 전달 규칙이 필요하므로 kube-proxy 장애 실습과 연결하여 DNS 및 일반 Service 통신을 구분해 점검한다.
+
+참고: [Kubernetes DNS for Services and Pods](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/) · [DNS 장애 진단](https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/) · [CoreDNS 설정](https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/) · [CoreDNS Prometheus plugin](https://coredns.io/plugins/metrics/)
+
 ## 추가 확인 명령어 (아직 미실행)
 
 ### 노드별 블록 소유권과 IPAM 조회
@@ -890,6 +1013,8 @@ kubectl get bgppeers.crd.projectcalico.org -o yaml
 - [x] Node3 kube-proxy의 IP 변경 로그 확인 및 kubelet Node IP 고정 적용 보고
 - [ ] Node IP 고정 후 kube-proxy Running 및 Service 통신 최종 검증
 - [ ] Service/EndpointSlice/Pod IP·포트 비교 및 실제 통신 검증
+- [x] CoreDNS 2개 Pod, kube-dns Service IP·포트 및 기존 Endpoints 확인
+- [ ] CoreDNS EndpointSlice 및 테스트 Pod 내부 DNS 조회 확인
 
 **핵심 정리:** Scheduler는 Pod 배치 노드를 선택하고, Calico IPAM은 IP 주소를 할당하며, Calico 네트워크는 Pod 간 통신 경로를 구성한다. Service와 EndpointSlice는 접근점 및 백엔드 목록을 제공하고 kube-proxy는 설정된 모드에 따라 Service 트래픽 전달 규칙을 동기화한다.
 
