@@ -230,6 +230,56 @@ IP Pool: 10.96.0.0/12
  나머지: 아직 블록으로 할당되지 않은 주소 영역 등
 ```
 
+## 실습 5. Pod 생성·삭제에 따른 IPAM 할당 및 반환 검증
+
+IPAM 블록이 실제로 Pod의 IP 주소를 관리하는 데 활용되는지 ip-check Pod의 생명주기와 연결하여 확인했다. IPAM이 할당/회수를 수행하며, 블록(CIDR)은 주소를 관리하는 단위이다.
+
+### 1. ip-check 생성 후 상태 확인 (실제 결과)
+
+```text
+NAME       READY   STATUS    RESTARTS   AGE   IP              NODE
+ip-check   1/1     Running   0          34s   10.111.156.74    k8s-node1
+```
+
+Pod가 k8s-node1에 배치되어 10.111.156.74를 할당받았다. IP가 속한 범위는 10.111.156.64/26 (10.111.156.64–127)이다. Pod를 생성한 정확한 명령 및 이미지는 제공된 로그에 없어서 임의로 기록하지 않는다.
+
+```bash
+kubectl -n kube-system exec calicoctl -- calicoctl ipam show --show-blocks
+```
+
+전체 IPPool 사용량은 17개에서 18개로, 해당 블록 사용량은 5개에서 6개로 증가했다. 나머지 3개 블록은 변하지 않았다.
+
+### 2. ip-check 삭제 후 확인 (실제 수행)
+
+```bash
+kubectl delete po ip-check
+kubectl -n kube-system exec calicoctl -- calicoctl ipam show --show-blocks
+```
+
+```text
+pod "ip-check" deleted from default namespace
+```
+
+| 대상 | 생성 전 | 생성 후 | 삭제 후 |
+| --- | ---: | ---: | ---: |
+| IP Pool 10.96.0.0/12 사용량 | 17 | 18 | 17 |
+| 10.101.131.128/26 사용량 | 1 | 1 | 1 |
+| 10.109.131.0/26 사용량 | 6 | 6 | 6 |
+| 10.111.156.64/26 사용량 | 5 (8%) | 6 (9%) | 5 (8%) |
+| 10.111.218.64/26 사용량 | 5 | 5 | 5 |
+| 10.111.156.64/26 미사용 주소 | 59 | 58 | 59 |
+
+```text
+Pod 생성 → Scheduler가 node1 배치 → Calico IPAM이 IP 할당
+                                        ↓
+                          10.111.156.64/26: 5 → 6
+                                        ↓
+Pod 삭제 → CNI 네트워크 정리 → Calico IPAM이 IP 반환
+                          10.111.156.64/26: 6 → 5
+```
+
+**검증 결론:** ip-check 생성·삭제에 따라 해당 블록 및 IPPool의 사용량이 각각 1씩 증가했다가 원래 값으로 돌아왔다. 따라서 Pod IP의 동적 할당과 반환을 실습에서 확인했다. 블록 자체는 삭제되지 않았으며 반환받은 주소는 재할당할 수 있는 상태가 된다. 블록 소유 노드 확인은 BlockAffinity 조회, 특정 주소 할당 여부 확인은 calicoctl ipam show --ip=10.111.156.74로 별도 검증할 수 있다(아직 미실행).
+
 ## 추가 확인 명령어 (아직 미실행)
 
 ### 노드별 블록 소유권과 IPAM 조회
@@ -263,6 +313,7 @@ kubectl get bgppeers.crd.projectcalico.org -o yaml
 - [x] 호스트 calicoctl 설치 및 별도 calicoctl Pod 배포
 - [x] IP Pool 10.96.0.0/12에서 17개 주소 사용 확인
 - [x] /26 블록 4개와 각 IP 사용량 조회
+- [x] ip-check Pod 생성·삭제로 IPAM 할당 및 반환 검증 (17 → 18 → 17)
 - [ ] 호스트 CLI, Pod CLI와 Calico 클러스터 버전 일치 여부 확인
 - [ ] BlockAffinity로 소유 노드 확인 및 IP borrowing 여부 확인
 - [ ] BIRD/BGP 실제 활성 상태와 노드별 라우팅 검증
