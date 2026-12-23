@@ -35,6 +35,7 @@ lab-ns Namespace에서 Redis Deployment를 생성하고 Service를 노출한 뒤
 - Service port / targetPort: 6379 / 6379
 - 테스트용 이미지: busybox
 - Deployment, Pod, Service 상태와 주소를 먼저 확인하고 Pod IP 및 Service ClusterIP를 각각 역방향 DNS 조회한다.
+- 두 조회 결과를 시험 지정 경로의 텍스트 파일에 각각 저장한다.
 
 ### 정답 풀이
 
@@ -151,6 +152,31 @@ kubectl run dns-verify --image=busybox --restart=Never --rm -it -- nslookup 20.9
 
 두 결과 모두 IP → 이름인 역방향 DNS 검증이다. 이름 → IP 정방향 검증, 실제 Redis TCP 연결은 별도의 추가 실습이다.
 
+### CKA 필수 제출 연습: 두 역방향 DNS 조회 결과를 텍스트 파일로 저장
+
+Pod IP와 Service IP를 조회한 뒤 시험에서 지정한 각각의 경로에 nslookup 결과를 리다이렉션으로 저장한다. 아래 파일명은 실습용 예시이며, 시험 지시의 경로를 우선한다.
+
+```bash
+# Pod IP 조회 결과
+kubectl run dns-verify --image=busybox --restart=Never --rm -i \
+  -- nslookup 10.111.218.77 > redis-pod-dns.txt
+
+# Service ClusterIP 조회 결과
+kubectl run dns-verify --image=busybox --restart=Never --rm -i \
+  -- nslookup 20.96.127.7 > redis-service-dns.txt
+
+# 두 파일 확인
+cat redis-pod-dns.txt
+cat redis-service-dns.txt
+```
+
+| 제출 파일 (예시) | 예상 핵심 결과 |
+| --- | --- |
+| redis-pod-dns.txt | 77.218.111.10.in-addr.arpa → 10-111-218-77.redis-dns-svc.lab-ns.svc.cluster.local |
+| redis-service-dns.txt | 7.127.96.20.in-addr.arpa → redis-dns-svc.lab-ns.svc.cluster.local |
+
+> 표준 출력 리다이렉션(>)은 파일을 생성하거나 덮어쓰고, >>는 기존 파일에 내용을 추가한다. 파일이 마스터의 현재 디렉터리에 생성되므로 지정된 경로가 있으면 그 경로를 사용한다. 파일 저장 시에는 -t 없이 -i로 실행한다. 두 역방향 조회 자체는 실제 성공했지만, 파일 생성 및 내용 확인 출력은 아직 제공되지 않았다.
+
 #### 5. 정방향 DNS 검증 (추가 연습)
 
 ```bash
@@ -173,8 +199,8 @@ kubectl run dns-verify --image=busybox:1.36 --restart=Never --rm -it \
 
 ```bash
 kubectl run dns-verify --image=busybox:1.36 --restart=Never --rm -i \
-  -- nslookup redis-dns-svc.lab-ns.svc.cluster.local > redis-service-dns.txt
-cat redis-service-dns.txt
+  -- nslookup redis-dns-svc.lab-ns.svc.cluster.local > redis-service-forward.txt
+cat redis-service-forward.txt
 ```
 
 #### 6. 실제 Redis 접속 검증 (추가 연습)
@@ -228,6 +254,7 @@ Label/Selector는 백엔드 선택 기준이고, CoreDNS는 DNS 이름 해석을
 - [x] Pod IP·배치 노드 확인
 - [x] BusyBox를 이용한 Pod IP 역방향 조회 및 테스트 Pod 자동 삭제 확인
 - [x] BusyBox를 이용한 Service ClusterIP 역방향 조회 및 FQDN 확인
+- [ ] 두 역방향 조회 결과를 각각 텍스트 파일로 리다이렉션하고 내용 확인
 - [ ] EndpointSlice에서 실제 Service 백엔드 확인
 - [ ] Service DNS 정방향 조회 및 Redis PONG 응답 확인
 
