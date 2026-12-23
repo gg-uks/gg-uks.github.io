@@ -22,6 +22,7 @@ Kubernetes 2일차의 Pod 생성 및 스케줄링 학습에 이어 API 통신과
 | Calico CNI · IPAM | Pod 네트워크와 IP 주소 할당 |
 | BIRD · BGP | BGP 사용 시 노드 간 경로 교환 및 라우팅 |
 | calicoctl | Calico의 노드, IPPool, IPAM 블록 조회 |
+| Node 확장 · 장애 대응 | VM 복제 후 Worker 가입, kube-proxy 및 Node IP 점검 |
 
 ## 강의 필기
 
@@ -651,6 +652,201 @@ curl --connect-timeout 3 http://192.168.56.101:9000
 
 참고: [Kubernetes Service](https://kubernetes.io/docs/concepts/services-networking/service/) · [EndpointSlice](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/) · [Container images](https://kubernetes.io/docs/concepts/containers/images/) · [externalIPs deprecation](https://kubernetes.io/blog/2026/05/14/kubernetes-v1-36-deprecation-and-removal-of-service-externalips/)
 
+## 실습 7. Worker Node4 추가 및 IPAM 블록 확장
+
+### 1. VM 복제 후 클러스터 재가입
+
+기존 k8s-node3 VM을 복제하여 k8s-node4를 추가했다. 복제된 VM은 호스트 이름과 IP 주소뿐 아니라 기존 kubelet 설정, 인증서 등이 남을 수 있으므로 독립 노드로 가입하기 전에 확인해야 한다.
+
+| 발생한 문제 | 원인 및 조치 |
+| --- | --- |
+| systemctl set hostname 오류 | 호스트 이름 변경 명령은 hostnamectl set-hostname |
+| node4에서 kubeadm token create 실패 | 관리용 kubeconfig가 없는 Worker에서 실행함. 토큰 생성은 Control Plane에서 실행 |
+| IsPrivilegedUser | kubeadm join에 root 권한 필요 |
+| kubelet.conf 및 ca.crt가 이미 존재, 10250 포트 사용 중 | 복제된 기존 노드의 kubeadm/kubelet 구성이 남아 있음 |
+
+재현 절차 (기존 클러스터에서 사용 중인 원본 노드는 초기화하지 않는다):
+
+```bash
+# 새로 복제한 VM(k8s-node4)에서만
+sudo hostnamectl set-hostname k8s-node4
+hostname
+ip -br addr
+# IP, 호스트 이름, MAC 주소 및 기존 클러스터 참여 여부 확인 후
+sudo systemctl stop kubelet
+sudo kubeadm reset -f
+
+# Control Plane(k8s-mastar)에서 새 가입 명령 생성
+sudo kubeadm token create --print-join-command
+
+# 새 Worker에서 출력된 join 명령을 sudo로 실행
+# sudo kubeadm join 192.168.56.100:6443 --token <TOKEN> --discovery-token-ca-cert-hash sha256:<HASH>
+```
+
+실제 가입 토큰은 인증 정보이므로 기록에서 제외한다. 노출된 토큰은 폐기하고 필요할 때 새로 발급한다. kubeadm reset은 로컬 kubeadm 구성의 초기화를 위한 명령이며 CNI 설정 및 네트워크 규칙 등 모든 흔적을 정리하는 것은 아니다. 이미 정상 가입된 노드의 단일 Pod 장애에 무조건 사용하는 명령이 아니다.
+
+### 2. 가입 및 Calico 확장 확인 (실제 결과)
+
+```bash
+kubectl get nodes -o wide
+pall | grep k8s-node4
+kubectl get blockaffinities.crd.projectcalico.org \
+  -o custom-columns='NODE:.spec.node,CIDR:.spec.cidr'
+```
+
+| 노드 | Internal IP | Node 상태 | Calico IPAM Block |
+| --- | --- | --- | --- |
+| k8s-mastar | 192.168.56.100 | Ready | 10.101.131.128/26 |
+| k8s-node1 | 192.168.56.101 | Ready | 10.111.156.64/26 |
+| k8s-node2 | 192.168.56.102 | Ready | 10.109.131.0/26 |
+| k8s-node3 | 192.168.56.103 | Ready | 10.111.218.64/26 |
+| k8s-node4 | 192.168.56.104 | Ready | 10.98.122.64/26 |
+
+Node4의 calico-node 및 kube-proxy Pod는 1/1 Running 상태였다. node-exporter Pod도 생성됐으며 IP는 10.111.218.75로 표시됐다. 이 주소는 Node3 소유 블록 범위에 있으므로 IP borrowing 가능성이 있으나 실제 할당 원인은 별도 확인한다. /26은 64개 주소를 가진 블록 크기이고, 노드가 필요에 따라 추가 블록을 할당받을 수도 있다.
+
+## 실습 8. 장애 대응 — kube-proxy CrashLoopBackOff 및 Node IP 고정
+
+### 1. 장애 발견
+
+Node4 가입 후 전체 구성 요소를 조회하는 과정에서 Node3의 kube-proxy만 비정상인 것을 발견했다.
+
+```bash
+# Control Plane
+pall | grep kube-proxy
+```
+
+| 노드 | kube-proxy IP | READY | STATUS |
+| --- | --- | --- | --- |
+| k8s-mastar | 192.168.56.100 | 1/1 | Running |
+| k8s-node1 | 192.168.56.101 | 1/1 | Running |
+| k8s-node2 | 192.168.56.102 | 1/1 | Running |
+| k8s-node3 | 10.0.2.15 | 0/1 | CrashLoopBackOff (재시작 4회) |
+| k8s-node4 | 192.168.56.104 | 1/1 | Running |
+
+CrashLoopBackOff는 컨테이너가 반복 종료되어 Kubernetes가 재시작 대기 시간을 늘리고 있다는 상태 표시다. 모든 노드가 Ready여도 개별 시스템 Pod에 장애가 발생할 수 있다. kube-proxy는 일반적으로 hostNetwork를 사용하며 각 노드에서 Service와 EndpointSlice를 감시하고 서비스 전달 규칙을 동기화한다.
+
+### 2. Node3의 네트워크 확인 (실제 결과)
+
+```bash
+# k8s-node3
+ip -br addr
+ip route
+```
+
+| 인터페이스 | IP 또는 연결 대상 | 역할 |
+| --- | --- | --- |
+| enp0s3 | 10.0.2.15/24 | VirtualBox NAT, 인터넷 연결 |
+| enp0s8 | 192.168.56.103/24 | Host-only, 노드 간 통신 |
+| tunl0 | 10.111.218.64/32 | Calico IP-in-IP 터널 |
+| calia62e99824c0 | 10.111.218.74로 향하는 호스트 경로 | Pod 연결용 veth |
+| docker0 | 172.17.0.1/16 (DOWN) | Docker 브리지 |
+
+실제 라우팅 테이블 중 주요 경로:
+
+```text
+default via 10.0.2.2 dev enp0s3
+10.98.122.64/26 via 192.168.56.104 dev tunl0 proto 80 onlink mtu 1480
+10.101.131.128/26 via 192.168.56.100 dev tunl0 proto 80 onlink mtu 1480
+10.109.131.0/26 via 192.168.56.102 dev tunl0 proto 80 onlink mtu 1480
+10.111.156.64/26 via 192.168.56.101 dev tunl0 proto 80 onlink mtu 1480
+blackhole 10.111.218.64/26 proto 80
+10.111.218.74 dev calia62e99824c0 scope link metric 1024
+192.168.56.0/24 dev enp0s8
+```
+
+Node4의 새로운 IPAM 블록(10.98.122.64/26)도 Node3 라우팅 테이블에 반영되었다. blackhole 블록 경로가 존재해도 실제 Pod의 더 구체적인 경로가 우선한다. 전체 Calico 데이터플레인 정상 여부나 BGP 피어 연결은 별도의 통신·BGP 조회로 검증한다.
+
+### 3. 이전 로그 분석 (실제 확인)
+
+```bash
+# Control Plane
+kubectl get node k8s-node3 -o wide
+kubectl logs -n kube-system kube-proxy-tgthl --previous
+```
+
+Node3는 Ready, INTERNAL-IP는 192.168.56.103으로 조회되었다. 이전 kube-proxy 로그의 핵심 부분:
+
+```text
+"Successfully retrieved NodeIPs" NodeIPs=["192.168.56.103"]
+"Using iptables Proxier"
+"NodeIPs changed for the node" node="k8s-node3"
+newNodeIPs=["10.0.2.15"] oldNodeIPs=["192.168.56.103"]
+```
+
+- 확인된 사실: kube-proxy가 Node IP의 192.168.56.103 → 10.0.2.15 변경을 감지했다. 현재 조회 시점에는 주소가 다시 192.168.56.103으로 표시됐다.
+- 원인 추정: 두 NIC를 가진 VM에서 kubelet의 Node IP 자동 선택 결과가 달라졌을 가능성이 높다. 기본 경로는 NAT 인터페이스에 있다.
+- VM 복제, 재부팅, DHCP 및 NIC 초기화 타이밍은 영향을 줄 수 있는 요인이지만 이번 장애를 직접 유발했다는 증거는 없다.
+- nodePortAddresses is unset 경고는 NodePort의 허용 주소 범위 관련 설정 경고이며 단독 종료 원인으로 단정하지 않는다.
+- 정확한 종료 원인 및 exit code는 Pod의 lastState.terminated와 이벤트를 추가 확인해야 한다.
+
+```text
+VM k8s-node3
+ ├─ enp0s3: 10.0.2.15      (NAT / 기본 경로)
+ └─ enp0s8: 192.168.56.103 (노드 간 통신)
+            ↓
+       kubelet: Node IP 자동 선택
+            ↓
+       API Server: Node 주소 변경
+            ↓
+       kube-proxy: Node IP 변경 감지
+            ↓
+       반복 재시작과 관련 가능성 (종료 원인 추가 검증)
+```
+
+### 4. 왜 이번에는 Node IP를 직접 지정했는가?
+
+기존에는 자동 선택이 의도한 주소로 동작했기 때문에 직접 지정할 필요가 없었다. 이번에는 Node IP 변경 로그가 확인되었고 실제 kubelet 프로세스에 --node-ip 옵션이 없었다.
+
+```bash
+# k8s-node3 (실제 실행)
+ps -ef | grep '[k]ubelet'
+sudo cat /etc/default/kubelet
+```
+
+자동 선택을 사용해도 정상 동작할 수 있으므로 모든 Kubernetes 환경에서 --node-ip가 반드시 필요한 것은 아니다. 다만 NAT와 Host-only를 같이 사용하는 이 실습에서는 노드 간 통신에 사용할 주소를 고정해 자동 선택으로 인한 주소 변경 가능성을 줄이기로 했다. VM NIC의 기존 IP나 기본 게이트웨이는 수정하지 않는다.
+
+### 5. 조치 — kubelet의 Node IP 지정 (사용자 적용 보고)
+
+```bash
+# k8s-node3에서만
+sudo vi /etc/default/kubelet
+```
+
+```bash
+KUBELET_EXTRA_ARGS="--node-ip=192.168.56.103"
+```
+
+기존 KUBELET_EXTRA_ARGS 옵션이 있다면 유지하면서 --node-ip만 추가하거나 수정한다. kubeadm의 DEB 패키지 기본 systemd 구성은 /etc/default/kubelet의 KUBELET_EXTRA_ARGS를 마지막 인자로 전달한다.
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl restart kubelet
+ps -ef | grep '[k]ubelet'
+```
+
+Node IP 고정 적용을 완료했다고 보고했으나 변경 후 실제 프로세스 출력 및 kube-proxy 상태는 아직 제공되지 않았다.
+
+### 6. 복구 확인 및 후속 대응 (추가 검증)
+
+```bash
+# Control Plane
+kubectl get node k8s-node3 -o wide
+pall | grep kube-proxy
+
+# 기존 Pod가 아직 CrashLoopBackOff라면 삭제 전에 추가 원인 확인
+kubectl -n kube-system describe pod kube-proxy-tgthl
+kubectl -n kube-system get pod kube-proxy-tgthl \
+  -o jsonpath='{.status.containerStatuses[0].lastState.terminated}{"\n"}'
+
+# Node3 IP가 정상인데도 기존 Pod가 계속 실패할 때만 해당 Pod 재생성
+kubectl -n kube-system delete pod kube-proxy-tgthl
+kubectl -n kube-system get pods -o wide -w
+```
+
+kube-proxy는 DaemonSet이 관리하므로 기존 Pod를 삭제하면 새 Pod가 생성된다. 정상 복구 기준은 Node3 Ready, INTERNAL-IP 192.168.56.103, 해당 kube-proxy 1/1 Running이며 실제 Service 접근 테스트로 기능을 추가 검증한다. 이 조치의 핵심은 전체 클러스터 재초기화가 아니라 장애가 있는 노드의 설정과 구성 요소만 점검하고 복구하는 것이다.
+
+참고: [kubelet --node-ip 옵션](https://kubernetes.io/docs/reference/command-line-tools-reference/kubelet/) · [kubeadm과 kubelet 설정 연동](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/kubelet-integration/) · [kubeadm 클러스터 구성](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/)
+
 ## 추가 확인 명령어 (아직 미실행)
 
 ### 노드별 블록 소유권과 IPAM 조회
@@ -686,8 +882,13 @@ kubectl get bgppeers.crd.projectcalico.org -o yaml
 - [x] /26 블록 4개와 각 IP 사용량 조회
 - [x] ip-check Pod 생성·삭제로 IPAM 할당 및 반환 검증 (17 → 18 → 17)
 - [ ] 호스트 CLI, Pod CLI와 Calico 클러스터 버전 일치 여부 확인
-- [ ] BlockAffinity로 소유 노드 확인 및 IP borrowing 여부 확인
-- [ ] BIRD/BGP 실제 활성 상태와 노드별 라우팅 검증
+- [x] BlockAffinity로 5개 노드의 소유 IPAM 블록 확인
+- [ ] Node4의 Pod IP borrowing 여부 확인
+- [x] Node3 라우팅 테이블에서 Node4 IPAM 블록 경로 확인
+- [ ] BIRD/BGP 실제 활성 상태와 노드별 통신 추가 검증
+- [x] Node4 확장 후 5개 Node Ready 확인
+- [x] Node3 kube-proxy의 IP 변경 로그 확인 및 kubelet Node IP 고정 적용 보고
+- [ ] Node IP 고정 후 kube-proxy Running 및 Service 통신 최종 검증
 - [ ] Service/EndpointSlice/Pod IP·포트 비교 및 실제 통신 검증
 
 **핵심 정리:** Scheduler는 Pod 배치 노드를 선택하고, Calico IPAM은 IP 주소를 할당하며, Calico 네트워크는 Pod 간 통신 경로를 구성한다. Service와 EndpointSlice는 접근점 및 백엔드 목록을 제공하고 kube-proxy는 설정된 모드에 따라 Service 트래픽 전달 규칙을 동기화한다.
