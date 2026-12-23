@@ -417,6 +417,240 @@ sudo calicoctl node status
 
 참고: [Calico networking architecture](https://docs.tigera.io/calico/latest/networking/determine-best-networking) · [Calico data path](https://docs.tigera.io/calico/latest/reference/architecture/data-path) · [Overlay networking](https://docs.tigera.io/calico/latest/networking/configuring/vxlan-ipip) · [BGP peering](https://docs.tigera.io/calico/latest/networking/configuring/bgp)
 
+## 실습 6. Node.js 이미지 → Pod → Service → EndpointSlice
+
+### 1. Node.js 애플리케이션 및 Docker 이미지 확인
+
+실습 앱은 8000번에서 HTTP 요청을 받아 문자열을 반환하는 Node.js 웹 서버다. Bash에 JavaScript 코드를 직접 입력하면 syntax error가 발생하므로 Node.js REPL 또는 JavaScript 파일로 실행해야 한다.
+
+```javascript
+const http = require('http');
+
+http.createServer((req, res) => {
+    res.setHeader('Content-Type', 'text/plain');
+    res.end("Welcome to MY Kubernetes~! by namguk.\n");
+}).listen(8000, '0.0.0.0');
+```
+
+Docker에서 node:21-slim 기반 컨테이너 runapp-nodejs의 포트가 8000:8000으로 매핑된 것을 확인했지만 처음에는 curl 연결에 실패했다. 경량 이미지 내부에서 ps가 설치되어 있지 않아 호스트에서 docker top으로 확인했다.
+
+```bash
+docker top runapp-nodejs
+docker logs runapp-nodejs
+```
+
+docker top의 CMD는 node였으며, REPL에 서버 코드를 입력한 뒤 종료하자 컨테이너가 중지된 상태로 확인됐다. 포트를 publish하는 것만으로 HTTP 서버가 실행되지는 않으며, REPL 대신 앱 파일을 컨테이너의 주 프로세스로 실행하는 방식이 재현성과 지속 실행에 적합하다. Docker 컨테이너가 최종적으로 HTTP 응답에 성공했다는 출력은 별도로 제공되지 않았다.
+
+실제 이미지 목록:
+
+| 이미지 | 이미지 ID | 디스크 사용량 | 콘텐츠 크기 |
+| --- | --- | ---: | ---: |
+| namguk/mynode:1.0 | 4019fc714ac7 | 295MB | 73.1MB |
+| node:21-slim | dfc05dee209a | 295MB | 73.1MB |
+
+마스터에서 docker images로 이미지를 확인했다. Docker 로컬 이미지 저장소와 Worker의 Kubernetes CRI 런타임 이미지 저장소는 자동으로 공유된다고 가정하지 않는다. Pod가 배치될 노드의 런타임에 이미지가 있거나 해당 노드가 접근 가능한 레지스트리에서 내려받을 수 있어야 한다. 실제 이미지 빌드·push·pull 명령과 imageID는 제공되지 않아 별도 검증 대상으로 둔다.
+
+### 2. Pod 매니페스트 작성 및 생성
+
+파일: mynode-pod.yaml
+
+제공된 필기에서 kind의 소문자 표기와 주석 처리된 본문을 수정하여 실행 가능한 형태로 정리했다. 아래는 수정된 매니페스트 예시이며 새 실습에서는 lab-ns Namespace와 이미지 접근 가능 여부를 먼저 확인한다.
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: mynode-pod
+  namespace: lab-ns
+  labels:
+    app: run
+spec:
+  containers:
+    - name: mynode-container
+      image: namguk/mynode:1.0
+      ports:
+        - containerPort: 8000
+```
+
+| 작성 항목 | 역할 |
+| --- | --- |
+| apiVersion: v1 | Core API 그룹의 버전 |
+| kind: Pod | 생성할 리소스 종류. 대소문자를 정확히 구분 |
+| metadata.name | Pod 리소스 이름 |
+| metadata.namespace | 리소스가 속하는 Namespace |
+| labels: app: run | Service selector 등이 Pod를 찾을 때 사용하는 Label |
+| containers.name | Pod 내부 컨테이너 이름 |
+| containers.image | 실행할 컨테이너 이미지 |
+| containerPort: 8000 | 앱의 컨테이너 내부 포트 선언. 실제 리스닝/외부 공개와 별개 |
+
+실제 최초 실행 오류:
+
+```text
+Error from server (BadRequest): error when creating "mynode-pod.yaml": pod in version "v1" cannot be handled as a Pod: no kind "pod" is registered for version "v1" in scheme "pkg/api/legacyscheme/scheme.go:30"
+```
+
+원인: kind: pod로 작성하여 Kubernetes API가 해당 종류를 인식하지 못했다. 정식 리소스 종류는 Pod(P 대문자)다. YAML의 #으로 시작하는 행은 주석이므로 실제 매니페스트의 apiVersion, metadata, spec도 주석이 아니어야 한다.
+
+```bash
+vi mynode-pod.yaml
+kubectl apply -f mynode-pod.yaml
+```
+
+```text
+pod/mynode-pod created
+```
+
+실제 조회:
+
+```bash
+pall | grep lab-ns
+kubectl -n lab-ns get po -o wide
+```
+
+| Pod | READY | STATUS | IP | NODE |
+| --- | --- | --- | --- | --- |
+| mynode-pod | 1/1 | Running | 10.111.156.75 | k8s-node1 |
+| myweb | 1/1 | Running | 10.109.131.11 | k8s-node2 |
+
+pall wide 명령은 오류가 났다. pall 자체가 kubectl get pods -A -o wide이므로 뒤의 wide가 포드 리소스 이름으로 해석되고, 전체 Namespace에서 이름으로 리소스를 조회할 수 없어 실패했다. pall 또는 kubectl -n lab-ns get po -o wide를 사용한다.
+
+### 3. Pod IP 직접 접속 검증 (실제 성공)
+
+마스터에서 다음 명령을 실행했다.
+
+```bash
+curl 10.111.156.75:8000
+```
+
+```text
+Welcome to MY Kubernetes~! by namguk.
+```
+
+실제 mynode-pod가 node1에서 실행되고 해당 IP:8000으로 HTTP 요청에 응답했다. 마스터에서 Worker node1의 Pod로 직접 접근할 수 있는 경로와 애플리케이션의 8000번 포트 리스닝을 확인한 결과다. Service나 kube-proxy의 Service 주소 변환을 거치지 않는 Pod IP 직접 통신이며, 이 결과만으로 BGP/IP-in-IP/VXLAN 중 어느 방식인지 확정하지 않는다.
+
+### 4. ClusterIP Service 작성 및 생성
+
+파일: mynode-svc.yaml (제공된 실습 원본)
+
+```yaml
+kind: Service
+apiVersion: v1
+metadata:
+  name: mynode-svc
+  namespace: lab-ns
+spec:
+  selector:
+    app: run
+  ports:
+    - protocol: TCP
+      port: 9000
+      targetPort: 8000
+  externalIPs:
+    - 192.168.56.101
+```
+
+| 작성 항목 | 역할 |
+| --- | --- |
+| kind: Service | 안정적인 접속점 제공 |
+| namespace: lab-ns | Service와 selector로 선택할 Pod가 속한 Namespace |
+| selector.app: run | Label app=run인 Pod 선택 |
+| protocol: TCP | 서비스 전송 프로토콜 |
+| port: 9000 | Service로 들어오는 목적지 포트 |
+| targetPort: 8000 | 실제 Node.js 앱이 리스닝하는 백엔드 목적지 포트 |
+| externalIPs | 실습에서 지정한 추가 외부 접속 주소 |
+| type 생략 | 기본값 ClusterIP |
+
+```bash
+kubectl apply -f mynode-svc.yaml
+```
+
+```text
+Warning: spec.externalIPs is deprecated and may no longer be implemented in some clusters
+service/mynode-svc created
+```
+
+Service 객체는 정상 생성됐다. 단, externalIPs는 Kubernetes가 IP를 자동 할당하거나 외부 라우팅을 설정해 주는 기능은 아니다. 해당 주소로 트래픽이 실제 노드에 도착해야 하고 데이터플레인이 이 기능을 지원해야 한다. Kubernetes 1.36에서 공식 deprecated 되었고 지원이 제거되는 방향이므로 신규 외부 노출 설계는 NodePort, LoadBalancer 등 적합한 방식을 검토한다. 이번 실습은 경고가 나온 원본을 기록한다.
+
+### 5. Service 및 EndpointSlice 연결 확인 (실제 결과)
+
+```bash
+kubectl -n lab-ns get po,svc -o wide
+kubectl -n lab-ns get endpointslice -o wide
+```
+
+| 항목 | 실제 값 |
+| --- | --- |
+| Service | mynode-svc |
+| TYPE | ClusterIP |
+| CLUSTER-IP | 20.96.22.225 |
+| EXTERNAL-IP | 192.168.56.101 |
+| PORT(S) | 9000/TCP |
+| SELECTOR | app=run |
+| EndpointSlice | mynode-svc-z5z88 |
+| ADDRESSTYPE | IPv4 |
+| ENDPOINTS | 10.111.156.75 |
+| EndpointSlice PORTS | 8000 |
+| 실제 백엔드 Pod | mynode-pod (node1) |
+
+```text
+Service mynode-svc (lab-ns)
+ │ selector: app=run
+ │
+ ├─ ClusterIP:20.96.22.225:9000
+ └─ externalIPs:192.168.56.101:9000 (지원 및 도달 조건 필요)
+                  │
+         Service 및 EndpointSlice 감시
+         kube-proxy → 데이터플레인 규칙 동기화
+                  │
+          EndpointSlice: mynode-svc-z5z88
+          10.111.156.75:8000
+                  │
+          mynode-pod (Label app=run)
+          Node.js HTTP 서버 TCP 8000
+```
+
+이는 Service selector와 targetPort에 대응하는 백엔드 주소 정보가 EndpointSlice에 정상 반영됐다는 것을 보여 준다. EndpointSlice Controller가 Service와 Pod를 감시하고 목적지 IP/포트/조건을 동기화하며, kube-proxy가 이를 바탕으로 Service 트래픽을 처리하는 노드 규칙을 설정한다. 실제 패킷이 EndpointSlice 객체를 지나가는 것은 아니다.
+
+이 실습에서는 직접 Pod 접속은 성공했고 Service 객체와 EndpointSlice의 연결 정보를 확인했다. ClusterIP:9000 또는 externalIP:9000에 실제 curl 성공한 결과는 제공되지 않았으므로 서비스 통신 성공으로 단정하지 않는다.
+
+### 6. Pod 삭제 후 EndpointSlice 변화 확인
+
+마지막에 다음 삭제 명령을 입력했다.
+
+```bash
+kubectl delete -f mynode-pod.yaml
+```
+
+사용자가 제시한 로그는 위 명령에서 끝나므로 삭제 성공 출력 및 삭제 후 EndpointSlice의 실제 상태는 아직 미확인이다. 일반적으로 해당 Pod가 삭제되면 컨트롤러가 EndpointSlice에서 해당 백엔드를 제거하거나 종료 상태를 반영한다. 동일 Label의 다른 Pod가 없다면 준비된 백엔드는 0개가 된다. Service 자체는 별도 객체이므로 Pod YAML만 삭제하면 Service는 유지된다. 직접 만든 단일 Pod는 Deployment 등의 상위 컨트롤러가 관리하지 않는 한 자동 재생성되지 않는다.
+
+추가 검증 명령:
+
+```bash
+kubectl -n lab-ns get pod,svc -o wide
+kubectl -n lab-ns get endpointslices -l kubernetes.io/service-name=mynode-svc -o wide
+kubectl -n lab-ns describe svc mynode-svc
+
+# Pod를 다시 생성한 다음 확인할 명령 (실제 미실행)
+kubectl apply -f mynode-pod.yaml
+kubectl -n lab-ns get pod -o wide
+kubectl -n lab-ns get endpointslices -l kubernetes.io/service-name=mynode-svc -o wide
+curl --connect-timeout 3 http://20.96.22.225:9000
+# externalIPs 기능이 지원되고 해당 노드 IP로 도달할 경우에만
+curl --connect-timeout 3 http://192.168.56.101:9000
+```
+
+### 7. 핵심 결과
+
+- [x] Pod kind 대소문자 오류를 수정하여 생성
+- [x] mynode-pod 1/1 Running 및 node1 배치 확인
+- [x] Pod IP 10.111.156.75:8000 HTTP 응답 확인
+- [x] ClusterIP Service 생성 및 외부 IP 설정 경고 확인
+- [x] Service 9000 → EndpointSlice 10.111.156.75:8000 매핑 확인
+- [ ] Service 실제 HTTP 응답 검증
+- [ ] Pod 삭제·재생성 시 EndpointSlice 주소 변화 확인
+
+참고: [Kubernetes Service](https://kubernetes.io/docs/concepts/services-networking/service/) · [EndpointSlice](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/) · [Container images](https://kubernetes.io/docs/concepts/containers/images/) · [externalIPs deprecation](https://kubernetes.io/blog/2026/05/14/kubernetes-v1-36-deprecation-and-removal-of-service-externalips/)
+
 ## 추가 확인 명령어 (아직 미실행)
 
 ### 노드별 블록 소유권과 IPAM 조회
