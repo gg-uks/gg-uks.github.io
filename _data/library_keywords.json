@@ -1291,6 +1291,36 @@
       "keyword": "Pod Running / Ready",
       "definition": "실행 상태와 컨테이너 준비 상태를 함께 확인해 서비스 제공 가능 여부를 점검한다.",
       "url": "/posts/kubernetes-day-2/"
+    },
+    {
+      "section": "etcd 백업 및 복구",
+      "keyword": "etcdctl / Endpoint Health",
+      "definition": "서버에 접속해 endpoint의 정상 동작 여부를 확인한다.",
+      "url": "/posts/kubernetes-day-4/"
+    },
+    {
+      "section": "etcd 백업 및 복구",
+      "keyword": "Member List",
+      "definition": "etcd의 멤버 구성 및 클라이언트·피어 접속 정보를 조회한다.",
+      "url": "/posts/kubernetes-day-4/"
+    },
+    {
+      "section": "etcd 백업 및 복구",
+      "keyword": "Snapshot Save",
+      "definition": "실행 중인 etcd의 특정 시점 데이터를 백업 파일로 저장한다.",
+      "url": "/posts/kubernetes-day-4/"
+    },
+    {
+      "section": "etcd 백업 및 복구",
+      "keyword": "etcdutl / Snapshot Status",
+      "definition": "백업 파일의 해시, 리비전, 키 수, 크기 등 메타데이터를 조회한다.",
+      "url": "/posts/kubernetes-day-4/"
+    },
+    {
+      "section": "etcd 백업 및 복구",
+      "keyword": "Snapshot Restore",
+      "definition": "etcd 3.6 이상에서 etcdutl로 스냅샷을 새 데이터 디렉터리에 복원한다.",
+      "url": "/posts/kubernetes-day-4/"
     }
   ],
   "monitoring": [
