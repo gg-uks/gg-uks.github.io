@@ -22,6 +22,16 @@ pin: true
 | 운영 실습 | 모니터링, 로그 수집, 원격 백업 |
 | 프로젝트 | Steam 리뷰 추천, OMM 레시피 추천 |
 
+## 강의 필기 정리
+
+업로드한 강의 원본을 기준으로 개념, 명령어, 실습 및 주의사항을 과목별로 정리했다. 기존 일차별 학습 글과 프로젝트 기록은 별도로 유지한다.
+
+- [Linux · 서버 운영](/posts/lecture-notes-linux/)
+- [Network · SSH 및 방화벽](/posts/lecture-notes-network/)
+- [Database · Oracle SQL 및 트랜잭션](/posts/lecture-notes-database/)
+- [Kubernetes · 클러스터 및 운영](/posts/lecture-notes-kubernetes/)
+- [Monitoring · 관제 및 백업](/posts/lecture-notes-monitoring/)
+
 ## 프로젝트
 
 | 프로젝트 | 정리한 내용 |
