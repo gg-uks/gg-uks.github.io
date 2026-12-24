@@ -1465,6 +1465,60 @@
       "keyword": "Revision Bump / Mark Compacted",
       "definition": "etcd 복구 후 리비전 역행과 Kubernetes Watch 캐시 불일치를 방지하는 복구 옵션이다.",
       "url": "/posts/lecture-notes-kubernetes/"
+    },
+    {
+      "section": "GCP · GKE",
+      "keyword": "GCP 프로젝트",
+      "definition": "API, IAM, 결제 연결과 클라우드 리소스를 관리하는 단위다.",
+      "url": "/posts/gcp-gke-setup/"
+    },
+    {
+      "section": "GCP · GKE",
+      "keyword": "Google Kubernetes Engine (GKE)",
+      "definition": "Google이 Kubernetes 제어 영역을 운영하는 관리형 Kubernetes 서비스다.",
+      "url": "/posts/gcp-gke-setup/"
+    },
+    {
+      "section": "GCP · GKE",
+      "keyword": "Kubernetes Engine API",
+      "definition": "GKE 클러스터와 노드 풀을 생성·조회·관리하는 Google Cloud API다.",
+      "url": "/posts/gcp-gke-setup/"
+    },
+    {
+      "section": "GCP · GKE",
+      "keyword": "Standard / 사용자 관리형 노드 풀",
+      "definition": "사용자가 워커 VM 및 노드 풀의 구성을 직접 선택하고 운영하는 GKE 방식이다.",
+      "url": "/posts/gcp-gke-setup/"
+    },
+    {
+      "section": "GCP · GKE",
+      "keyword": "Autopilot",
+      "definition": "Google이 워크로드를 기반으로 인프라 관리와 노드 프로비저닝을 담당하는 방식이다.",
+      "url": "/posts/gcp-gke-setup/"
+    },
+    {
+      "section": "GCP · GKE",
+      "keyword": "Zonal / Regional",
+      "definition": "제어 영역 및 노드 배치에 사용할 Zone이나 Region의 범위를 구분한다.",
+      "url": "/posts/gcp-gke-setup/"
+    },
+    {
+      "section": "GCP · GKE",
+      "keyword": "gcloud CLI",
+      "definition": "Google Cloud의 프로젝트, 리소스, API 및 인증 설정을 관리하는 CLI다.",
+      "url": "/posts/gcp-gke-setup/"
+    },
+    {
+      "section": "GCP · GKE",
+      "keyword": "gke-gcloud-auth-plugin",
+      "definition": "kubectl이 GKE 클러스터에 인증할 때 필요한 자격 증명 플러그인이다.",
+      "url": "/posts/gcp-gke-setup/"
+    },
+    {
+      "section": "GCP · GKE",
+      "keyword": "get-credentials",
+      "definition": "GKE 클러스터의 접속 정보와 인증 설정을 kubeconfig에 구성한다.",
+      "url": "/posts/gcp-gke-setup/"
     }
   ],
   "monitoring": [

@@ -14,6 +14,10 @@ author_profile: true
 - [Kubernetes · 클러스터 및 운영](/posts/lecture-notes-kubernetes/)
 - [Monitoring · 관제 및 백업](/posts/lecture-notes-monitoring/)
 
+## GCP · 클라우드 실습
+
+- [GCP 실습 01 · 프로젝트 구성, GKE 생성 및 Google Cloud CLI 연결](/posts/gcp-gke-setup/)
+
 ## 전체 학습 기록
 
 {% assign posts = site.posts %}

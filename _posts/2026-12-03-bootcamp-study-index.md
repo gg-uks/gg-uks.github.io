@@ -19,6 +19,7 @@ pin: true
 | 04. Python | 자료구조, 함수, 전처리, Pandas, 시각화 |
 | 05. Docker | 이미지, 컨테이너, 네트워크, Dockerfile, 백업 |
 | 06. [Kubernetes](/study/kubernetes/) | 클러스터 구조, Control Plane, 노드와 Pod, 설치 준비 |
+| 07. [GCP](/posts/gcp-gke-setup/) | 프로젝트 구성, GKE API, 클러스터와 Google Cloud CLI 연결 |
 | 운영 실습 | 모니터링, 로그 수집, 원격 백업 |
 | 프로젝트 | Steam 리뷰 추천, OMM 레시피 추천 |
 
@@ -31,6 +32,10 @@ pin: true
 - [Database · Oracle SQL 및 트랜잭션](/posts/lecture-notes-database/)
 - [Kubernetes · 클러스터 및 운영](/posts/lecture-notes-kubernetes/)
 - [Monitoring · 관제 및 백업](/posts/lecture-notes-monitoring/)
+
+## GCP · 클라우드 실습
+
+- [GCP 실습 01 · 프로젝트 구성, GKE 생성 및 Google Cloud CLI 연결](/posts/gcp-gke-setup/)
 
 ## 프로젝트
 
@@ -53,4 +58,4 @@ pin: true
 
 명령어는 왜 사용하는지, 어떤 오류가 발생했는지, 결과를 어떻게 확인하는지를 중심으로 정리한다. 수업에서 다룬 개념과 직접 수행한 실습, 아직 설계 단계인 내용은 구분한다.
 
-Kubernetes 학습은 [Kubernetes 학습 기록](/study/kubernetes/)에서 일차별로 정리한다. 클라우드 실습은 진행 후 추가할 예정이다.
+Kubernetes 학습은 [Kubernetes 학습 기록](/study/kubernetes/)에서 일차별로 정리한다. Google Cloud 실습은 [GCP 실습](/posts/gcp-gke-setup/)에서 별도로 정리한다.
