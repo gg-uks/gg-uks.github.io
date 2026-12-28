@@ -7,7 +7,8 @@ study_order: 50
 permalink: /posts/kubernetes-day-5/
 ---
 
-[일차별 Kubernetes 학습 기록](/study/kubernetes/) · [Kubernetes 핵심 키워드](/library/kubernetes/) · [이전 4일차](/posts/kubernetes-day-4/) · [GitHub 실습 자료](https://github.com/gg-uks/kubernetes_Project/tree/main/study/day-05)
+[일차별 Kubernetes 학습 기록](/study/kubernetes/) · [Kubernetes 핵심 키워드](/library/kubernetes/) · [이전 4일차](/posts/kubernetes-day-4/)
+
 ## 학습 목표
 
 Namespace의 범위와 kubeconfig의 컨텍스트를 구분하고, `kubens`로 기본 Namespace를 바꾸는 방법을 정리한다. 5일차 노션에 남은 직접 실습 기록은 kubens 설치 및 현재 Namespace 확인이다. Label·Service는 같은 날의 복습용 추가 예제이며, 실제 수행 결과와 구분한다.
@@ -165,7 +166,7 @@ spec:
 ```
 
 ```bash
-kubectl apply -f pod-service.yaml  # GitHub 예제 YAML을 내려받은 디렉터리에서
+kubectl apply -f pod-service.yaml  # 위 YAML을 파일로 저장한 디렉터리에서
 kubectl -n day5-lab get pods --show-labels
 kubectl -n day5-lab wait --for=condition=Ready pod/day5-web --timeout=120s
 kubectl -n day5-lab get svc
