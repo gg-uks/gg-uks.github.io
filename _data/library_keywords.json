@@ -1549,6 +1549,48 @@
       "keyword": "Service port / targetPort",
       "definition": "Service가 제공하는 포트와 실제 Pod의 목적지 포트를 구분한다.",
       "url": "/posts/kubernetes-day-5/"
+    },
+    {
+      "section": "Pod 설계",
+      "keyword": "Pod / 논리적 Host",
+      "definition": "함께 실행되는 컨테이너를 동일 노드에 배치하고 네트워크 및 선택한 볼륨을 공유한다.",
+      "url": "/posts/kubernetes-day-5/"
+    },
+    {
+      "section": "Pod 설계",
+      "keyword": "Desired State / Reconciliation",
+      "definition": "컨트롤러가 현재 상태를 선언된 목표 상태에 가깝게 조정한다.",
+      "url": "/posts/kubernetes-day-5/"
+    },
+    {
+      "section": "Pod 설계",
+      "keyword": "Deployment / ReplicaSet",
+      "definition": "Deployment는 배포를 관리하고 ReplicaSet은 원하는 Pod 수를 유지한다.",
+      "url": "/posts/kubernetes-day-5/"
+    },
+    {
+      "section": "Pod 설계",
+      "keyword": "Init Container / Sidecar",
+      "definition": "초기화는 완료 후 앱을 시작하고 Sidecar는 주 애플리케이션의 보조 기능을 제공한다.",
+      "url": "/posts/kubernetes-day-5/"
+    },
+    {
+      "section": "Pod 네트워크",
+      "keyword": "Pause / Pod Sandbox",
+      "definition": "컨테이너 런타임이 유지하는 공유 Pod 네트워크 실행 기반이다.",
+      "url": "/posts/kubernetes-day-5/"
+    },
+    {
+      "section": "Pod 네트워크",
+      "keyword": "Container-to-Container / Pod-to-Pod",
+      "definition": "같은 Pod의 컨테이너는 localhost를 사용하고 다른 Pod는 IP 네트워크로 통신한다.",
+      "url": "/posts/kubernetes-day-5/"
+    },
+    {
+      "section": "CKA 복습",
+      "keyword": "kubectl --v=5",
+      "definition": "kubectl CLI의 추적 로그를 확인해 명령 실행 과정을 진단한다.",
+      "url": "/posts/kubernetes-day-5/"
     }
   ],
   "monitoring": [
