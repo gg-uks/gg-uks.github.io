@@ -1519,6 +1519,36 @@
       "keyword": "get-credentials",
       "definition": "GKE 클러스터의 접속 정보와 인증 설정을 kubeconfig에 구성한다.",
       "url": "/posts/gcp-gke-setup/"
+    },
+    {
+      "section": "Namespace 관리",
+      "keyword": "kubens",
+      "definition": "현재 kubeconfig 컨텍스트의 기본 Namespace를 빠르게 변경한다.",
+      "url": "/posts/kubernetes-day-5/"
+    },
+    {
+      "section": "Namespace 관리",
+      "keyword": "Context / Namespace",
+      "definition": "현재 컨텍스트가 사용할 클러스터, 사용자, 기본 Namespace를 정한다.",
+      "url": "/posts/kubernetes-day-5/"
+    },
+    {
+      "section": "Namespace 관리",
+      "keyword": "Namespace / -n / -A",
+      "definition": "리소스의 논리적 범위와 명령별 Namespace 또는 전체 Namespace 조회를 구분한다.",
+      "url": "/posts/kubernetes-day-5/"
+    },
+    {
+      "section": "Label과 Service 복습",
+      "keyword": "권장 Label / Selector",
+      "definition": "일관된 메타데이터와 선택 조건으로 Service의 대상 Pod를 식별한다.",
+      "url": "/posts/kubernetes-day-5/"
+    },
+    {
+      "section": "Label과 Service 복습",
+      "keyword": "Service port / targetPort",
+      "definition": "Service가 제공하는 포트와 실제 Pod의 목적지 포트를 구분한다.",
+      "url": "/posts/kubernetes-day-5/"
     }
   ],
   "monitoring": [
