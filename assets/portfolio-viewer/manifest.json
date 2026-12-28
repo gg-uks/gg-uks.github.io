@@ -112,6 +112,13 @@
       "description": "설계도 탭 전환·확대"
     },
     {
+      "type": "monitor",
+      "title": "커스텀 NOC 모니터링",
+      "url": "gamenuri/monitoring.html",
+      "count": 6,
+      "description": "운영 화면 6종 · 실제 캡처 원본"
+    },
+    {
       "type": "xlsx",
       "title": "운영 시방서",
       "url": "gamenuri/workbooks/spec.html",

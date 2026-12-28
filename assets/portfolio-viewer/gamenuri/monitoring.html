@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>겜누리 | 커스텀 NOC 모니터링</title>
+<link rel="stylesheet" href="../viewer-theme.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0}
+header{position:static;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid var(--rule)}
+header h1,header p{margin:0}header p{margin-top:4px}
+main{max-width:1800px;margin:0 auto;padding:14px}
+nav{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+nav button{cursor:pointer;min-height:36px}
+nav button[aria-pressed="true"]{background:#29473f!important;color:#d0efe3!important;border-color:#8cc9b9!important}
+figure{margin:0}
+.screenshot{display:block;background:#081719;border:1px solid var(--rule);border-radius:3px;overflow:hidden}
+.screenshot img{display:block;width:100%;height:auto}
+.caption{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-top:12px}
+.caption h2{margin:0 0 5px}.caption p{margin:0;line-height:1.65;color:var(--muted)}
+a.action{display:inline-block;white-space:nowrap;text-decoration:none}
+.counter{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+@media(max-width:650px){main{padding:10px}.caption{flex-wrap:wrap}nav button{flex:1 1 auto}}
+</style>
+</head>
+<body>
+<header><div><h1>겜누리 · 커스텀 NOC 모니터링</h1><p>Docker Swarm 운영 화면 · 2026.12.18 캡처 (실시간 데이터 아님)</p></div><span class="counter" id="count">1 / 6</span></header>
+<main>
+<nav aria-label="모니터링 화면 선택" id="tabs"><button type="button" data-index="0" aria-pressed="true">종합 상황판</button><button type="button" data-index="1" aria-pressed="false">3D 아키텍처</button><button type="button" data-index="2" aria-pressed="false">Overlay 네트워크</button><button type="button" data-index="3" aria-pressed="false">서비스·컨테이너</button><button type="button" data-index="4" aria-pressed="false">롤링 배포</button><button type="button" data-index="5" aria-pressed="false">로그·접속 기록</button></nav>
+<figure>
+<a class="screenshot" id="image-link" href="monitoring/overview.webp" target="_blank" rel="noopener" aria-label="종합 상황판 원본 이미지 새 창에서 열기"><img id="image" src="monitoring/overview.webp" alt="겜누리 종합 상황판 캡처"></a>
+<figcaption class="caption"><div aria-live="polite"><h2 id="title">종합 상황판</h2><p id="description">요청량·오류율·응답 시간, 서비스 상태, 데이터 수집, AI 자동 조치 현황 및 운영 점검 결과를 한 화면에서 확인.</p></div><a class="action" id="open" href="monitoring/overview.webp" target="_blank" rel="noopener">원본 크기로 보기 ↗</a></figcaption>
+</figure>
+<noscript><ul><li><a href="monitoring/overview.webp">종합 상황판 원본</a></li><li><a href="monitoring/architecture.webp">3D 아키텍처 원본</a></li><li><a href="monitoring/network.webp">Overlay 네트워크 원본</a></li><li><a href="monitoring/containers.webp">서비스·컨테이너 원본</a></li><li><a href="monitoring/deployment.webp">롤링 배포 원본</a></li><li><a href="monitoring/logs.webp">로그·접속 기록 원본</a></li></ul></noscript>
+</main>
+<script>
+(function(){
+ const screens=[["overview","종합 상황판","요청량·오류율·응답 시간, 서비스 상태, 데이터 수집, AI 자동 조치 현황 및 운영 점검 결과를 한 화면에서 확인."],["architecture","3D 아키텍처","HAProxy 진입점부터 프론트엔드·API·데이터 저장소, Kafka 파이프라인과 모니터링까지 연결 관계를 시각화."],["network","Overlay 네트워크","front·back·kafka 등 역할별 네트워크와 소속 서비스를 표시해 연결 및 내부망 구성을 확인."],["containers","서비스·컨테이너","웹·API·데이터·파이프라인을 역할별로 분류하고 실행 복제본, CPU, 메모리, 실행 시간을 표시."],["deployment","롤링 배포","새 버전 시작, 헬스체크, 이전 버전 종료, 완료 및 실패 시 롤백 단계를 시각화하고 서비스별 컨테이너 배포 상태를 확인."],["logs","로그·접속 기록","정상·경고·오류 로그 건수, HTTP 응답 코드 분포, 서비스별 오류, 접속 요청 정보를 한 화면에서 확인."]];
+ const buttons=Array.from(document.querySelectorAll("#tabs button"));
+ const el=id=>document.getElementById(id);
+ function show(i){
+  const [key,title,description]=screens[i];
+  const src="monitoring/"+key+".webp";
+  el("image").src=src;el("image").alt="겜누리 "+title+" 캡처";
+  el("image-link").href=src;el("image-link").setAttribute("aria-label",title+" 원본 이미지 새 창에서 열기");
+  el("open").href=src;el("title").textContent=title;el("description").textContent=description;
+  el("count").textContent=(i+1)+" / "+screens.length;
+  buttons.forEach((button,n)=>button.setAttribute("aria-pressed",String(n===i)));
+ }
+ buttons.forEach((button,i)=>button.addEventListener("click",()=>show(i)));
+})();
+</script>
+</body>
+</html>

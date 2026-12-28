@@ -168,6 +168,25 @@ main 머지는 변경된 이미지의 빌드·검사·등록을 수행하고, �
 
 [CI](https://github.com/gg-uks/Dokcer_Project/blob/main-snapshot-2026-12-17/.gitea/workflows/ci.yml) · [자동 배포 런북](https://github.com/gg-uks/Dokcer_Project/blob/main-snapshot-2026-12-17/docs/runbooks/auto-deploy.md) · [AI Monitor](https://github.com/gg-uks/Dokcer_Project/blob/main-snapshot-2026-12-17/ai-monitor/README.md)
 
+### 커스텀 NOC(Network Operations Center) 모니터링
+
+겜누리의 운영 관제 화면을 커스텀 대시보드로 구성해 Swarm 서비스의 상태, 메트릭, 로그, 서비스 간 연결 구조 및 배포 상태를 한곳에서 시각화했다. 기존 지표·로그 수집 체계와 함께 운영 현황 및 장애 징후를 확인할 수 있다.
+
+<iframe src="/assets/portfolio-viewer/gamenuri/monitoring.html" title="겜누리 커스텀 NOC 모니터링 캡처 갤러리" loading="lazy" style="display:block;width:100%;height:clamp(480px,65vw,900px);border:1px solid #34414c;border-radius:4px;background:#141b22" allowfullscreen></iframe>
+
+[6개 화면 전체 크기로 열기](/assets/portfolio-viewer/gamenuri/monitoring.html) · [종합 상황판 원본 이미지](/assets/portfolio-viewer/gamenuri/monitoring/overview.webp)
+
+| 화면 | 주요 기능 |
+| --- | --- |
+| [종합 상황판](/assets/portfolio-viewer/gamenuri/monitoring/overview.webp) | 요청량·오류율·응답 시간, 서비스 상태, 데이터 수집, AI 자동 조치 현황 및 운영 점검 결과를 한 화면에서 확인. |
+| [3D 아키텍처](/assets/portfolio-viewer/gamenuri/monitoring/architecture.webp) | HAProxy 진입점부터 프론트엔드·API·데이터 저장소, Kafka 파이프라인과 모니터링까지 연결 관계를 시각화. |
+| [Overlay 네트워크](/assets/portfolio-viewer/gamenuri/monitoring/network.webp) | front·back·kafka 등 역할별 네트워크와 소속 서비스를 표시해 연결 및 내부망 구성을 확인. |
+| [서비스·컨테이너](/assets/portfolio-viewer/gamenuri/monitoring/containers.webp) | 웹·API·데이터·파이프라인을 역할별로 분류하고 실행 복제본, CPU, 메모리, 실행 시간을 표시. |
+| [롤링 배포](/assets/portfolio-viewer/gamenuri/monitoring/deployment.webp) | 새 버전 시작, 헬스체크, 이전 버전 종료, 완료 및 실패 시 롤백 단계를 시각화하고 서비스별 컨테이너 배포 상태를 확인. |
+| [로그·접속 기록](/assets/portfolio-viewer/gamenuri/monitoring/logs.webp) | 정상·경고·오류 로그 건수, HTTP 응답 코드 분포, 서비스별 오류, 접속 요청 정보를 한 화면에서 확인. |
+
+캡처 당시 종합 상황판에는 초당 요청 7.1건, p95 응답 시간 95ms, 최근 7일 가용성 100.00%, 실행 중인 컨테이너 61개가 표시되어 있다. 동시에 백엔드 경고도 나타나므로 모든 구성요소가 항상 정상이라는 의미는 아니다. 모든 이미지는 2026년 12월 18일 운영 환경의 캡처이며, 현재 실시간 수치나 별도 부하 시험 결과가 아니다.
+
 ## 7. 검증 결과 (팀 측정 기록)
 
 ### 12월 16~17일 Swarm 운영 확인
@@ -222,6 +241,7 @@ docker service ps gamenuri_price-svc --no-trunc
 
 ## 9. 프로젝트 자료
 
+- [커스텀 모니터링 갤러리 — 운영 화면 6종](/assets/portfolio-viewer/gamenuri/monitoring.html)
 - [원본 저장소 — 2026-12-17 스냅샷](https://github.com/gg-uks/Dokcer_Project/tree/main-snapshot-2026-12-17)
 - [스택 설정](https://github.com/gg-uks/Dokcer_Project/blob/main-snapshot-2026-12-17/deploy/docker-stack.yml) · [배포 런북](https://github.com/gg-uks/Dokcer_Project/blob/main-snapshot-2026-12-17/deploy/README.md)
 - [Compose/Swarm 렌더러](https://github.com/gg-uks/Dokcer_Project/blob/main-snapshot-2026-12-17/deploy/targets/render.py) · [네트워크·DevSecOps 명세](https://github.com/gg-uks/Dokcer_Project/blob/main-snapshot-2026-12-17/docs/container-network-security.md)

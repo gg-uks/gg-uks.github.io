@@ -44,4 +44,12 @@ Swarm은 매니저 3대와 워커 6대, 별도의 DevOps 서버로 구축했다.
 
 다중 노드 Swarm과 단일 환경의 동일 조건 성능 비교는 완료되지 않았으며, Swarm app 노드 방화벽 적용도 후속 과제다.
 
+## 커스텀 NOC 모니터링
+
+[![겜누리 커스텀 종합 상황판](/assets/portfolio-viewer/gamenuri/monitoring/overview.webp)](/assets/portfolio-viewer/gamenuri/monitoring.html)
+
+2026년 12월 18일 운영 캡처. 종합 상황판, 3D 아키텍처, 네트워크, 컨테이너, 롤링 배포, 로그를 커스텀 화면에서 확인할 수 있도록 구성했다. 표시된 수치는 캡처 시점의 기록이다.
+
+[모니터링 화면 6종 열람](/assets/portfolio-viewer/gamenuri/monitoring.html)
+
 [상세 포트폴리오 및 아키텍처]({{ '/projects/gamenuri-docker/' | relative_url }}) · [원본 GitHub 스냅샷](https://github.com/gg-uks/Dokcer_Project/tree/main-snapshot-2026-12-17)
