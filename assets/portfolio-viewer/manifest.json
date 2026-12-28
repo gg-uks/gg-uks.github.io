@@ -1,0 +1,150 @@
+{
+  "nat": [
+    {
+      "type": "presentation",
+      "title": "발표자료",
+      "url": "nat/presentation.html",
+      "count": 27,
+      "description": "PPT 원본 화면"
+    },
+    {
+      "type": "drawio",
+      "title": "Draw.io 설계도",
+      "url": "nat/diagrams.html",
+      "count": 1,
+      "description": "설계도 탭 전환·확대"
+    }
+  ],
+  "playlog": [
+    {
+      "type": "presentation",
+      "title": "발표자료",
+      "url": "playlog/presentation.html",
+      "count": 62,
+      "description": "PDF 원본 화면"
+    },
+    {
+      "type": "drawio",
+      "title": "Draw.io 설계도",
+      "url": "playlog/diagrams.html",
+      "count": 1,
+      "description": "설계도 탭 전환·확대"
+    },
+    {
+      "type": "erd",
+      "title": "원본 ERD",
+      "url": "/assets/images/portfolio/playlog-erd.png",
+      "count": 1,
+      "description": "실제 데이터베이스 관계도"
+    }
+  ],
+  "omm": [
+    {
+      "type": "presentation",
+      "title": "발표자료",
+      "url": "omm/presentation.html",
+      "count": 32,
+      "description": "PPT 원본 화면"
+    },
+    {
+      "type": "drawio",
+      "title": "Draw.io 설계도",
+      "url": "omm/diagrams.html",
+      "count": 6,
+      "description": "설계도 탭 전환·확대"
+    },
+    {
+      "type": "xlsx",
+      "title": "프로젝트 명세서",
+      "url": "omm/workbooks/specifications.html",
+      "count": 8,
+      "description": "Excel 시트 전환·검색"
+    },
+    {
+      "type": "notebook",
+      "title": "인사이트 1 · 2",
+      "url": "omm/notebooks/insight-1-2.html",
+      "count": 4,
+      "description": "코드 셀 전체 · 저장 그래프 10개"
+    },
+    {
+      "type": "notebook",
+      "title": "인사이트 3 · 4",
+      "url": "omm/notebooks/insight-3-4.html",
+      "count": 11,
+      "description": "코드 셀 전체 · 저장 그래프 2개"
+    },
+    {
+      "type": "notebook",
+      "title": "인사이트 5 · 6",
+      "url": "omm/notebooks/insight-5-6.html",
+      "count": 11,
+      "description": "코드 셀 전체 · 저장 그래프 0개"
+    },
+    {
+      "type": "notebook",
+      "title": "인사이트 7 · 8",
+      "url": "omm/notebooks/insight-7-8.html",
+      "count": 10,
+      "description": "코드 셀 전체 · 저장 그래프 0개"
+    },
+    {
+      "type": "erd",
+      "title": "원본 ERD",
+      "url": "/assets/images/portfolio/omm-erd.png",
+      "count": 1,
+      "description": "실제 데이터베이스 관계도"
+    }
+  ],
+  "gamenuri": [
+    {
+      "type": "presentation",
+      "title": "발표자료",
+      "url": "gamenuri/presentation.html",
+      "count": 21,
+      "description": "PPT 원본 화면"
+    },
+    {
+      "type": "drawio",
+      "title": "Draw.io 설계도",
+      "url": "gamenuri/diagrams.html",
+      "count": 11,
+      "description": "설계도 탭 전환·확대"
+    },
+    {
+      "type": "xlsx",
+      "title": "운영 시방서",
+      "url": "gamenuri/workbooks/spec.html",
+      "count": 9,
+      "description": "Excel 시트 전환·검색"
+    },
+    {
+      "type": "xlsx",
+      "title": "데이터 명세서",
+      "url": "gamenuri/workbooks/data.html",
+      "count": 4,
+      "description": "Excel 시트 전환·검색"
+    },
+    {
+      "type": "xlsx",
+      "title": "기능 명세서",
+      "url": "gamenuri/workbooks/features.html",
+      "count": 1,
+      "description": "Excel 시트 전환·검색"
+    },
+    {
+      "type": "xlsx",
+      "title": "Kafka 명세서",
+      "url": "gamenuri/workbooks/kafka.html",
+      "count": 1,
+      "description": "Excel 시트 전환·검색"
+    },
+    {
+      "type": "xlsx",
+      "title": "API 명세서",
+      "url": "gamenuri/workbooks/api.html",
+      "count": 1,
+      "description": "Excel 시트 전환·검색"
+    }
+  ]
+}
