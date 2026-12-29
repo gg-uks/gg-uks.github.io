@@ -412,6 +412,155 @@ kubectl -n lab-ns describe pod ssd-pod
 kubectl -n lab-ns get pod ssd-pod -o jsonpath='{.spec.nodeName}{"\n"}'
 ```
 
+### 추가 실습 — GPU Pod 배치 및 Node Label 등록·조회·수정·삭제
+
+#### 1. GPU Pod 별도 생성 및 배치 성공
+
+ssd-pod.yaml을 복사한 gpu-pod.yaml에서 기존 `metadata.name: ssd-pod`를 그대로 사용한 상태로 nodeSelector를 `disktype: ssd`에서 `gpu: "true"`로 바꾸자 기존 Pod의 불변 필드 변경 오류가 발생했다.
+
+```text
+The Pod "ssd-pod" is invalid: spec: Forbidden:
+pod updates may not change fields other than ...
+- "disktype": "ssd"
++ "gpu": "true"
+```
+
+기존 SSD Pod의 이름은 그대로 두고 새로운 Pod 이름을 `gpu-pod`로 변경하여 생성한다. 아래는 핵심 YAML 필드의 예시이다. 원본 전체 YAML과 이미지 정보는 미제공이다.
+
+```yaml
+metadata:
+  name: gpu-pod
+  namespace: lab-ns
+spec:
+  nodeSelector:
+    gpu: "true"
+  # containers는 문제에서 지정된 이미지로 작성
+```
+
+YAML에서 Label 값인 true는 불리언이 아닌 문자열이므로 따옴표를 지정한다.
+
+```bash
+vi gpu-pod.yaml
+kubectl apply -f gpu-pod.yaml
+kubectl -n lab-ns get po -o wide | grep gpu
+```
+
+실제 결과:
+
+```text
+pod/gpu-pod created
+NAME      READY   STATUS    RESTARTS   NODE
+gpu-pod   1/1     Running   0          k8s-node3
+```
+
+GPU Pod는 Node 3에서 정상 실행되었다. 실제 노드의 gpu Label 등록 명령과 최종 Pod YAML은 제공되지 않았으며, `gpu=true`는 배치용 Label이지 GPU 하드웨어 검색 또는 GPU 리소스 할당 자체는 아니다.
+
+#### 2. Label 생성 및 조회 (Create / Read)
+
+```bash
+# 앞선 실습에서 생성한 Label
+kubectl label nodes k8s-node2 disktype=ssd
+
+# 특정 노드의 전체 Label 조회
+kubectl get nodes k8s-node2 --show-labels
+
+# 모든 노드의 전체 Label 조회
+kubectl get nodes --show-labels
+```
+
+Label은 Node 객체의 `metadata.labels`에 저장되는 키-값 메타데이터로, Pod의 불변 nodeSelector와 달리 수정 및 제거가 가능하다.
+
+다음 조회는 추가 복습용이다:
+
+```bash
+# Label 값이 일치하는 노드만 조회
+kubectl get nodes -l disktype=ssd
+
+# 해당 Label 키를 가진 노드만 조회
+kubectl get nodes -l disktype
+
+# 원하는 Label을 각각 열로 표시
+kubectl get nodes -L disktype,gpu
+
+# YAML로 전체 노드 정보 확인
+kubectl get node k8s-node2 -o yaml
+
+# 특정 노드의 Label 맵 조회
+kubectl get node k8s-node2 -o jsonpath='{.metadata.labels}{"\n"}'
+```
+
+`--show-labels`는 모든 Label 표시, 소문자 `-l`은 Label 조건에 맞는 리소스 필터링, 대문자 `-L`은 지정한 Label을 열에 표시한다.
+
+#### 3. 기존 Label 값 수정 (Update)
+
+실제 처음에는 오타가 있는 다른 키를 추가했다.
+
+```bash
+kubectl label nodes k8s-node2 disstype=ssd2
+```
+
+실제 결과: `node/k8s-node2 labeled`. Kubernetes는 `disstype`과 `disktype`을 다른 Label 키로 구분한다. 따라서 오타 키가 추가되었고 기존 disktype 값은 변경되지 않았다.
+
+다음으로 기존 키의 값을 업데이트하려 하자 오류가 발생했다.
+
+```bash
+kubectl label nodes k8s-node2 disktype=ssd2
+```
+
+```text
+error: 'disktype' already has a value (ssd), and --overwrite is false
+```
+
+기존 Label의 값을 변경하려면 --overwrite를 지정한다.
+
+```bash
+kubectl label nodes k8s-node2 disktype=ssd2 --overwrite
+```
+
+실제 결과: `node/k8s-node2 labeled`. 기존 disktype=ssd는 disktype=ssd2로 수정되었다.
+
+#### 4. Label 제거 (Delete)
+
+Label 키 뒤에 하이픈(-)을 붙이고 값은 지정하지 않는다.
+
+```bash
+kubectl label nodes k8s-node2 disktype-
+kubectl get nodes k8s-node2 --show-labels
+```
+
+실제 결과: disktype은 삭제되었고 오타 Label인 disstype=ssd2는 남아 있었다.
+
+```bash
+kubectl label nodes k8s-node2 disstype-
+kubectl get nodes k8s-node2 --show-labels
+```
+
+실제 결과: disstype도 삭제되어 두 사용자 정의 Label이 모두 제거되었다. 기본 arch, os, hostname Label은 유지되었다.
+
+| 실행 단계 | disktype | disstype |
+| --- | --- | --- |
+| 기존 SSD 실습 | ssd | 없음 |
+| 오타 키 추가 | ssd | ssd2 |
+| --overwrite 적용 | ssd2 | ssd2 |
+| disktype- | 없음 | ssd2 |
+| disstype- | 없음 | 없음 |
+
+#### 5. Label 관리 명령어 요약 — CKA 암기
+
+| 작업 | 명령 |
+| --- | --- |
+| 등록 | `kubectl label nodes k8s-node2 disktype=ssd` |
+| 전체 조회 | `kubectl get nodes --show-labels` |
+| 특정 노드 조회 | `kubectl get nodes k8s-node2 --show-labels` |
+| Label 값으로 필터링 | `kubectl get nodes -l disktype=ssd` |
+| Label 열로 조회 | `kubectl get nodes -L disktype,gpu` |
+| 수정 | `kubectl label nodes k8s-node2 disktype=ssd2 --overwrite` |
+| 삭제 | `kubectl label nodes k8s-node2 disktype-` |
+
+스케줄링 이후 Node Label을 수정하거나 제거해도 일반적인 nodeSelector 기반의 이미 바인딩된 Pod가 자동으로 다른 노드로 이동하거나 퇴거하지는 않는다. 새로 생성되거나 다시 스케줄링되는 Pod에는 현재 Label 조건이 적용된다. SSD Pod의 Label 제거 후 상태는 별도로 조회하지 않았으므로 그 실제 상태는 미확인이다.
+
+참고: [kubectl label](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_label/) · [Labels and Selectors](https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/)
+
 ### Scheduler 동작 구조
 
 ```text

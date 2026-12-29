@@ -1657,6 +1657,12 @@
       "keyword": "kubectl run --dry-run=client",
       "definition": "Pod를 실제로 생성하지 않고 YAML 매니페스트를 생성하여 편집할 수 있다.",
       "url": "/posts/kubernetes-day-6/"
+    },
+    {
+      "section": "스케줄링 실습",
+      "keyword": "Node Label 관리 / --overwrite / -l / -L",
+      "definition": "노드 Label을 등록·조회·필터링·수정하고 키 끝의 하이픈으로 제거한다.",
+      "url": "/posts/kubernetes-day-6/"
     }
   ],
   "monitoring": [
