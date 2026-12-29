@@ -168,6 +168,163 @@ kubectl -n lab-ns delete pod scheduler-demo
 
 Toleration은 해당 Node에 반드시 배치하라는 의미가 아니며, nodeName을 직접 지정한다고 자원·런타임 제약까지 해결되는 것도 아니다.
 
+## 8. 직접 실습 — nodeSelector와 Taint에 따른 스케줄링
+
+### 8-1. Pod YAML 생성 및 기본 스케줄링
+
+기존 lab-ns 네임스페이스에 별도의 노드 선택 조건 없이 nosch-pod1을 생성했다. 명령어에서 이미지 옵션은 image=가 아니라 --image=로 지정한다.
+
+```bash
+kubectl run nosch-pod1 -n lab-ns \
+  --image=dbgurum/k8s-lab:initial \
+  --dry-run=client -o yaml > nosch-pod1.yaml
+
+kubectl apply -f nosch-pod1.yaml
+kubectl -n lab-ns get pods -o wide
+```
+
+--dry-run=client는 API 객체를 실제로 생성하지 않고 YAML을 출력한다. apply로 생성한 뒤 Scheduler가 배치 노드를 선택했다.
+
+실제 확인 결과: nosch-pod1은 k8s-node4에 배치되고 Running, Ready=True, PodScheduled=True가 되었다. Scheduler의 Scheduled 이벤트 이후 kubelet의 Pulled → Created → Started 이벤트를 확인했다. 노드 4가 선택된 구체적인 점수는 로그에 없으므로 그 이유를 임의로 추정하지 않는다.
+
+### 8-2. 기존 Pod의 nodeSelector 수정 시 오류
+
+기존 Pod의 이름을 유지한 채 nosch-mastar.yaml에 nodeSelector를 추가하고 apply했다.
+
+```bash
+kubectl apply -f nosch-mastar.yaml
+```
+
+실제 오류 (핵심 부분):
+
+```text
+The Pod "nosch-pod1" is invalid: spec: Forbidden:
+pod updates may not change fields other than ...
+- "NodeSelector": null,
++ "NodeSelector": {
++   "kubernetes.io/hostname": "k8s-mastar"
++ },
+```
+
+기존 Pod의 spec.nodeSelector는 이와 같은 일반적인 업데이트로 변경할 수 없기 때문에 API Server가 요청을 거부했다. YAML 파일명을 바꿔도 같은 namespace와 metadata.name을 사용하면 기존 Pod에 대한 요청이 된다.
+
+해결: 기존 Pod를 지우지 않고 새 Pod의 metadata.name을 nosch-mastar로 변경하여 비교 실습을 할 수 있도록 했다. Label과 컨테이너 이름도 알아보기 쉽게 통일했다.
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nosch-mastar
+  namespace: lab-ns
+  labels:
+    run: nosch-mastar
+spec:
+  nodeSelector:
+    kubernetes.io/hostname: k8s-mastar
+  containers:
+    - name: nosch-mastar
+      image: dbgurum/k8s-lab:initial
+  dnsPolicy: ClusterFirst
+  restartPolicy: Always
+```
+
+```bash
+kubectl apply -f nosch-mastar.yaml
+kubectl -n lab-ns describe pod/nosch-mastar
+kubectl -n lab-ns describe pod/nosch-pod1
+```
+
+### 8-3. Master 대상 Pod의 실제 실행 결과
+
+| 항목 | nosch-pod1 | nosch-mastar |
+| --- | --- | --- |
+| Namespace | lab-ns | lab-ns |
+| NodeSelector | 없음 | kubernetes.io/hostname=k8s-mastar |
+| Node | k8s-node4 | 미배정 |
+| PodScheduled | True | False |
+| Status | Running | Pending |
+| 이벤트 | Scheduled, Pulled, Created, Started | Warning / FailedScheduling |
+
+실제 nosch-mastar의 이벤트:
+
+```text
+Warning  FailedScheduling  default-scheduler
+0/5 nodes are available:
+1 node(s) had untolerated taint(s),
+4 node(s) didn't match Pod's node affinity/selector.
+preemption: 0/5 nodes are available:
+5 Preemption is not helpful for scheduling.
+```
+
+| 출력 | 분석 |
+| --- | --- |
+| 1 node(s) had untolerated taint(s) | Master의 Taint를 Pod가 허용하지 않으므로 후보 제외 |
+| 4 node(s) didn't match Pod's node affinity/selector | 4대 Worker는 지정한 hostname Label과 불일치 |
+| 0/5 nodes are available | 5대 모두 Filtering에서 제외 |
+| Preemption is not helpful | 다른 Pod를 퇴거시켜도 Label 불일치 및 Taint 조건을 해결할 수 없음 |
+| Node: none / PodScheduled: False | 아직 Binding이 완료되지 않음 |
+
+```text
+nosch-mastar 생성 성공 → API Server에 Pod 객체 저장
+                    ↓
+            Scheduler Filtering
+                    ├─ Master: selector 일치, Taint 불허 → 제외
+                    └─ Worker 4대: selector 불일치 → 제외
+                    ↓
+                 후보 0/5
+                    ↓
+             FailedScheduling / Pending
+```
+
+Master(Control Plane)는 관리 역할을 수행하며 kubeadm 환경에서는 일반 워크로드의 배치를 제한하는 Taint가 보통 설정된다. 하지만 Master도 kubelet과 런타임이 있다면 Pod를 실행할 수 있다. 시스템 Pod도 Master에 실행될 수 있다.
+
+apply가 성공했다는 것은 API 객체가 생성되었다는 의미이지, Pod가 실행되었다는 의미가 아니다. get pods는 API Server에 조회 요청을 보내므로 어떤 노드에서 kubectl을 실행하더라도 현재 컨텍스트와 Namespace에 해당하는 전체 Pod를 조회할 수 있다. Pending Pod도 조회되며 NODE 열에는 노드가 없다고 표시될 수 있다.
+
+```bash
+kubectl config current-context
+kubectl -n lab-ns get pods -o wide
+kubectl get pods -A -o wide
+kubectl get nodes --show-labels
+kubectl describe node k8s-mastar | grep Taints
+```
+
+### 8-4. 해결 방법 — Toleration 추가 (추가 실습 예정)
+
+Master의 실제 Taint 출력은 아직 확인하지 않았다. 조회 결과 node-role.kubernetes.io/control-plane:NoSchedule인 경우에만 다음과 같이 기존 nosch-mastar.yaml의 spec 아래에 tolerations를 추가할 수 있다. 이는 해당 Pod만 Taint를 허용하는 방식이며 Master 전체의 보호 Taint를 제거하지 않는다.
+
+```yaml
+spec:
+  nodeSelector:
+    kubernetes.io/hostname: k8s-mastar
+  tolerations:
+    - key: node-role.kubernetes.io/control-plane
+      operator: Exists
+      effect: NoSchedule
+  containers:
+    - name: nosch-mastar
+      image: dbgurum/k8s-lab:initial
+```
+
+기존 tolerations에 새 항목을 추가하는 업데이트는 허용되므로 변경 후 apply하고 확인한다. 실제 taint의 key와 effect가 다르면 그에 맞춰 작성해야 한다.
+
+```bash
+kubectl apply -f nosch-mastar.yaml
+kubectl -n lab-ns get pod nosch-mastar -o wide
+kubectl -n lab-ns describe pod nosch-mastar
+```
+
+예상 결과: 다른 배치 조건까지 만족하면 Master 후보가 필터링을 통과하여 Binding될 수 있다. 단, 아직 이 수정의 실제 성공 결과는 제공되지 않았다. Master는 운영 환경에서 제어 영역 안정성을 위해 일반 워크로드와 분리하는 것이 좋다.
+
+### 8-5. 실습 결론 및 CKA 포인트
+
+- NodeSelector는 배치할 노드의 Label 조건을 지정한다.
+- Taint는 노드가 특정 Pod의 배치를 제한하고, Toleration은 이 제한을 허용할 수 있도록 한다.
+- 기존 Pod의 nodeSelector 변경 오류는 새 이름으로 Pod를 만들어 해결했다.
+- 실제 로그의 0/5는 리소스가 부족해서가 아니라 Label과 Taint 조건으로 모든 후보가 제거된 사례이다.
+- Pod 객체 생성 성공, 스케줄링 성공, 컨테이너 실행 성공은 각각 다른 단계다.
+
+참고: [Pod 업데이트 제약](https://kubernetes.io/docs/concepts/workloads/pods/#pod-update-and-replacement) · [Taints and Tolerations](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/) · [kubectl run](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_run/)
+
 ## 핵심 정리
 
 - Filtering = 배치 가능 여부, Scoring = 적합한 노드 순위, Binding = 최종 연결.
