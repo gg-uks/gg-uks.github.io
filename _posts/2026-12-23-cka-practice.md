@@ -20,6 +20,7 @@ toc_sticky: true
 | 02 | NotReady Worker 노드 복구 | Troubleshooting | 복구 절차 정리, 실제 전후 상태 미확인 |
 | 03 | [etcd 상태 확인 · Backup & Restore](/posts/kubernetes-day-4/) | Cluster Architecture, Installation & Configuration | 4일차 실습 기록 참조 |
 | 04 | Node Label · nodeSelector | Workloads & Scheduling | k8s-node2 배치 및 Running 확인 |
+| 05 | NoSchedule Taint · nodeSelector / nodeName | Workloads & Scheduling | Taint 제거 후 두 Pod Running 확인 |
 
 ---
 
@@ -643,6 +644,198 @@ kubelet → ssd-pod (Running, 1/1)
 - [ ] 원본 YAML 또는 describe로 nodeSelector 내용 추가 확인
 
 참고: [Assign Pods to Nodes](https://kubernetes.io/docs/tasks/configure-pod-container/assign-pods-nodes/) · [Assigning Pods to Nodes](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/)
+
+[관련 Kubernetes 6일차 학습 기록](/posts/kubernetes-day-6/)
+
+---
+
+## CKA 문제 05. NoSchedule Taint와 노드 배치 비교
+
+### 문제 조건
+
+2026-12-29 실습을 CKA 대비 연습 문제로 재구성한다. 실제 시험 문항 원문은 아니다.
+
+- Worker 노드 k8s-node1에 `NoSchedule` Taint를 추가한다.
+- 동일 노드를 대상으로 `nodeSelector`를 사용하는 Pod와 `nodeName`을 사용하는 Pod의 차이를 확인한다.
+- Taint를 제거한 후 Pending Pod가 Running으로 바뀌는지 확인한다.
+
+### 1. Taint 등록 및 조회 (실제 실습)
+
+```bash
+kubectl taint node k8s-node1 kubernetes.io/k8s-node1:NoSchedule
+kubectl describe nodes | grep -i taint
+```
+
+실제 출력:
+
+```text
+node/k8s-node1 tainted
+Taints: node-role.kubernetes.io/control-plane:NoSchedule
+Taints: kubernetes.io/k8s-node1:NoSchedule
+Taints: <none>
+Taints: <none>
+Taints: <none>
+```
+
+이 Taint는 값이 없는 key:effect 형태이다. key=value:effect 형태도 지원한다. 실습에서 사용한 키는 그대로 기록하되, 운영자가 새로 정의하는 사용자 지정 Taint에는 Kubernetes 예약 접두사 대신 조직 소유 도메인이나 일반 키를 권장한다.
+
+#### Taint를 조회하는 올바른 방법
+
+`kubectl get nodes | grep taint`는 일반 Node 목록에 Taints 열이 없으므로 출력되지 않았다. Taint가 없다는 의미는 아니다.
+
+```bash
+# 단일 노드 상세 확인
+kubectl describe node k8s-node1 | grep -i '^Taints:'
+
+# 전체 노드의 이름과 Taint를 한눈에 확인 (추가 복습용)
+kubectl get nodes -o custom-columns='NAME:.metadata.name,TAINTS:.spec.taints'
+
+# 특정 노드 Taint만 조회 (추가 복습용)
+kubectl get node k8s-node1 -o jsonpath='{.spec.taints}{"\n"}'
+```
+
+### 2. 두 Pod 비교 — nodeSelector vs nodeName
+
+수업에서 taint-pod.yaml에 두 Pod를 작성했다. 원본 전체 YAML과 이미지 정보는 제공되지 않았으므로 아래는 앞선 실습 이미지로 재구성한 복습용 예제이다. 기존 실습 Namespace인 lab-ns를 명시했으며 현재 컨텍스트가 다른 경우 시험 지정 Namespace를 사용한다.
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: taint-ns-pod
+  namespace: lab-ns
+spec:
+  nodeSelector:
+    kubernetes.io/hostname: k8s-node1
+  containers:
+    - name: app
+      image: dbgurum/k8s-lab:initial
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: taint-nn-pod
+  namespace: lab-ns
+spec:
+  nodeName: k8s-node1
+  containers:
+    - name: app
+      image: dbgurum/k8s-lab:initial
+```
+
+#### 오류 해결 — YAML 필드 이름은 대소문자를 구분
+
+실제 최초 apply 결과:
+
+```text
+pod/taint-ns-pod created
+Error from server (BadRequest): error when creating "taint-pod.yaml":
+Pod in version "v1" cannot be handled as a Pod:
+strict decoding error: unknown field "spec.nodename"
+```
+
+`spec.nodename`은 잘못된 필드이고 `spec.nodeName`이 올바른 필드이다. 여러 리소스를 한 파일에 정의하면 일부 리소스만 먼저 생성되고 나머지에서 오류가 발생할 수 있다. 위 로그에서도 첫 Pod는 생성되었다.
+
+```bash
+vi taint-pod.yaml
+kubectl apply -f taint-pod.yaml
+```
+
+실제 수정 후 결과:
+
+```text
+pod/taint-ns-pod unchanged
+pod/taint-nn-pod created
+```
+
+### 3. Taint가 적용된 상태의 결과
+
+```bash
+kubectl get pods | grep taint
+```
+
+실제 결과 (AGE 생략):
+
+| Pod | READY | STATUS | RESTARTS |
+| --- | --- | --- | --- |
+| taint-nn-pod | 1/1 | Running | 0 |
+| taint-ns-pod | 0/1 | Pending | 0 |
+
+nodeSelector는 Scheduler의 Filtering을 거친다. 해당 노드를 선택하도록 설정했더라도 일치하는 Toleration이 없으면 NoSchedule Taint가 적용된 노드는 후보에서 제외된다. 반면 nodeName을 명시하면 기본 Scheduler를 거치지 않고 해당 노드로 직접 할당되므로 NoSchedule만 놓고 보면 배치 제한을 우회한다.
+
+```text
+taint-ns-pod (nodeSelector)
+    → Scheduler → NoSchedule Taint 확인 → 배치 불가 / Pending
+
+taint-nn-pod (nodeName)
+    → Node 직접 지정 → Scheduler 선택 과정 생략
+    → kubelet / CRI → Running
+```
+
+실제 로그는 두 Pod의 상태를 확인한 것이다. NODE 열, Pod 이벤트 및 YAML 전체를 별도 제공받지 않았으므로 제시한 배치 흐름은 실습 조건에 따른 설명으로 구분한다.
+
+### 4. Taint 제거 및 Pending → Running (실제 성공)
+
+```bash
+kubectl taint node k8s-node1 kubernetes.io/k8s-node1:NoSchedule-
+kubectl get pods | grep taint
+```
+
+실제 결과:
+
+```text
+node/k8s-node1 untainted
+taint-nn-pod   1/1   Running   0
+taint-ns-pod   1/1   Running   0
+```
+
+| 구분 | Taint 제거 전 | Taint 제거 후 |
+| --- | --- | --- |
+| nodeName Pod | Running | Running |
+| nodeSelector Pod | Pending | Running |
+
+Taint가 제거되면 Scheduler가 대기 중인 Pod를 재평가하여 다른 조건이 충족될 때 실제 배치를 진행할 수 있다.
+
+### 5. Taint의 세 가지 Effect
+
+| Effect | 새로운 일반 Pod | 이미 실행 중인 Pod |
+| --- | --- | --- |
+| NoSchedule | 매칭 Toleration 없으면 Scheduler 배치 불가 | 기존 Pod 유지 |
+| PreferNoSchedule | 매칭 Toleration 없으면 가능하면 배치 회피 | 기존 Pod 유지 |
+| NoExecute | 매칭 Toleration 없으면 배치되지 않으며 실행 중 Pod도 퇴거 | 퇴거 또는 tolerationSeconds에 따른 유예 |
+
+nodeName으로 직접 지정해도 NoExecute Taint에 대한 허용 조건이 없으면 퇴거될 수 있고, 자원·런타임 등 다른 조건의 제한도 남는다. 따라서 일반 운영에서는 Scheduler와 Toleration을 통해 배치하는 것이 권장된다.
+
+### 6. Toleration을 이용한 배치 허용 — 추가 복습 (미실행)
+
+Taint를 제거하지 않고 해당 Pod만 NoSchedule 조건을 허용하는 방법이다. 값이 없는 실습 Taint에 대해서는 Exists로 키와 효과를 매칭한다.
+
+```yaml
+spec:
+  nodeSelector:
+    kubernetes.io/hostname: k8s-node1
+  tolerations:
+    - key: kubernetes.io/k8s-node1
+      operator: Exists
+      effect: NoSchedule
+  containers:
+    - name: app
+      image: dbgurum/k8s-lab:initial
+```
+
+Toleration은 해당 노드를 반드시 선택하게 하는 조건이 아니라 Taint에 의한 제한을 허용하는 조건이다. 노드 선택은 별도로 nodeSelector 또는 Affinity를 사용한다. 현재 실습에서 Taint는 이미 제거했으므로 위 예제는 추가 복습이며 실행 결과가 없다.
+
+### 검증 체크리스트
+
+- [x] k8s-node1에 NoSchedule Taint 추가 및 전체 조회
+- [x] 잘못된 nodename을 nodeName으로 수정해 Pod 생성
+- [x] 두 Pod의 Running과 Pending 상태 비교
+- [x] 대상 Taint 제거
+- [x] 두 Pod 모두 Running 확인
+- [ ] kubectl get pod -o wide 및 describe로 실제 배치 노드·이벤트 추가 확인
+- [ ] Toleration을 이용한 배치 및 다른 Effect 비교 (추가 실습)
+
+참고: [Taints and Tolerations](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/) · [Assigning Pods to Nodes](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/) · [kubectl taint](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_taint/)
 
 [관련 Kubernetes 6일차 학습 기록](/posts/kubernetes-day-6/)
 
