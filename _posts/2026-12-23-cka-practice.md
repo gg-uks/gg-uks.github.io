@@ -21,6 +21,7 @@ toc_sticky: true
 | 03 | [etcd 상태 확인 · Backup & Restore](/posts/kubernetes-day-4/) | Cluster Architecture, Installation & Configuration | 4일차 실습 기록 참조 |
 | 04 | Node Label · nodeSelector | Workloads & Scheduling | k8s-node2 배치 및 Running 확인 |
 | 05 | NoSchedule Taint · nodeSelector / nodeName | Workloads & Scheduling | Taint 제거 후 두 Pod Running 확인 |
+| 06 | NodeSelector · Equal Toleration | Workloads & Scheduling | k8s-node1에서 sch-test4 Running 확인 |
 
 ---
 
@@ -836,6 +837,156 @@ Toleration은 해당 노드를 반드시 선택하게 하는 조건이 아니라
 - [ ] Toleration을 이용한 배치 및 다른 Effect 비교 (추가 실습)
 
 참고: [Taints and Tolerations](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/) · [Assigning Pods to Nodes](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/) · [kubectl taint](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_taint/)
+
+[관련 Kubernetes 6일차 학습 기록](/posts/kubernetes-day-6/)
+
+---
+
+## CKA 문제 06. NodeSelector와 Equal Toleration을 이용한 배치
+
+### 문제 조건
+
+2026-12-29 실제 수업 실습을 CKA 대비 문제로 재구성한다. 실제 시험 문항 원문은 아니다.
+
+- k8s-node1에 `cputype=gpu` Label이 있는지 확인한다.
+- Taint `cputype=gpu:NoSchedule`을 설정한다.
+- lab-ns Namespace에 sch-test4 Pod를 만들고 nodeSelector 및 Toleration을 함께 설정한다.
+- 이미지: nginx:1.31.1-alpine, 컨테이너 포트: 80.
+- k8s-node1에서 Running인지 확인한다. 실습 후 Pod 삭제 방법도 익힌다.
+
+### 1. 노드 Label 확인 및 Taint 등록 (실제 성공)
+
+```bash
+kubectl get no k8s-node1 --show-labels
+kubectl describe no | grep -i taint
+kubectl taint node k8s-node1 cputype=gpu:NoSchedule
+kubectl describe no | grep -i taint
+```
+
+실제 로그에서 k8s-node1은 Ready, worker이며 기존 Label `cputype=gpu`를 확인했다. 변경 전에는 Worker에 Taint가 없었고, 등록 후 기존 Control Plane Taint 외에 `cputype=gpu:NoSchedule`이 추가되었다.
+
+### 2. 원본 Pod YAML (실습 화면에서 확인)
+
+```bash
+cp taint-pod.yaml sch-test4.yaml
+vi sch-test4.yaml
+```
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  namespace: lab-ns
+  name: sch-test4
+spec:
+  nodeSelector:
+    cputype: gpu
+  tolerations:
+    - key: "cputype"
+      operator: "Equal"
+      value: "gpu"
+      effect: "NoSchedule"
+  containers:
+    - name: sch-test4
+      image: nginx:1.31.1-alpine
+      ports:
+        - containerPort: 80
+```
+
+| 필드 | 의미 |
+| --- | --- |
+| nodeSelector.cputype | GPU Label을 가진 노드로 후보 제한 |
+| tolerations.key | Node Taint의 Key에 일치 |
+| operator: Equal | Key와 Value가 모두 일치해야 함 |
+| value: gpu | Node Taint의 값과 일치 |
+| effect: NoSchedule | 해당 효과의 배치 제한 허용 |
+| containerPort: 80 | 컨테이너가 사용하는 포트를 기술하며 Service나 외부 접근을 자동 생성하는 설정은 아님 |
+
+Node의 Label과 Taint는 다른 메타데이터이다. NodeSelector는 Label을 확인하고 Toleration은 Taint를 확인한다. GPU라는 문자열은 배치용 조건으로 사용되며 실제 GPU 장치 탐지나 GPU 리소스 할당을 증명하지 않는다.
+
+### 3. Pod 생성 및 배치 확인 (실제 성공)
+
+```bash
+kubectl apply -f sch-test4.yaml
+kubectl get po -o wide | grep sch-test4
+```
+
+실제 결과 (핵심 열):
+
+```text
+pod/sch-test4 created
+NAME        READY   STATUS    RESTARTS   NODE
+sch-test4   1/1     Running   0          k8s-node1
+```
+
+```text
+Node Label: cputype=gpu       Pod nodeSelector: cputype=gpu
+Node Taint: cputype=gpu:NoSchedule
+                  ↕  Pod toleration: Equal, gpu, NoSchedule
+               Scheduler Filtering
+                       ↓
+               Binding → k8s-node1
+                       ↓
+               kubelet → sch-test4 Running
+```
+
+제공된 YAML에는 nodeName이 없고 nodeSelector와 Toleration이 있으며, 실제 조회에서는 k8s-node1 배치 및 Running / Ready 1/1이 확인되었다. Scheduled 이벤트 자체는 아직 제공되지 않았으므로, 추가로 확인할 수 있다.
+
+```bash
+kubectl -n lab-ns describe pod sch-test4
+kubectl -n lab-ns get pod sch-test4 -o yaml
+```
+
+### 4. Pod 삭제 오류와 해결
+
+실제 실행:
+
+```bash
+kubectl delete sch-test4
+```
+
+실제 오류:
+
+```text
+error: the server doesn't have a resource type "sch-test4"
+```
+
+`kubectl delete`의 기본 형식은 TYPE NAME이다. sch-test4를 리소스 종류로 해석했기 때문에 오류가 발생한 것이다. 이후 조회에서도 sch-test4가 1/1 Running이므로 삭제 실패를 확인했다.
+
+올바른 명령어 (아직 실제 실행 결과 없음):
+
+```bash
+kubectl -n lab-ns delete pod sch-test4
+# 또는 동일 Pod만 정의된 파일 사용
+kubectl delete -f sch-test4.yaml
+```
+
+삭제 확인:
+
+```bash
+kubectl -n lab-ns get pod sch-test4
+# 예상: pods "sch-test4" not found
+```
+
+Pod를 삭제해도 Node에 설정한 Taint 및 Label은 자동으로 사라지지 않는다. 실습용 Taint 및 Label을 제거해야 할 때만 다음을 별도로 수행한다 (미실행).
+
+```bash
+kubectl taint node k8s-node1 cputype=gpu:NoSchedule-
+kubectl label node k8s-node1 cputype-
+```
+
+기존 워크로드가 해당 Label이나 Taint에 의존할 수 있으므로 다른 실습에서 사용하는 경우 임의 제거하지 않는다.
+
+### CKA 핵심 검증
+
+- [x] Node Label 조회 및 NoSchedule Taint 등록
+- [x] 원본 YAML에서 nodeSelector와 Equal Toleration 확인
+- [x] sch-test4 생성, k8s-node1에서 Running 및 Ready 1/1 확인
+- [x] Pod 삭제 명령의 리소스 종류 누락 오류 확인
+- [ ] describe 이벤트 추가 확인
+- [ ] 올바른 삭제 명령 실행 및 NotFound 확인
+
+참고: [Taints and Tolerations](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/) · [kubectl delete](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_delete/)
 
 [관련 Kubernetes 6일차 학습 기록](/posts/kubernetes-day-6/)
 
