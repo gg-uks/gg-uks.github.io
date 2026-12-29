@@ -23,6 +23,7 @@ toc_sticky: true
 | 05 | NoSchedule Taint · nodeSelector / nodeName | Workloads & Scheduling | Taint 제거 후 두 Pod Running 확인 |
 | 06 | NodeSelector · Equal Toleration | Workloads & Scheduling | k8s-node1에서 sch-test4 Running 확인 |
 | 07 | Static Pod 생성 · 삭제 | Workloads & Scheduling | k8s-node3에서 Running 및 파일 제거 후 조회되지 않음 확인 |
+| 08 | Deployment · ClusterIP · DNS · HTTP | Workloads & Scheduling / Services & Networking | Pod 3/3, Service 생성, PTR 조회 및 HTTP 응답 확인 |
 
 ---
 
@@ -1127,6 +1128,238 @@ kubeadm 기반 클러스터에서는 kube-apiserver, kube-controller-manager, ku
 - [ ] crictl로 로컬 런타임의 생성·삭제 추가 검증
 
 참고: [Create static Pods](https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/) · [Static Pods 및 Mirror Pods](https://kubernetes.io/docs/concepts/workloads/pods/static-pods/)
+
+
+[관련 Kubernetes 6일차 학습 기록](/posts/kubernetes-day-6/)
+
+---
+
+## CKA 문제 08. Deployment · ClusterIP Service · DNS · HTTP
+
+### 문제 조건
+
+2026-12-29 수업의 실제 실습을 CKA 대비 연습 문제로 재구성한다. 실제 시험 문항 원문은 아니다.
+
+- lab-ns에서 app-deploy Deployment를 생성한다.
+- Replica 3, 컨테이너 app-test, 이미지 dbgurum/k8s-lab:v1.0, 컨테이너 포트 8080을 지정한다.
+- app-deploy-svc ClusterIP Service를 8080/TCP → 8080으로 노출한다.
+- Deployment, ReplicaSet, Pod 및 Service 정보를 확인한 후 Service IP의 DNS 역방향 조회와 HTTP 응답을 검증한다.
+
+### 1. Deployment 생성 — 제공된 원본 YAML
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app-deploy
+spec:
+  selector:
+    matchLabels:
+      app: app-pod
+  replicas: 3
+  template:
+    metadata:
+      labels:
+        app: app-pod
+    spec:
+      containers:
+        - name: app-test
+          image: dbgurum/k8s-lab:v1.0
+          ports:
+            - containerPort: 8080
+```
+
+원본에는 namespace가 없다. 실제 lab-ns 조회로 생성 위치가 확인되었으며, 다른 컨텍스트에서 재현할 때는 `kubectl -n lab-ns apply -f app-deploy.yaml`을 사용하거나 YAML metadata.namespace를 명시한다.
+
+실제 실행:
+
+```bash
+vi app-deploy.yaml
+kubectl apply -f app-deploy.yaml
+```
+
+```text
+deployment.apps/app-deploy created
+```
+
+별도 kind: Pod 또는 kind: ReplicaSet 작성은 필요하지 않다. Deployment의 spec.template이 Pod 설계도이며, Controller가 ReplicaSet을 생성하고 ReplicaSet Controller가 원하는 수의 Pod를 유지한다.
+
+| 필드 | 역할 |
+| --- | --- |
+| spec.selector.matchLabels | 관리할 Pod의 Label 조건 |
+| spec.replicas | 원하는 Pod 수 |
+| spec.template.metadata.labels | 생성할 Pod Label (selector와 일치 필요) |
+| spec.template.spec.containers | 컨테이너 이미지 및 실행 설정 |
+| containerPort | 컨테이너가 사용하는 포트의 선언; Service나 외부 노출을 자동 생성하지 않음 |
+
+### 2. 생성 상태 및 실제 스케줄링 결과
+
+```bash
+kubectl -n lab-ns get deploy,rs,po,svc -o wide | grep app-
+```
+
+실제 결과 (해당 리소스 핵심 열):
+
+| 리소스 | READY / DESIRED | CURRENT / AVAILABLE |
+| --- | --- | --- |
+| Deployment app-deploy | 3/3 | UP-TO-DATE 3, AVAILABLE 3 |
+| ReplicaSet app-deploy-66994cb76b | DESIRED 3 | CURRENT 3, READY 3 |
+
+| 실제 Pod | Node | 상태 |
+| --- | --- | --- |
+| app-deploy-66994cb76b-cs7vh | k8s-node3 | Running 1/1 |
+| app-deploy-66994cb76b-lxcns | k8s-node4 | Running 1/1 |
+| app-deploy-66994cb76b-tdcnd | k8s-node2 | Running 1/1 |
+
+실제 IP 주소는 공개 기록에서 생략한다.
+
+모든 Pod는 재시작 0회였다. 실제로 서로 다른 3개 Worker에 분산되었지만, replicas: 3만으로 노드 3대에 하나씩 배치됨을 보장하지는 않는다. 분산을 강제하려면 요구에 맞게 topologySpreadConstraints 또는 Pod anti-affinity를 검토한다.
+
+ReplicaSet 이름의 66994cb76b는 Pod template hash이며 향후 템플릿 변경 시 다른 ReplicaSet이 생성될 수 있다. grep app- 조회에는 goapp-pod 같은 관련 없는 리소스도 섞일 수 있으므로 실제 검증은 리소스 이름이나 Label을 이용한다.
+
+### 3. ClusterIP가 없는 이유와 Service 생성 (실제 성공)
+
+Deployment 생성 직후 `kubectl get pod,svc -o wide`에서 app-deploy에 대응하는 Service가 아직 없었다. Pod IP는 각 Pod에 주어지지만 ClusterIP는 일반 ClusterIP Service에 할당되는 가상 접근 주소이다.
+
+```bash
+kubectl -n lab-ns expose deployment app-deploy \
+  --name=app-deploy-svc \
+  --type=ClusterIP \
+  --port=8080 \
+  --target-port=8080
+```
+
+```text
+service/app-deploy-svc exposed
+```
+
+실제 조회 결과:
+
+| Service | Type | ClusterIP | Port | Selector |
+| --- | --- | --- | --- | --- |
+| app-deploy-svc | ClusterIP | 할당 확인 (실제 IP 생략) | 8080/TCP | app=app-pod |
+
+kubectl expose는 이 Deployment의 matchLabels를 Service selector로 사용했다. Service는 Deployment 오브젝트에 직접 트래픽을 보내는 것이 아니라 동일 Namespace에서 selector에 일치하는 Pod를 대상으로 한다.
+
+동일 설정을 선언적으로 구성하는 복습용 YAML (실제 생성은 expose 명령으로 수행):
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: app-deploy-svc
+  namespace: lab-ns
+spec:
+  selector:
+    app: app-pod
+  ports:
+    - protocol: TCP
+      port: 8080
+      targetPort: 8080
+  type: ClusterIP
+```
+
+### 4. EndpointSlice 및 네트워크 연결 원리
+
+```text
+Deployment → ReplicaSet → Pod 3개 (app=app-pod)
+                             ↑ Label 일치
+Service (app=app-pod) → EndpointSlice Controller
+                             ↓ IP / Port / Ready 정보 반영
+                        EndpointSlice
+                             ↓ API Server Watch
+                  kube-proxy / 데이터 플레인 규칙
+                             ↓
+                        대상 Pod로 전달
+```
+
+Service는 안정적인 접근점을 제공하는 논리적 네트워크 추상화이며 eth0 같은 물리/가상 NIC 자체는 아니다. Controller는 Service와 Pod의 상태에 따라 EndpointSlice를 관리하고, kube-proxy는 API Server를 통해 Service·EndpointSlice를 감시하여 트래픽 전달 규칙을 구성한다. 일반적으로 Ready 상태인 Endpoint가 트래픽 대상이며 설정에 따라 예외가 있다.
+
+Deployment, ReplicaSet, Pod, Service, EndpointSlice 등의 API 오브젝트 정보는 API Server를 통해 etcd에 저장된다. 실제 컨테이너, iptables 규칙, PV 내부 파일이 etcd에 저장되는 것은 아니다.
+
+추가 복습 및 검증 (실행 로그는 아직 없음):
+
+```bash
+kubectl -n lab-ns get deploy app-deploy
+kubectl -n lab-ns get rs,pod -l app=app-pod -o wide
+kubectl -n lab-ns get svc app-deploy-svc -o wide
+kubectl -n lab-ns get endpointslice \
+  -l kubernetes.io/service-name=app-deploy-svc -o wide
+```
+
+실제 EndpointSlice 목록 및 Ready Endpoint 3개 여부는 아직 별도로 조회하지 않았다.
+
+### 5. Service ClusterIP 역방향 DNS 검증 (실제 성공)
+
+실제 명령은 Service IP를 직접 입력했으며, 공개 기록에서는 현재 주소를 조회해 재현한다.
+
+```bash
+CLUSTER_IP=$(kubectl -n lab-ns get svc app-deploy-svc -o jsonpath='{.spec.clusterIP}')
+kubectl -n lab-ns run dns-verify --image=busybox --restart=Never --rm -it \
+  -- nslookup "$CLUSTER_IP"
+```
+
+실제 핵심 출력:
+
+```text
+[DNS Server IP 생략]
+[Service IP의 in-addr.arpa] name = app-deploy-svc.lab-ns.svc.cluster.local
+pod "dns-verify" deleted from lab-ns namespace
+```
+
+Service IP에서 Service FQDN으로 역방향 DNS(PTR) 조회가 성공했다. BusyBox 임시 Pod는 실제 lab-ns에서 삭제되었다. DNS 성공이 애플리케이션의 HTTP 동작까지 보장하는 것은 아니다.
+
+추가 정방향 조회 (미실행):
+
+```bash
+kubectl -n lab-ns run dns-verify --image=busybox --restart=Never --rm -it \
+  -- nslookup app-deploy-svc.lab-ns.svc.cluster.local
+```
+
+### 6. HTTP 응답 확인 및 포트 오류 해결 (실제 결과)
+
+실제 명령은 Service IP를 직접 입력했으며, 아래는 주소를 변수로 표현한 동일한 요청이다.
+
+```bash
+curl "$CLUSTER_IP"
+# 응답을 기다리다가 Ctrl+C로 중단
+curl "$CLUSTER_IP:8080"
+```
+
+```text
+No defined Path.
+```
+
+HTTP는 포트를 생략하면 기본 80번으로 요청한다. 이 Service의 노출 포트는 8080이므로 올바른 포트를 명시해야 한다. 실제 8080 요청은 애플리케이션으로부터 HTTP 본문을 받았다. 다만 HTTP 상태 코드 및 정상 API 경로는 아직 확인되지 않았다. 위 메시지는 요청 경로가 정의되지 않았다는 애플리케이션 응답으로 보이며, 정상 API 경로는 이미지의 문서 또는 애플리케이션 설정에서 확인한다.
+
+추가 검증 (미실행):
+
+```bash
+CLUSTER_IP=$(kubectl -n lab-ns get svc app-deploy-svc -o jsonpath='{.spec.clusterIP}')
+curl -i --connect-timeout 3 --max-time 10 "http://$CLUSTER_IP:8080/"
+```
+
+HTTP 응답 한 번만으로 3개 Pod 모두에 트래픽이 분산되는지 입증할 수는 없다. 애플리케이션이 제공하는 정상 경로와 Pod별 식별 응답 또는 로그를 이용해 추가 검증한다.
+
+### 7. 사소한 명령어 오류도 구분하기
+
+- kall은 Kubernetes 기본 명령이 아니다. 실제 셸에 정의되지 않아 command not found가 발생했다. 별도 alias로 설정하거나 아래처럼 직접 실행한다.
+- vi app-deploy,yaml에는 쉼표가 들어갔다. 이후 올바른 파일명 app-deploy.yaml을 열고 apply에 성공했다. 쉼표 파일이 저장되었는지는 미확인이다.
+
+```bash
+kubectl -n lab-ns get deploy,rs,pod,svc -o wide
+```
+
+### CKA 핵심 검증
+
+- [x] Deployment 3/3, ReplicaSet 3/3, Pod 3개 Running 확인
+- [x] kubectl expose로 ClusterIP Service 생성 및 selector/포트 확인
+- [x] BusyBox에서 Service IP 역방향 DNS 조회 성공 및 임시 Pod 삭제
+- [x] 8080 포트 HTTP 응답 수신
+- [ ] EndpointSlice의 실제 Endpoint 목록과 Ready 상태 확인
+- [ ] HTTP 상태 코드, 정상 API 경로 및 Pod 3개 트래픽 분산 검증
+
+참고: [Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) · [Service](https://kubernetes.io/docs/concepts/services-networking/service/) · [EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/) · [kubectl expose](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_expose/) · [DNS for Services and Pods](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)
 
 
 [관련 Kubernetes 6일차 학습 기록](/posts/kubernetes-day-6/)

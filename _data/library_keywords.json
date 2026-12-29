@@ -1687,6 +1687,18 @@
       "keyword": "Mirror Pod",
       "definition": "Static Pod의 상태 조회를 위해 kubelet이 API Server에 생성하는 Pod 객체로, 이 객체 삭제만으로 실제 Static Pod가 종료되지는 않는다.",
       "url": "/posts/kubernetes-day-6/"
+    },
+    {
+      "section": "Deployment와 Service 실습",
+      "keyword": "kubectl expose / Service selector",
+      "definition": "Deployment의 일치 Label selector를 이용해 별도 Service를 생성하며 Pod의 네트워크 접근점을 제공한다.",
+      "url": "/posts/kubernetes-day-6/"
+    },
+    {
+      "section": "Deployment와 Service 실습",
+      "keyword": "EndpointSlice / PTR / HTTP 검증",
+      "definition": "Service 대상 Pod의 주소와 준비 상태, DNS 역방향 조회, 실제 애플리케이션 HTTP 응답을 각각 확인한다.",
+      "url": "/posts/kubernetes-day-6/"
     }
   ],
   "monitoring": [
