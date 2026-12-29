@@ -325,6 +325,123 @@ kubectl -n lab-ns describe pod nosch-mastar
 
 참고: [Pod 업데이트 제약](https://kubernetes.io/docs/concepts/workloads/pods/#pod-update-and-replacement) · [Taints and Tolerations](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/) · [kubectl run](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_run/)
 
+## 9. CKA 실습 문제 04 — Node Label과 nodeSelector
+
+### 문제 조건
+
+2026-12-29 수업에서 진행한 CKA 대비 실습을 문제 형식으로 재구성한다. 실제 시험 원문은 아니다.
+
+- 대상 노드: `k8s-node2`
+- Node Label: `disktype=ssd`
+- Namespace: `lab-ns`
+- Pod 이름: `ssd-pod`
+- Pod에 `nodeSelector`를 설정하여 해당 Label을 가진 노드로 스케줄링하고, Running 및 배치 노드를 확인한다.
+- 원본 ssd-pod.yaml의 컨테이너 이미지와 전체 내용은 제공되지 않았다. 아래 YAML은 앞선 실습 이미지로 재현한 예제이며, 시험에서는 지정된 이미지를 사용한다.
+
+### 정답 풀이
+
+#### 1. Node에 Label 등록
+
+```bash
+kubectl label nodes k8s-node2 disktype=ssd
+kubectl get nodes k8s-node2 --show-labels
+```
+
+실제 결과 요약:
+
+```text
+node/k8s-node2 labeled
+NAME        STATUS   LABELS
+k8s-node2   Ready    ...,disktype=ssd,kubernetes.io/hostname=k8s-node2,...
+```
+
+Label은 Node에 사용자가 지정하는 메타데이터이다. 이 명령만으로 실제 디스크 종류를 검사하거나 SSD로 변경하는 것은 아니다.
+
+#### 2. Pod YAML 작성
+
+```bash
+vi ssd-pod.yaml
+```
+
+재현용 YAML (이미지는 예시):
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ssd-pod
+  namespace: lab-ns
+spec:
+  nodeSelector:
+    disktype: ssd
+  containers:
+    - name: ssd-pod
+      image: dbgurum/k8s-lab:initial
+```
+
+`spec.nodeSelector`는 Node의 Label에 대한 필수 일치 조건이다. Pod의 metadata.labels에 Label을 넣는 것으로는 노드 배치가 제한되지 않는다.
+
+#### 3. Pod 생성
+
+```bash
+kubectl apply -f ssd-pod.yaml
+```
+
+실제 결과: `pod/ssd-pod created`
+
+#### 4. 실제 실행 및 배치 검증
+
+```bash
+kubectl -n lab-ns get pod -o wide | grep ssd
+```
+
+실제 실습 결과 (핵심 열):
+
+| NAME | READY | STATUS | RESTARTS | NODE |
+| --- | --- | --- | --- | --- |
+| ssd-pod | 1/1 | Running | 0 | k8s-node2 |
+
+노드 Label 등록 성공, Pod 생성 성공, 지정 노드에서 Running 및 Ready 1/1 확인까지 기록되었다.
+
+추가 확인 명령 (아직 실행 로그 없음):
+
+```bash
+kubectl get nodes -l disktype=ssd
+kubectl -n lab-ns get pod ssd-pod -o wide
+kubectl -n lab-ns describe pod ssd-pod
+kubectl -n lab-ns get pod ssd-pod -o jsonpath='{.spec.nodeName}{"\n"}'
+```
+
+### Scheduler 동작 구조
+
+```text
+Node Label          Pod nodeSelector
+disktype=ssd  ───  disktype: ssd
+           │
+           ▼
+Scheduler Filtering → 일치하는 Node만 후보로 유지
+           │
+           ▼
+Scoring / Binding → k8s-node2
+           │
+           ▼
+kubelet → ssd-pod (Running, 1/1)
+```
+
+다른 노드에도 같은 Label이 있으면 그 노드도 후보가 될 수 있으며, 리소스·Taint 등 다른 조건도 만족해야 한다. 특정 노드 하나에 직접 고정하는 `nodeName`과 달리 `nodeSelector`는 Scheduler를 거친다.
+
+### 검증 체크리스트
+
+- [x] 대상 Node에 disktype=ssd Label 추가
+- [x] Node Label 등록 결과 조회
+- [x] lab-ns에 ssd-pod 생성
+- [x] k8s-node2에서 Running, Ready 1/1 확인
+- [ ] 원본 YAML 또는 describe로 nodeSelector 내용 추가 확인
+
+참고: [Assign Pods to Nodes](https://kubernetes.io/docs/tasks/configure-pod-container/assign-pods-nodes/) · [Assigning Pods to Nodes](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/)
+
+[CKA 실습 문제집](/posts/cka-practice/)
+
 ## 핵심 정리
 
 - Filtering = 배치 가능 여부, Scoring = 적합한 노드 순위, Binding = 최종 연결.

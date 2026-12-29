@@ -1,5 +1,5 @@
 ---
-title: "CKA 실습 문제집: Redis DNS 검증과 NotReady 노드 복구"
+title: "CKA 실습 문제집: DNS 검증 · 노드 복구 · 스케줄링"
 date: 2026-12-23 00:00:00 +0900
 categories: [CKA]
 tags: [cka, kubernetes, deployment, redis, service, endpointslice, coredns, dns, kubelet, troubleshooting]
@@ -10,7 +10,7 @@ toc_sticky: true
 
 [Kubernetes 3일차 실습](/posts/kubernetes-day-3/) · [Kubernetes 학습 기록](/study/kubernetes/)
 
-> CKA(Certified Kubernetes Administrator) 대비 실습 문제집. 일차별 강의 노트와 별도로 문제 조건, 풀이, 검증, 오답을 기록한다. 실제 시험 문항의 원문이 아니라 2026년 12월 23일 수업 실습을 바탕으로 구성한 연습 문제다.
+> CKA(Certified Kubernetes Administrator) 대비 실습 문제집. 일차별 강의 노트와 별도로 문제 조건, 풀이, 검증, 오답을 기록한다. 실제 시험 문항의 원문이 아니라 2026년 12월 23~29일 수업 실습을 바탕으로 구성한 연습 문제다.
 
 ## 문제 목록
 
@@ -18,6 +18,8 @@ toc_sticky: true
 | --- | --- | --- | --- |
 | 01 | Redis Deployment · ClusterIP Service · CoreDNS | Services & Networking | 리소스 확인 및 Pod·Service IP 역방향 DNS 조회 성공 |
 | 02 | NotReady Worker 노드 복구 | Troubleshooting | 복구 절차 정리, 실제 전후 상태 미확인 |
+| 03 | [etcd 상태 확인 · Backup & Restore](/posts/kubernetes-day-4/) | Cluster Architecture, Installation & Configuration | 4일차 실습 기록 참조 |
+| 04 | Node Label · nodeSelector | Workloads & Scheduling | k8s-node2 배치 및 Running 확인 |
 
 ---
 
@@ -375,6 +377,125 @@ kubectl get nodes -o wide
 - [ ] 해당 Worker에서 kubelet 로그 및 상태 확인
 - [ ] kubelet 장애일 때 해당 서비스 재시작
 - [ ] Ready 상태 전환 및 시스템 Pod 정상 동작 확인
+
+---
+
+## CKA 문제 04. Node Label을 이용한 Pod 스케줄링
+
+### 문제 조건
+
+2026-12-29 수업에서 진행한 CKA 대비 실습을 문제 형식으로 재구성한다. 실제 시험 원문은 아니다.
+
+- 대상 노드: `k8s-node2`
+- Node Label: `disktype=ssd`
+- Namespace: `lab-ns`
+- Pod 이름: `ssd-pod`
+- Pod에 `nodeSelector`를 설정하여 해당 Label을 가진 노드로 스케줄링하고, Running 및 배치 노드를 확인한다.
+- 원본 ssd-pod.yaml의 컨테이너 이미지와 전체 내용은 제공되지 않았다. 아래 YAML은 앞선 실습 이미지로 재현한 예제이며, 시험에서는 지정된 이미지를 사용한다.
+
+### 정답 풀이
+
+#### 1. Node에 Label 등록
+
+```bash
+kubectl label nodes k8s-node2 disktype=ssd
+kubectl get nodes k8s-node2 --show-labels
+```
+
+실제 결과 요약:
+
+```text
+node/k8s-node2 labeled
+NAME        STATUS   LABELS
+k8s-node2   Ready    ...,disktype=ssd,kubernetes.io/hostname=k8s-node2,...
+```
+
+Label은 Node에 사용자가 지정하는 메타데이터이다. 이 명령만으로 실제 디스크 종류를 검사하거나 SSD로 변경하는 것은 아니다.
+
+#### 2. Pod YAML 작성
+
+```bash
+vi ssd-pod.yaml
+```
+
+재현용 YAML (이미지는 예시):
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ssd-pod
+  namespace: lab-ns
+spec:
+  nodeSelector:
+    disktype: ssd
+  containers:
+    - name: ssd-pod
+      image: dbgurum/k8s-lab:initial
+```
+
+`spec.nodeSelector`는 Node의 Label에 대한 필수 일치 조건이다. Pod의 metadata.labels에 Label을 넣는 것으로는 노드 배치가 제한되지 않는다.
+
+#### 3. Pod 생성
+
+```bash
+kubectl apply -f ssd-pod.yaml
+```
+
+실제 결과: `pod/ssd-pod created`
+
+#### 4. 실제 실행 및 배치 검증
+
+```bash
+kubectl -n lab-ns get pod -o wide | grep ssd
+```
+
+실제 실습 결과 (핵심 열):
+
+| NAME | READY | STATUS | RESTARTS | NODE |
+| --- | --- | --- | --- | --- |
+| ssd-pod | 1/1 | Running | 0 | k8s-node2 |
+
+노드 Label 등록 성공, Pod 생성 성공, 지정 노드에서 Running 및 Ready 1/1 확인까지 기록되었다.
+
+추가 확인 명령 (아직 실행 로그 없음):
+
+```bash
+kubectl get nodes -l disktype=ssd
+kubectl -n lab-ns get pod ssd-pod -o wide
+kubectl -n lab-ns describe pod ssd-pod
+kubectl -n lab-ns get pod ssd-pod -o jsonpath='{.spec.nodeName}{"\n"}'
+```
+
+### Scheduler 동작 구조
+
+```text
+Node Label          Pod nodeSelector
+disktype=ssd  ───  disktype: ssd
+           │
+           ▼
+Scheduler Filtering → 일치하는 Node만 후보로 유지
+           │
+           ▼
+Scoring / Binding → k8s-node2
+           │
+           ▼
+kubelet → ssd-pod (Running, 1/1)
+```
+
+다른 노드에도 같은 Label이 있으면 그 노드도 후보가 될 수 있으며, 리소스·Taint 등 다른 조건도 만족해야 한다. 특정 노드 하나에 직접 고정하는 `nodeName`과 달리 `nodeSelector`는 Scheduler를 거친다.
+
+### 검증 체크리스트
+
+- [x] 대상 Node에 disktype=ssd Label 추가
+- [x] Node Label 등록 결과 조회
+- [x] lab-ns에 ssd-pod 생성
+- [x] k8s-node2에서 Running, Ready 1/1 확인
+- [ ] 원본 YAML 또는 describe로 nodeSelector 내용 추가 확인
+
+참고: [Assign Pods to Nodes](https://kubernetes.io/docs/tasks/configure-pod-container/assign-pods-nodes/) · [Assigning Pods to Nodes](https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/)
+
+[관련 Kubernetes 6일차 학습 기록](/posts/kubernetes-day-6/)
 
 ---
 
