@@ -22,6 +22,7 @@ toc_sticky: true
 | 04 | Node Label · nodeSelector | Workloads & Scheduling | k8s-node2 배치 및 Running 확인 |
 | 05 | NoSchedule Taint · nodeSelector / nodeName | Workloads & Scheduling | Taint 제거 후 두 Pod Running 확인 |
 | 06 | NodeSelector · Equal Toleration | Workloads & Scheduling | k8s-node1에서 sch-test4 Running 확인 |
+| 07 | Static Pod 생성 · 삭제 | Workloads & Scheduling | k8s-node3에서 Running 및 파일 제거 후 조회되지 않음 확인 |
 
 ---
 
@@ -987,6 +988,146 @@ kubectl label node k8s-node1 cputype-
 - [ ] 올바른 삭제 명령 실행 및 NotFound 확인
 
 참고: [Taints and Tolerations](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/) · [kubectl delete](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_delete/)
+
+[관련 Kubernetes 6일차 학습 기록](/posts/kubernetes-day-6/)
+
+---
+
+## CKA 문제 07. Static Pod 생성 및 삭제
+
+### 문제 조건
+
+2026-12-29 실습을 CKA 대비 문제로 재구성한다. 실제 시험 문항 원문이 아니다.
+
+- k8s-node3에서 webtool.yaml을 kubelet의 Static Pod 매니페스트 경로에 배치한다.
+- API Server에서 webtool-pod-k8s-node3의 Running 상태를 확인한다.
+- 대상 YAML만 삭제하고 Pod가 조회되지 않는지 확인한다.
+
+### 1. 대상 Node 및 매니페스트 경로 확인
+
+Static Pod는 일반 Pod와 달리 kube-scheduler의 노드 선택 없이 해당 노드의 kubelet이 직접 관리한다. 파일 기반 구성에서는 kubelet 설정의 `staticPodPath`에 지정된 디렉터리를 주기적으로 감시한다.
+
+복습용 사전 확인 (실제 실행 로그에는 없음):
+
+```bash
+# k8s-node3에서 실행
+sudo grep -n '^staticPodPath:' /var/lib/kubelet/config.yaml
+sudo ls -l /etc/kubernetes/manifests/
+```
+
+kubeadm 환경에서는 보통 /etc/kubernetes/manifests를 사용하지만 실제 설정을 기준으로 한다. 대상 노드에 접속해서 실행해야 하며 master에서 파일을 복사하면 master의 로컬 파일이 된다.
+
+### 2. Static Pod 생성 (실제 성공)
+
+k8s-node3에 이미 webtool.yaml이 존재했다.
+
+```bash
+sudo cp webtool.yaml /etc/kubernetes/manifests
+```
+
+원본 YAML의 전체 내용, 이미지와 Namespace는 이번 로그에 포함되지 않았다. 아래는 재현 연습용 예제이며 실제 원본이나 실행 결과가 아니다.
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: webtool-pod
+spec:
+  containers:
+    - name: webtool
+      image: nginx
+      ports:
+        - containerPort: 80
+```
+
+시험에서 지정한 컨테이너 이미지, 이름, Namespace 등을 사용한다. 이 예제는 Namespace를 생략했으므로 원본에 맞춰 수정할 수 있다. 파일을 Static Pod 경로에 배치하며 일반 Pod처럼 kubectl apply를 수행할 필요가 없다.
+
+### 3. Master에서 상태 확인 (실제 성공)
+
+```bash
+kubectl get pod | grep webt
+```
+
+실제 출력:
+
+```text
+webtool-pod-k8s-node3   1/1   Running   0   64s
+```
+
+kubelet은 API Server에 Static Pod의 Mirror Pod를 등록하여 kubectl로 상태를 조회할 수 있게 한다. 이름에는 노드 hostname이 접미사로 붙는다. 관찰된 이름은 webtool-pod-k8s-node3이다.
+
+```text
+k8s-node3 로컬 파일: /etc/kubernetes/manifests/webtool.yaml
+                          ↓ 감시
+                       kubelet
+                       ↙     ↘
+        CRI / containerd     API Server
+            Static Pod       Mirror Pod
+            직접 실행         kubectl 조회
+```
+
+추가 검증 명령 (미실행):
+
+```bash
+# Master 또는 kubectl 사용 환경에서 Namespace / NODE 확인
+kubectl get pods -A -o wide | grep webtool-pod
+
+# k8s-node3에서 런타임 확인
+sudo crictl pods --name webtool-pod
+```
+
+### 4. Static Pod 삭제 및 오류 해결
+
+실제로 실행한 잘못된 명령:
+
+```bash
+sudo rm /etc/kubernetes/manifests
+```
+
+```text
+rm: cannot remove '/etc/kubernetes/manifests': Is a directory
+```
+
+rm은 기본적으로 디렉터리 자체를 제거하지 않는다. 이 경우 디렉터리를 지우는 것이 목적이 아니므로 재귀 삭제를 사용하지 않는다. 해당 Static Pod의 YAML 파일만 제거한다.
+
+```bash
+# k8s-node3에서 실행 (실제 성공)
+sudo rm /etc/kubernetes/manifests/webtool.yaml
+```
+
+이후 Master에서 다시 조회했다.
+
+```bash
+kubectl get pod | grep webt
+```
+
+실제 결과: 출력 없음. 동일 조회 범위에서 webtool-pod-k8s-node3가 사라진 것을 확인했다. kubelet이 매니페스트 제거를 감지하여 Static Pod와 Mirror Pod를 정리하는 동작과 일치한다. 노드 런타임 상태까지 별도로 조회하지는 않았다.
+
+### 5. 일반 Pod와 Static Pod 차이
+
+| 구분 | 일반 Pod (직접 생성) | Static Pod |
+| --- | --- | --- |
+| 생성 | kubectl apply / API Server | 노드의 감시 디렉터리에 YAML 배치 |
+| 노드 선택 | 기본 Scheduler (nodeName 직접 지정 예외) | 파일이 있는 노드의 kubelet |
+| 관리 주체 | API Server의 Pod 정의와 kubelet | 해당 노드의 kubelet |
+| kubectl 조회 | Pod 객체 조회 | Mirror Pod 조회 |
+| 삭제 | kubectl delete pod NAME | 원본 매니페스트 파일 제거 |
+
+Mirror Pod만 kubectl delete로 삭제해도 실제 Static Pod는 종료되지 않고 kubelet이 Mirror Pod를 다시 만든다. 파일을 변경·삭제하려면 원본 매니페스트를 관리한다. 실제 실습에서는 Mirror Pod 삭제를 따로 수행하지 않았다.
+
+kubeadm 기반 클러스터에서는 kube-apiserver, kube-controller-manager, kube-scheduler 및 로컬 etcd 등이 Static Pod로 동작하는 경우가 대표적이다. 운영 중인 control-plane 파일은 실습용 YAML과 구분해야 한다. 매니페스트 디렉터리 전체 삭제나 중요 파일 삭제는 클러스터 장애를 유발할 수 있다. 백업 파일도 감시 경로 밖에 보관한다 (kubelet은 숨김 파일 외에는 확장자로 필터링하지 않는다).
+
+### CKA 핵심 검증
+
+- [x] k8s-node3에서 webtool.yaml을 매니페스트 디렉터리에 복사
+- [x] webtool-pod-k8s-node3 Running, Ready 1/1 확인
+- [x] 디렉터리와 파일 삭제 명령의 차이 확인
+- [x] 대상 YAML 제거 후 동일 kubectl 조회에서 Pod가 사라짐 확인
+- [ ] kubelet staticPodPath 설정과 원본 YAML 추가 확인
+- [ ] crictl로 로컬 런타임의 생성·삭제 추가 검증
+
+참고: [Create static Pods](https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/) · [Static Pods 및 Mirror Pods](https://kubernetes.io/docs/concepts/workloads/pods/static-pods/)
+
 
 [관련 Kubernetes 6일차 학습 기록](/posts/kubernetes-day-6/)
 
