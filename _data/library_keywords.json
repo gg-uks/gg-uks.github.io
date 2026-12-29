@@ -1591,6 +1591,60 @@
       "keyword": "kubectl --v=5",
       "definition": "kubectl CLI의 추적 로그를 확인해 명령 실행 과정을 진단한다.",
       "url": "/posts/kubernetes-day-5/"
+    },
+    {
+      "section": "스케줄링",
+      "keyword": "Filtering / NodeResourcesFit",
+      "definition": "Pod의 자원 요청량과 노드 배치 조건을 검사하여 부적합한 후보를 제외한다.",
+      "url": "/posts/kubernetes-day-6/"
+    },
+    {
+      "section": "스케줄링",
+      "keyword": "Scoring / LeastAllocated",
+      "definition": "적합한 노드의 자원 배분과 다른 스케줄링 규칙을 점수화하여 순위를 매긴다.",
+      "url": "/posts/kubernetes-day-6/"
+    },
+    {
+      "section": "스케줄링",
+      "keyword": "Binding / Scheduled",
+      "definition": "선택한 노드를 API Server에 연결하고 Pod의 spec.nodeName에 반영한다.",
+      "url": "/posts/kubernetes-day-6/"
+    },
+    {
+      "section": "자원 관리",
+      "keyword": "CPU / Memory Requests",
+      "definition": "Pod를 배치할 노드의 자원 요구량을 판단하는 기준이다.",
+      "url": "/posts/kubernetes-day-6/"
+    },
+    {
+      "section": "자원 관리",
+      "keyword": "Limits / cgroups",
+      "definition": "노드에서 커널의 자원 제어 기능으로 CPU와 메모리 사용을 제한한다.",
+      "url": "/posts/kubernetes-day-6/"
+    },
+    {
+      "section": "자원 관리",
+      "keyword": "Allocatable",
+      "definition": "시스템 예약 등을 제외한 노드의 워크로드 배치 가능 총 자원이다.",
+      "url": "/posts/kubernetes-day-6/"
+    },
+    {
+      "section": "스케줄링",
+      "keyword": "nodeSelector / Node Affinity",
+      "definition": "노드 Label을 기준으로 Pod 배치의 필수 또는 선호 조건을 설정한다.",
+      "url": "/posts/kubernetes-day-6/"
+    },
+    {
+      "section": "스케줄링",
+      "keyword": "Taint / Toleration",
+      "definition": "노드의 배치 제한과 이를 허용할 수 있는 Pod 조건을 표현한다.",
+      "url": "/posts/kubernetes-day-6/"
+    },
+    {
+      "section": "스케줄링",
+      "keyword": "Pending / FailedScheduling",
+      "definition": "Pod가 노드에 배치되지 않았을 때 이벤트를 통해 스케줄링 실패 원인을 확인한다.",
+      "url": "/posts/kubernetes-day-6/"
     }
   ],
   "monitoring": [
