@@ -637,6 +637,60 @@ CMD 직접 입력은 %i, .bat 파일에서는 %%i를 사용한다. 서로 다른
 
 참고: [GKE Standard 클러스터 크기 조정](https://cloud.google.com/kubernetes-engine/docs/how-to/resizing-a-cluster) · [GKE LoadBalancer Service](https://cloud.google.com/kubernetes-engine/docs/concepts/service-load-balancer) · [Kubernetes 외부 LoadBalancer 생성](https://kubernetes.io/docs/tasks/access-application-cluster/create-external-load-balancer/)
 
+### 6-7. GKE 실습 리소스 정리 및 삭제 결과 확인 (실제 조회)
+
+외부 접속 직후 추가 화면에서 myweb-deploy-svc가 LoadBalancer 타입이고 외부 IP 및 포트 9191:32205/TCP가 할당된 것을 확인했다. 9191은 Service port, 32205는 할당된 NodePort이다.
+
+- 루트 경로 / 요청의 응답은 `No defined Path.`였다. 애플리케이션의 경로가 정의되지 않았다는 응답이며, 이것만으로 네트워크 연결 실패라고 판단하지 않는다.
+- /hostname 요청에서는 백엔드 Pod 이름이 반환되었다. 여러 백엔드에 대한 반복 요청 결과는 아직 없다.
+
+실습 리소스 삭제 안내 (개별 삭제 성공 메시지는 제공되지 않음):
+
+```cmd
+REM 대상 클러스터 확인
+kubectl config current-context
+
+REM default에 생성된 실습용 LoadBalancer Service 정리
+kubectl -n default delete svc myweb-deploy-svc
+REM 기존 hi-devphp-svc도 더 이상 필요하지 않을 때만 삭제
+kubectl -n default delete svc hi-devphp-svc
+
+REM Deployment 삭제 (관리되는 ReplicaSet과 Pod도 연쇄 삭제)
+kubectl -n default delete deploy myweb-deploy
+
+REM 앞서 lab-ns에 생성한 단일 nginx Pod 정리
+kubectl -n lab-ns delete pod myweb-lb --ignore-not-found
+```
+
+실제 삭제 후 조회:
+
+```cmd
+REM 전체 네임스페이스의 Deployment, ReplicaSet, Pod, Service를 조회
+kubectl get deploy,rs,po,svc -A
+```
+
+| 리소스 | 조회 결과 |
+| --- | --- |
+| default/myweb-deploy | Deployment 목록에 없음 |
+| 소속 ReplicaSet | 목록에 없음 |
+| default/myweb-deploy 소속 Pod 3개 | 1/1, Terminating |
+| myweb-deploy-svc, hi-devphp-svc | Service 목록에 없음 |
+| lab-ns/myweb-lb | Pod 목록에 없음 |
+| default/kubernetes | 기본 ClusterIP Service 유지 |
+| kube-system, gmp-system, gke-managed-cim | GKE 관리용 시스템 리소스 유지 |
+
+조회에서 실제 네임스페이스가 default이며, 해당 Deployment 소속 Pod 3개가 만들어졌음을 확인했다. 삭제 중인 Pod의 READY 열은 모두 1/1이었다. 이는 종료 과정에서의 관찰 결과이며 삭제 이전 3개 Pod의 정상 서비스 분산까지 입증하지 않는다. 또한 kube-proxy Pod 3개가 Running으로 조회되었고 노드 이름에 노드 풀 표기가 나타났으나 Node의 실제 Ready 상태 및 resize 명령 결과는 별도의 kubectl get nodes / gcloud 조회로 검증해야 한다.
+
+```cmd
+REM 삭제 중인 Pod가 모두 사라지는지 추가 확인 (아직 실행 결과 미제공)
+kubectl get pods -n default -w
+
+REM GKE 노드 수 및 상태 확인 (아직 실행 결과 미제공)
+kubectl get nodes -o wide
+```
+
+Terminating은 정상적인 종료 처리 단계이므로 즉시 강제 삭제할 필요는 없다. kube-system 등의 GKE 시스템 컴포넌트와 default의 kubernetes Service는 실습 종료를 이유로 임의 삭제하지 않는다. Kubernetes LoadBalancer Service 삭제 이후에도 GCP에서 관련 전달 규칙과 외부 IP 정리 여부를 확인하고, 클러스터 및 노드 VM이 남아 있으면 비용이 계속 발생할 수 있음에 유의한다. 이번 기록은 실습용 객체의 삭제 조회 결과이며 GKE 클러스터 삭제나 전체 과금 리소스 정리를 확인한 것은 아니다.
+
 ## 핵심 정리
 
 - [x] NodePort 30010의 분기 체인 확인
