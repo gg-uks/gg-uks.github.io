@@ -1699,6 +1699,24 @@
       "keyword": "EndpointSlice / PTR / HTTP 검증",
       "definition": "Service 대상 Pod의 주소와 준비 상태, DNS 역방향 조회, 실제 애플리케이션 HTTP 응답을 각각 확인한다.",
       "url": "/posts/kubernetes-day-6/"
+    },
+    {
+      "section": "Service 네트워크 실습",
+      "keyword": "KUBE-NODEPORTS / KUBE-EXT / KUBE-SERVICES",
+      "definition": "iptables 모드에서 NodePort 및 ClusterIP 트래픽을 Service별 처리 체인으로 분기한다.",
+      "url": "/posts/kubernetes-day-7/"
+    },
+    {
+      "section": "Service 네트워크 실습",
+      "keyword": "KUBE-SVC / KUBE-SEP",
+      "definition": "Service의 백엔드 Endpoint를 선택하고 DNAT 규칙으로 실제 주소와 포트에 연결한다.",
+      "url": "/posts/kubernetes-day-7/"
+    },
+    {
+      "section": "Service 네트워크 실습",
+      "keyword": "KUBE-MARK-MASQ / KUBE-POSTROUTING",
+      "definition": "SNAT이 필요한 트래픽을 마킹하고 후속 POSTROUTING 단계에서 MASQUERADE를 수행한다.",
+      "url": "/posts/kubernetes-day-7/"
     }
   ],
   "monitoring": [
