@@ -35,6 +35,7 @@ Service와 EndpointSlice 자체를 직접 조회하지는 않았으며, 이번 �
 ### 1-1. NodePort 규칙 확인 (실제 실행)
 
 ```bash
+# NodePort 30010 -> KUBE-EXT 체인 분기 확인
 sudo iptables -t nat --list KUBE-NODEPORTS -n | column -t | grep mynode
 ```
 
@@ -50,6 +51,7 @@ TCP 목적지 포트 30010에 해당하는 트래픽이 KUBE-EXT-BUJNQL7S5W24NLI
 ### 1-2. KUBE-EXT 체인과 잘못된 체인 이름 오류
 
 ```bash
+# 오류 재현: 현재 존재하지 않는 체인 이름 조회
 sudo iptables -t nat --list KUBE-EXT-VENBE3DPT3RRD5AR -n | column -t | grep mynode
 ```
 
@@ -60,6 +62,8 @@ iptables: No chain/target/match by that name.
 현재 NAT 테이블에 존재하지 않는 체인 이름을 조회하여 발생한 오류다. 이전 예시의 해시 이름을 그대로 사용하지 말고 현재 조회한 KUBE-NODEPORTS 결과의 정확한 타겟 이름으로 확인한다.
 
 ```bash
+# 현재 NodePort 규칙에서 확인한 KUBE-EXT 체인 조회
+# 외부 진입 트래픽에 필요한 SNAT 마킹 규칙 확인
 sudo iptables -t nat --list KUBE-EXT-BUJNQL7S5W24NLIG -n | column -t | grep mynode
 ```
 
@@ -74,6 +78,7 @@ KUBE-MARK-MASQ all -- 0.0.0.0/0 0.0.0.0/0 /* masquerade traffic for lab-ns/mynod
 ### 1-3. ClusterIP 규칙 확인 (실제 실행)
 
 ```bash
+# ClusterIP:9000 -> Service별 KUBE-SVC 체인 분기 확인
 sudo iptables -t nat --list KUBE-SERVICES -n | column -t | grep mynode
 ```
 
@@ -86,6 +91,8 @@ KUBE-SVC-BUJNQL7S5W24NLIG tcp -- 0.0.0.0/0 <CLUSTER_IP> /* lab-ns/mynode-svc clu
 ### 1-4. Service 체인의 Endpoint 선택 및 SNAT 마킹
 
 ```bash
+# Service에서 백엔드 Endpoint를 선택하는 규칙 확인
+# KUBE-SVC -> KUBE-SEP; 필요한 트래픽은 SNAT 마킹
 sudo iptables -t nat --list KUBE-SVC-BUJNQL7S5W24NLIG -n | column -t | grep mynode
 ```
 
@@ -100,6 +107,8 @@ KUBE-SEP-CRM2OSQEUTIJ6SH6 all -- 0.0.0.0/0 0.0.0.0/0 /* lab-ns/mynode-svc -> <EN
 ### 1-5. Endpoint 체인 및 실제 DNAT 확인
 
 ```bash
+# 실제 Endpoint별 DNAT 확인: 목적지 주소와 포트를 Pod IP:8000으로 변환
+# 자기 자신에게 접근하는 hairpin 트래픽의 SNAT 마킹 확인
 sudo iptables -t nat --list KUBE-SEP-CRM2OSQEUTIJ6SH6 -n | column -t | grep mynode
 ```
 
@@ -160,10 +169,13 @@ kubectl -n lab-ns get svc mynode-svc -o yaml
 kubectl -n lab-ns get endpointslice \
   -l kubernetes.io/service-name=mynode-svc -o wide
 
+# 현재 체인 전체 규칙 확인 (grep으로 누락된 분기 포함)
 sudo iptables -t nat -S KUBE-NODEPORTS
 sudo iptables -t nat -S KUBE-EXT-BUJNQL7S5W24NLIG
 sudo iptables -t nat -S KUBE-SVC-BUJNQL7S5W24NLIG
 sudo iptables -t nat -S KUBE-SEP-CRM2OSQEUTIJ6SH6
+
+# 패킷 마킹 및 실제 MASQUERADE 규칙 확인
 sudo iptables -t nat -S KUBE-MARK-MASQ
 sudo iptables -t nat -S KUBE-POSTROUTING
 
