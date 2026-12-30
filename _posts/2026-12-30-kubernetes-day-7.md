@@ -185,6 +185,135 @@ sudo iptables -t nat -L KUBE-SEP-CRM2OSQEUTIJ6SH6 -n -v -x
 
 체인 이름은 현재 실습 조회 결과이며 Service를 변경하거나 삭제하면 달라지거나 사라질 수 있다. 읽기 명령으로 검증하고 kube-proxy가 관리하는 체인을 임의 변경하지 않는다.
 
+## 4. Calico IPAM · ServiceCIDR · iptables 주소 범위 비교
+
+### 4-1. Calico Pod 네트워크 IP Pool 및 Block 조회 (실제 실행)
+
+```bash
+# 전체 IP Pool과 현재 할당된 Block별 사용/미사용 주소 확인
+kubectl -n kube-system exec calicoctl -- calicoctl ipam show --show-blocks
+```
+
+실제 조회 결과 (공개 기록에서 주소 범위 생략):
+
+| Grouping | CIDR | IPs Total | IPs In Use | IPs Free |
+| --- | --- | ---: | ---: | ---: |
+| IP Pool | Pod Pool (/12) | 1,048,576 | 29 (0%) | 1.0485e+06 (100%) |
+| Block | Block 1 (/26) | 64 | 1 (2%) | 63 (98%) |
+| Block | Block 2 (/26) | 64 | 8 (12%) | 56 (88%) |
+| Block | Block 3 (/26) | 64 | 7 (11%) | 57 (89%) |
+| Block | Block 4 (/26) | 64 | 6 (9%) | 58 (91%) |
+| Block | Block 5 (/26) | 64 | 7 (11%) | 57 (89%) |
+
+- 전체 /12 IPv4 주소 수: 2^(32-12) = 1,048,576. CLI는 과학적 표기와 정수 백분율을 사용한다.
+- /26 Block 하나의 주소 수는 2^(32-26) = 64개이다.
+- 조회 시점에 5개 Block의 주소 총량은 320개였으며 사용 29개, Block 내부 미할당 291개이다.
+- Pool 전체 통계는 아직 Block으로 할당되지 않은 주소도 포함한다. 0%는 표시 반올림 때문에 나온 값이지 사용량이 없다는 뜻은 아니다.
+- IPs In Use는 Pod 개수와 동의어가 아니다. 실제 Calico 구성에 따라 터널 주소 등도 포함될 수 있다.
+- Calico IPAM은 IP Pool을 Block 단위로 관리하고 보통 Node와 연관시켜 라우팅 집계를 효율화한다. Node 하나가 여러 Block을 가질 수 있고 경우에 따라 다른 Node의 Block에서 주소를 할당받을 수도 있다. 이 출력만으로 현재 Block별 소유 Node를 단정하지 않는다.
+
+### 4-2. Kubernetes ServiceCIDR 조회 (실제 실행)
+
+```bash
+# Kubernetes Control Plane이 Service ClusterIP를 할당하는 주소 범위 조회
+kubectl get servicecidr -o wide
+```
+
+```text
+NAME         CIDRS          AGE
+kubernetes   [실제 CIDR 생략] (/16)   8d
+```
+
+ServiceCIDR는 Service ClusterIP 할당 범위를 나타내는 클러스터 범위 API 오브젝트이다. 기본 kubernetes ServiceCIDR는 클러스터 초기화 시 kube-apiserver의 service-cluster-ip-range 설정을 기준으로 생성된다.
+
+| 구분 | Calico IP Pool | Kubernetes ServiceCIDR |
+| --- | --- | --- |
+| 주소 범위 (실습) | Pod Pool (/12) | Service CIDR (/16) |
+| 전체 IPv4 주소 수 | 1,048,576 | 65,536 |
+| 관리 주체 | Calico IPAM | Kubernetes Control Plane의 Service IP allocator |
+| 용도 | Pod 등 Calico가 관리하는 IP 할당 | ClusterIP Service의 가상 접근 주소 할당 |
+| 데이터 플레인 | CNI/라우팅 | kube-proxy 등의 Service 구현 |
+| 확인 | calicoctl ipam show --show-blocks | kubectl get servicecidr |
+
+주소 총수는 CIDR의 이론상 개수이며, 할당 가능한 Service 수와 동일하지 않다. 예약 주소 및 실제 할당 상태가 영향을 준다. ServiceCIDR는 Pod IP Pool과 별개이며 서로 겹치지 않도록 설계한다. 실습 Service CIDR는 RFC1918 사설 주소가 아닌 범위이므로 운영 환경에서는 외부 연결 및 라우팅 충돌을 고려하여 네트워크 설계를 검토한다.
+
+### 4-3. iptables에서 Service 목적지 주소 추출 (실제 실행)
+
+처음 실행한 명령:
+
+```bash
+# 오류 재현: iptables와 -t 사이에 공백이 없음
+sudo iptables-t nat -S KUBE-SERVICES | awk '{print $4}' | cut -d/ -f1 | sort -u | head -n 30
+```
+
+```text
+sudo: 'iptables-t': command not found
+```
+
+올바른 명령:
+
+```bash
+# NAT KUBE-SERVICES 체인 규칙 출력
+# 네 번째 필드 추출 -> CIDR 접미사 제거 -> 중복 제거 -> 처음 30줄 출력
+sudo iptables -t nat -S KUBE-SERVICES | awk '{print $4}' | cut -d/ -f1 | sort -u | head -n 30
+```
+
+실제 출력 (처음 빈 줄 이후):
+
+```text
+[ServiceCIDR에 속하는 실제 IP 14개 생략]
+comment
+```
+
+14개 IP 문자열이 실제 ServiceCIDR 범위 안에 있다. 문자열 정렬 결과이므로 IP 수치 순서와 다를 수 있다. 빈 줄과 comment는 네 번째 필드를 고정 추출하여 발생한 부산물이다. 이 결과만으로 현재 Service 개수 또는 특정 Service와 IP 대응 관계를 단정하지 않는다.
+
+추가 개선 예제 (미실행):
+
+```bash
+# 고정 필드 번호 대신 -d / --destination의 바로 다음 필드만 추출
+sudo iptables -t nat -S KUBE-SERVICES \
+  | awk '{for(i=1;i<NF;i++) if($i=="-d" || $i=="--destination") print $(i+1)}' \
+  | cut -d/ -f1 | sort -u
+
+# 실제 Kubernetes API의 Service 목록과 ClusterIP 확인
+kubectl get svc -A -o wide
+
+# IPAddress API 객체로 ClusterIP 할당 정보 추가 조회
+kubectl get ipaddresses
+```
+
+iptables는 현재 노드에 구성된 Service 트래픽 규칙을 관찰하는 데이터 플레인 관점이다. 외부 IP 규칙 등이 섞일 수 있으므로 Service 할당 상태의 기준은 API 오브젝트이다. IPAddress API의 실제 조회 결과는 아직 제공되지 않았다.
+
+### 4-4. 앞선 NAT 실습과 연결
+
+```text
+ServiceCIDR → Kubernetes Service IP allocator
+                    ↓
+              Service ClusterIP:port
+                    ↓
+           kube-proxy / iptables DNAT
+                    ↓
+              Endpoint Pod IP:port
+                    ↑
+                 Calico IPAM
+                    ↑
+              Calico IP Pool / Block
+```
+
+앞선 실습에서 관찰한 Service IP의 9000번 포트 및 Pod IP의 8000번 포트은 각각 ServiceCIDR와 Calico IP Pool의 범위에 속한다. 이번 iptables 목록에는 앞선 Service IP가 나오지 않았으므로 동일한 시점의 상태로 간주하지 않으며 서비스 변경 여부는 추가 조회가 필요하다.
+
+### 검증 결과
+
+- [x] Calico IP Pool과 5개 /26 Block 및 사용량 조회
+- [x] ServiceCIDR 조회로 별도의 ClusterIP 주소 범위 확인
+- [x] iptables 명령 공백 오타 수정
+- [x] KUBE-SERVICES 내 주소 문자열과 ServiceCIDR 범위 비교
+- [ ] 개선된 목적지 추출 명령 실행
+- [ ] Service / IPAddress / EndpointSlice의 실제 주소 대응 검증
+
+참고: [Calico IPAM show](https://docs.tigera.io/calico/latest/reference/calicoctl/ipam/show) · [Calico IPAM 개념](https://docs.tigera.io/calico/latest/networking/ipam/get-started-ip-addresses) · [Service CIDR 확장](https://kubernetes.io/docs/tasks/network/extend-service-ip-ranges/) · [Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/)
+
+
 ## 핵심 정리
 
 - [x] NodePort 30010의 분기 체인 확인

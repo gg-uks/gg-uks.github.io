@@ -1717,6 +1717,18 @@
       "keyword": "KUBE-MARK-MASQ / KUBE-POSTROUTING",
       "definition": "SNAT이 필요한 트래픽을 마킹하고 후속 POSTROUTING 단계에서 MASQUERADE를 수행한다.",
       "url": "/posts/kubernetes-day-7/"
+    },
+    {
+      "section": "Service 네트워크 실습",
+      "keyword": "Calico IPAM Pool / Block",
+      "definition": "Pod 등의 IP 주소 풀을 작은 할당 블록으로 관리하며 사용량을 조회할 수 있다.",
+      "url": "/posts/kubernetes-day-7/"
+    },
+    {
+      "section": "Service 네트워크 실습",
+      "keyword": "ServiceCIDR / IPAddress",
+      "definition": "Kubernetes API에서 Service ClusterIP 할당 범위와 개별 IP 할당 정보를 확인한다.",
+      "url": "/posts/kubernetes-day-7/"
     }
   ],
   "monitoring": [
