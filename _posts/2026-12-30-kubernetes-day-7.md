@@ -314,6 +314,101 @@ ServiceCIDR → Kubernetes Service IP allocator
 참고: [Calico IPAM show](https://docs.tigera.io/calico/latest/reference/calicoctl/ipam/show) · [Calico IPAM 개념](https://docs.tigera.io/calico/latest/networking/ipam/get-started-ip-addresses) · [Service CIDR 확장](https://kubernetes.io/docs/tasks/network/extend-service-ip-ranges/) · [Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/)
 
 
+## 5. Service Traffic Policy — External / Internal, Cluster / Local
+
+2026-12-30 강의 이미지 내용을 정리한다. 아래 정책 조합별 동작은 이론 및 복습용 예제이며, 실제 실습에서 설정을 변경하거나 정책별 통신 결과를 검증한 로그는 아직 없다.
+
+### 5-1. 두 가지 정책의 역할
+
+| 필드 | 적용 대상 | 기본값 | Local의 의미 |
+| --- | --- | --- | --- |
+| externalTrafficPolicy | 외부 진입 주소(NodePort, LoadBalancer, externalIPs)로 들어오는 트래픽 | Cluster | 외부 트래픽이 최초 도달한 Node의 로컬 Endpoint만 사용 |
+| internalTrafficPolicy | 내부 Client가 Service ClusterIP로 요청하는 트래픽 | Cluster | Client Pod와 같은 Node의 로컬 Endpoint만 사용 |
+
+Cluster는 일반적으로 클러스터 전체의 사용 가능한 Ready Endpoint를 대상으로 하고, Local은 해당 Node의 사용 가능한 로컬 Endpoint로 제한한다. iptables 모드의 기본 Endpoint 선택은 랜덤 기반이지만, sessionAffinity 및 topology 등 설정에 따라 달라질 수 있어 정확히 동일한 비율을 보장하지 않는다. 이미 연결된 흐름과 새 연결도 구분한다.
+
+internalTrafficPolicy는 Service의 ClusterIP에 대한 설정이며 IP를 직접 지정한 Pod-to-Pod 통신 자체에 적용되는 것은 아니다. externalTrafficPolicy도 클러스터 내부에서 외부 주소에 접속하는 경우 등 세부 동작이 다를 수 있다.
+
+### 5-2. 4가지 조합
+
+| External | Internal | 외부 진입 트래픽 | 내부 ClusterIP 트래픽 | 특징 |
+| --- | --- | --- | --- | --- |
+| Cluster | Cluster | 전체 Node의 대상 Endpoint | 전체 Node의 대상 Endpoint | 기본값. 대상 Endpoint가 다른 Node에 있어도 전달 가능 |
+| Cluster | Local | 전체 Node의 대상 Endpoint | Client와 동일 Node의 Endpoint만 | 내부 트래픽 Node 간 홉 감소, 로컬 Endpoint 없으면 실패 |
+| Local | Cluster | 수신 Node의 Endpoint만 | 전체 Node의 대상 Endpoint | 외부 Client 원본 IP 보존에 유리, 외부 수신 Node에 대상 Endpoint 없으면 드롭 |
+| Local | Local | 수신 Node의 Endpoint만 | Client와 동일 Node의 Endpoint만 | Service 전달 시 불필요한 Node 간 이동 감소, Node별 부하 불균형 및 Endpoint 없는 Node의 실패 가능 |
+
+외부 Local 설정은 kube-proxy의 해당 경로에서 일반적으로 Client 원본 IP를 보존하지만, 상위 프록시와 로드밸런서가 주소를 변환하는 경우 원본 IP 보존을 무조건 보장하지 않는다. Local 설정이 모든 네트워크 오버헤드를 제거한다는 의미도 아니다.
+
+### 5-3. 예제로 보는 Node 선택
+
+다음은 개념 이해를 위한 가상 구성이다. Node 1과 Node 3에 해당 Service의 백엔드 Pod가 있고 Node 2에는 해당 Endpoint가 없다고 가정한다.
+
+```text
+Node 1: Client Pod + Server Pod A
+Node 2: Server Pod 없음 (외부 NodePort 진입)
+Node 3: Server Pod B
+
+외부 요청이 Node 2의 NodePort로 들어올 때
+  externalTrafficPolicy: Cluster → Node 1 또는 Node 3로 전달
+  externalTrafficPolicy: Local   → 로컬 Endpoint 없음 → 실패
+
+Node 1의 Client Pod가 ClusterIP에 요청할 때
+  internalTrafficPolicy: Cluster → Node 1 또는 Node 3로 전달
+  internalTrafficPolicy: Local   → Node 1의 Server Pod A만 전달
+```
+
+Node 2에 다른 애플리케이션 Pod가 있어도 현재 Service selector에 일치하는 사용 가능한 Endpoint가 없다면 Local의 대상이 되지 않는다.
+
+### 5-4. NetworkPolicy와 Traffic Policy의 차이
+
+앞선 질문: NetworkPolicy를 적용하기 전에도 접근이 차단될 수 있는가?
+
+| 구분 | Traffic Policy | NetworkPolicy |
+| --- | --- | --- |
+| 목적 | Service의 Endpoint 선택 범위 제어 | Pod 네트워크 트래픽의 접근 제어 |
+| 설정 위치 | Service spec | networking.k8s.io/v1 NetworkPolicy |
+| 주요 판단 조건 | 수신/Client Node 및 사용 가능한 Endpoint의 위치 | ingress/egress, podSelector, namespaceSelector, ipBlock, port |
+| 실패 사례 | Local이지만 해당 Node에 대상 Endpoint 없음 | 선택된 Pod에 대해 요청이 허용 규칙과 불일치 |
+
+일반적인 Kubernetes NetworkPolicy는 대상 Pod에 적용되는 해당 방향의 격리 정책이 없으면 기본적으로 허용된다. 그러나 기존 NetworkPolicy 또는 Calico GlobalNetworkPolicy, Service/EndpointSlice 미생성, DNS·포트 오류, 노드 방화벽, Traffic Policy Local 등으로 인해 새 정책 적용 전에도 통신이 실패할 수 있다.
+
+강의 화면의 `curl -m 3 -s ... || echo "BLOCKED"`에서 BLOCKED는 명령 실패에 의해 출력하는 메시지이지 NetworkPolicy 차단을 입증하는 로그가 아니다. `curl -v`를 사용해 실제 오류를 확인하고, 정책 적용 전 통신 성공 결과를 먼저 확보한 후 동일 조건으로 비교해야 한다.
+
+또한 Node 자체에서 실행하는 curl과 실제 클러스터 외부 Client에서의 curl은 NAT 및 정책 처리 방식이 다를 수 있다. 외부 NodePort 검증은 가능한 클러스터 외부 호스트에서 수행한다. NetworkPolicy와 NAT의 처리 순서에 따라 정책이 관찰하는 소스 IP가 달라질 수 있다.
+
+### 5-5. 조회 및 복습용 YAML (미실행)
+
+```bash
+# Service의 트래픽 정책과 NodePort/ClusterIP 설정 확인
+kubectl -n nodeport-np-lab get svc nodeport-svc -o yaml
+
+# 실제 대상 Endpoint와 위치 확인: Local이면 대상 Node에 Endpoint가 있어야 함
+kubectl -n nodeport-np-lab get endpointslice \
+  -l kubernetes.io/service-name=nodeport-svc -o wide
+
+# 각 Pod의 배치 Node와 Label 확인
+kubectl -n nodeport-np-lab get pod -o wide --show-labels
+
+# 이미 적용된 NetworkPolicy 확인
+kubectl -n nodeport-np-lab get networkpolicy
+```
+
+Service spec 일부 예제 (실제 적용하지 않음):
+
+```yaml
+spec:
+  type: NodePort
+  externalTrafficPolicy: Local   # 외부 트래픽은 수신 Node의 Endpoint만
+  internalTrafficPolicy: Cluster # 내부 ClusterIP 트래픽은 전체 Endpoint
+  # 기존 Service의 selector 및 ports 설정은 함께 유지
+```
+
+설정 변경 전에 Service 및 EndpointSlice의 정상 상태를 먼저 확인한다. 운영 환경에서 Local 적용 시 필요한 노드에 Endpoint가 존재하는지, 로드밸런서 헬스체크가 적절히 구현되었는지 등을 함께 검토해야 한다.
+
+참고: [Service Internal Traffic Policy](https://kubernetes.io/docs/concepts/services-networking/service-traffic-policy/) · [Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/) · [Service API](https://kubernetes.io/docs/reference/kubernetes-api/service-resources/service-v1/) · [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/)
+
+
 ## 핵심 정리
 
 - [x] NodePort 30010의 분기 체인 확인

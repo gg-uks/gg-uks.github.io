@@ -1729,6 +1729,18 @@
       "keyword": "ServiceCIDR / IPAddress",
       "definition": "Kubernetes API에서 Service ClusterIP 할당 범위와 개별 IP 할당 정보를 확인한다.",
       "url": "/posts/kubernetes-day-7/"
+    },
+    {
+      "section": "Service 네트워크 실습",
+      "keyword": "externalTrafficPolicy / internalTrafficPolicy",
+      "definition": "Service의 외부 진입 및 내부 ClusterIP 트래픽에 대해 전체 또는 로컬 Node Endpoint를 선택한다.",
+      "url": "/posts/kubernetes-day-7/"
+    },
+    {
+      "section": "Service 네트워크 실습",
+      "keyword": "Traffic Policy / NetworkPolicy",
+      "definition": "Service의 백엔드 전달 범위 설정과 Pod 네트워크 접근 제어를 구분한다.",
+      "url": "/posts/kubernetes-day-7/"
     }
   ],
   "monitoring": [
