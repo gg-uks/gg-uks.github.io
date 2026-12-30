@@ -474,6 +474,169 @@ Cluster는 연결 가능한 백엔드의 범위가 넓어 운영하기 쉽지만
 
 참고: [Service API](https://kubernetes.io/docs/reference/kubernetes-api/service-resources/service-v1/) · [Service Internal Traffic Policy](https://kubernetes.io/docs/concepts/services-networking/service-traffic-policy/) · [Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/)
 
+## 6. GKE 실습 — LoadBalancer Service 외부 접속 및 Pod Hostname 확인
+
+2026-12-30 Windows CMD에서 GKE 클러스터를 대상으로 수행한 학습 기록이다. 앞선 로컬 Kubernetes 실습과 구분한다. 목표는 Deployment가 관리하는 Pod들을 Service로 노출하고 클라우드 외부 주소에서 HTTP 요청을 보내는 것이다.
+
+### 6-1. GKE 노드 풀 조회 및 확장 명령
+
+콘솔에서 클러스터 이름(공개 기록에서 생략), 위치 `asia-northeast3-a`를 확인했다. 노드 풀 이름은 아직 조회 결과를 제공받지 못했다.
+
+```cmd
+REM 실제 오류: Bash 줄바꿈 기호를 Windows CMD 명령에 사용
+gcloud container node-pools list \  --cluster=CLUSTER_NAME \  --location=asia-northeast3-a
+```
+
+```text
+ERROR: (gcloud.container.node-pools.list) unrecognized arguments: \
+```
+
+Windows CMD에서는 Bash의 역슬래시(\) 줄바꿈 문법을 사용할 수 없다. CMD에서는 한 줄로 입력하거나 줄 끝에 ^를 사용한다. PowerShell은 백틱을 사용한다.
+
+```cmd
+REM 노드 풀 이름 확인 (수정 명령, 조회 결과 미제공)
+gcloud container node-pools list --cluster=CLUSTER_NAME --location=asia-northeast3-a
+
+REM 실제 노드 풀 이름을 대입하여 3개 노드로 확장 (실행 결과 미확인)
+gcloud container clusters resize CLUSTER_NAME --node-pool=NODE_POOL_NAME --num-nodes=3 --location=asia-northeast3-a
+
+REM 현재 연결된 컨텍스트와 Ready Node 수 확인
+kubectl config current-context
+kubectl get nodes -o wide
+```
+
+수동 resize는 GKE Standard 노드 풀을 대상으로 한다. 오토스케일링 설정과 노드 풀의 영역 수를 먼저 확인한다. 여러 영역에 걸친 노드 풀인 경우 --num-nodes는 영역당 노드 수이다. 노드 3개 확장 성공 여부는 아직 확인되지 않았다. 노드 수 증가에 따라 VM 비용이 발생할 수 있다.
+
+### 6-2. 단일 Nginx Pod를 LoadBalancer로 노출 (실제 실행)
+
+```cmd
+REM lab-ns에 nginx Pod 생성
+kubectl -n lab-ns run myweb-lb --image=nginx --port=80
+
+REM 외부 LoadBalancer Service 생성: Service port 8181 → Pod port 80
+kubectl -n lab-ns expose po myweb-lb --name=myweb-lb-sbc --port=8181 --target-port=80 --type=LoadBalancer
+
+REM 테스트용 LoadBalancer Service 삭제 (Pod 자체는 삭제하지 않음)
+kubectl -n lab-ns delete svc myweb-lb-sbc
+```
+
+```text
+pod/myweb-lb created
+service/myweb-lb-sbc exposed
+service "myweb-lb-sbc" deleted from lab-ns namespace
+```
+
+Service 객체 생성 및 삭제를 확인했다. 이 첫 번째 Service의 외부 IP 할당이나 HTTP 접속 성공은 확인하지 않았다.
+
+### 6-3. Deployment 생성 및 CLI 오타 해결 (실제 실행)
+
+```cmd
+REM 오타 1: --imgae
+kubectl create deploy myweb-deploy --imgae=dbgurum/k8s-lab:v1.0 --port=80 --replicas=3
+REM 오타 2: --imgge
+kubectl create deploy myweb-deploy --imgge=dbgurum/k8s-lab:v1.0 --port=80 --replicas=3
+```
+
+```text
+Error: unknown flag: --imgae
+Error: unknown flag: --imgge
+```
+
+```cmd
+REM --image로 수정하여 Deployment와 원하는 복제본 수 3을 선언
+kubectl create deploy myweb-deploy --image=dbgurum/k8s-lab:v1.0 --port=80 --replicas=3
+```
+
+```text
+deployment.apps/myweb-deploy created
+```
+
+Deployment가 생성되었고 원하는 replicas는 3이다. 다만 실제 3개 Pod의 Ready 상태 및 노드별 배치 결과는 아직 제공받지 못했다. Deployment 생성 명령에 -n 옵션을 생략했으므로 실제 네임스페이스는 현재 컨텍스트에서 확인해야 한다.
+
+### 6-4. LoadBalancer Service 노출 및 외부 접속
+
+첫 명령은 kubectl을 누락하여 CMD에 expose라는 프로그램이 없다는 오류가 발생했다.
+
+```cmd
+REM 실제 실패: kubectl 누락
+expose deploy myweb-deploy --name=myweb-deploy-svc --port=9191 --target-port=8080 --type=LoadBalancer
+```
+
+수정 명령 (안내한 명령이며 성공 메시지는 미제공):
+
+```cmd
+REM Deployment를 선택하는 Service 생성: 외부 9191 → 실제 애플리케이션 8080
+kubectl expose deploy myweb-deploy --name=myweb-deploy-svc --port=9191 --target-port=8080 --type=LoadBalancer
+```
+
+| 설정 | 의미 |
+| --- | --- |
+| Deployment replicas | 원하는 Pod 수 3개 |
+| containerPort 80 | Deployment의 컨테이너 포트 선언 (실제로 앱이 듣는 포트를 변경하지 않음) |
+| Service port 9191 | LoadBalancer/Service에 접속할 때 사용하는 포트 |
+| targetPort 8080 | 앱이 실행되는 백엔드 Pod의 목적지 포트 |
+| type: LoadBalancer | 클라우드 제공자의 LoadBalancer 연동 |
+
+실제 외부 접속 결과 (공개 기록에서 외부 IP 생략):
+
+```cmd
+REM 외부 IP의 9191 포트에서 /hostname 호출
+curl EXTERNAL_IP:9191/hostname
+```
+
+```text
+Hostname : myweb-deploy-<replicaset-hash>-<pod-suffix>
+```
+
+외부 IP의 HTTP 요청에 Deployment Pod 이름이 응답하였다. 외부 접근 성공과 특정 백엔드 응답을 확인했으며, 이는 모든 복제본의 Ready 상태나 균등한 분산을 입증하지 않는다. Service 및 EndpointSlice 조회를 추가한다.
+
+### 6-5. 요청 전달 구조
+
+```text
+Windows 외부 Client
+        │ HTTP /hostname
+        ▼
+GKE 외부 LoadBalancer :9191
+        │
+        ▼
+GKE Node의 Service 트래픽 전달 처리
+        │ Endpoint 선택 (Traffic Policy에 따름)
+        ▼
+Deployment의 사용 가능한 Pod :8080
+        │
+        └── Hostname 응답
+```
+
+LoadBalancer Service는 클라우드 LoadBalancer와 Kubernetes Service 데이터 플레인을 연동한다. 위 도식은 논리적인 경로이며 실제 생성된 GCP 전달 규칙, 백엔드 종류, 트래픽 정책, NodePort 번호를 직접 조회한 것은 아니다. 5번 단원의 externalTrafficPolicy와 internalTrafficPolicy는 Service의 경로 및 백엔드 선택 범위를 결정하고, GKE LoadBalancer의 노드 선택과 Kubernetes의 Pod 선택은 구분한다.
+
+### 6-6. 여러 백엔드 부하 분산 확인 (추가 실습, 아직 미실행)
+
+```cmd
+REM 현재 네임스페이스에서 Deployment, Pod, Service 상태 확인
+kubectl get deploy,po,svc -o wide
+
+REM Service에 실제 연결된 Endpoint와 상태 확인
+kubectl get endpointslice -l kubernetes.io/service-name=myweb-deploy-svc -o wide
+
+REM LoadBalancer EXTERNAL-IP 및 포트 확인
+kubectl get svc myweb-deploy-svc -o wide
+
+REM Windows CMD에서 새로운 curl 요청을 10회 반복
+for /L %i in (1,1,10) do @curl -s http://EXTERNAL_IP:9191/hostname
+```
+
+CMD 직접 입력은 %i, .bat 파일에서는 %%i를 사용한다. 서로 다른 Pod 이름이 출력되는지 확인하고 실제 출력과 Ready 복제본 수를 비교한다. 정확히 1:1:1 비율의 분산이 보장되지는 않는다. 테스트 완료 후 필요하지 않은 외부 LoadBalancer Service 및 실습 리소스는 정리하고 GCP 리소스와 과금 상태를 확인한다. 실제 삭제 전에는 대상 클러스터와 네임스페이스를 확인한다.
+
+검증 현황:
+- [x] nginx Pod와 첫 LoadBalancer Service 생성 및 Service 삭제
+- [x] CLI 옵션 오타를 해결하여 replicas=3 Deployment 생성
+- [x] 외부 IP로 /hostname 요청 및 백엔드 이름 응답 확인
+- [ ] GKE 노드 풀 이름 및 노드 확장 성공 여부 확인
+- [ ] 전체 Deployment replica의 Ready 상태 및 EndpointSlice 확인
+- [ ] 반복 curl 결과로 여러 백엔드에 대한 분산 확인
+
+참고: [GKE Standard 클러스터 크기 조정](https://cloud.google.com/kubernetes-engine/docs/how-to/resizing-a-cluster) · [GKE LoadBalancer Service](https://cloud.google.com/kubernetes-engine/docs/concepts/service-load-balancer) · [Kubernetes 외부 LoadBalancer 생성](https://kubernetes.io/docs/tasks/access-application-cluster/create-external-load-balancer/)
+
 ## 핵심 정리
 
 - [x] NodePort 30010의 분기 체인 확인

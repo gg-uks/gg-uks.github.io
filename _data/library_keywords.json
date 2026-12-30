@@ -1741,6 +1741,12 @@
       "keyword": "Traffic Policy / NetworkPolicy",
       "definition": "Service의 백엔드 전달 범위 설정과 Pod 네트워크 접근 제어를 구분한다.",
       "url": "/posts/kubernetes-day-7/"
+    },
+    {
+      "section": "GCP · GKE",
+      "keyword": "GKE LoadBalancer Service / Hostname",
+      "definition": "클라우드 외부 LoadBalancer를 통해 Service의 백엔드 Pod에 요청을 보내고 응답으로 전달 경로를 확인한다.",
+      "url": "/posts/kubernetes-day-7/"
     }
   ],
   "monitoring": [
