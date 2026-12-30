@@ -409,6 +409,71 @@ spec:
 참고: [Service Internal Traffic Policy](https://kubernetes.io/docs/concepts/services-networking/service-traffic-policy/) · [Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/) · [Service API](https://kubernetes.io/docs/reference/kubernetes-api/service-resources/service-v1/) · [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/)
 
 
+### 5-6. External / Internal 정책 조합별 요청 흐름과 헷갈리는 부분
+
+**기억할 기준: External은 외부 요청을 받은 Node, Internal은 ClusterIP에 요청하는 Client Pod의 Node이다.** Cluster와 Local은 각각 전체 클러스터/동일 노드의 백엔드 선택 범위를 뜻한다.
+
+- External = Cluster: 외부에서 NodePort가 열려 있고 접근 가능한 어느 Node로 요청해도, 전체 클러스터의 사용 가능한 Service Endpoint로 전달할 수 있다.
+- External = Local: 외부 요청이 들어간 Node에 해당 Service의 사용 가능한 백엔드가 필요하다. 없으면 다른 Node로 우회하지 않고 실패한다. 한 대만 지정하는 설정은 아니다.
+- Internal = Cluster: Client Pod가 Service ClusterIP로 요청할 때 전체 Node의 사용 가능한 Endpoint가 부하 분산 대상이다.
+- Internal = Local: Client Pod와 같은 Node의 사용 가능한 Endpoint들만 부하 분산 대상이다. 동일 Node에 Endpoint가 없으면 다른 Node에 정상 Pod가 있어도 실패한다.
+
+#### 4가지 조합을 동일한 환경에서 비교 (개념 예제)
+
+앞선 예제와 같은 Node 배치를 사용하며, 내부 Client가 Node 2에 있다고 추가 가정한다. 실제 Pod 배치 및 curl 실행 결과는 아니다.
+
+```text
+Node 1 : Backend Pod A (Ready)
+Node 2 : Client Pod만 존재, 해당 Service의 백엔드 없음
+Node 3 : Backend Pod B (Ready)
+
+외부 요청 : 외부 Client → Node 2의 NodePort
+내부 요청 : Node 2의 Client Pod → Service ClusterIP
+```
+
+| externalTrafficPolicy | internalTrafficPolicy | 외부: Node 2에 진입 | 내부: Node 2에서 출발 |
+| --- | --- | --- | --- |
+| Cluster | Cluster | 성공 — Node 1의 A 또는 Node 3의 B | 성공 — A 또는 B |
+| Cluster | Local | 성공 — A 또는 B | 실패 — 로컬 백엔드 없음 |
+| Local | Cluster | 실패 — 로컬 백엔드 없음 | 성공 — A 또는 B |
+| Local | Local | 실패 — 로컬 백엔드 없음 | 실패 — 로컬 백엔드 없음 |
+
+```text
+① Cluster / Cluster (기본값)
+   외부 Client → Node 2:NodePort → Node 1:A 또는 Node 3:B
+   내부 Client → ClusterIP      → Node 1:A 또는 Node 3:B
+
+② Cluster / Local
+   외부 Client → Node 2:NodePort → Node 1:A 또는 Node 3:B
+   내부 Client → ClusterIP      → Node 2 로컬 백엔드 없음 ✕ 
+
+③ Local / Cluster
+   외부 Client → Node 2:NodePort → Node 2 로컬 백엔드 없음 ✕
+   내부 Client → ClusterIP      → Node 1:A 또는 Node 3:B
+
+④ Local / Local
+   외부 Client → Node 2:NodePort → Node 2 로컬 백엔드 없음 ✕
+   내부 Client → ClusterIP      → Node 2 로컬 백엔드 없음 ✕
+```
+
+Node 1 또는 Node 3으로 외부 요청을 보내면 External Local에서도 해당 노드의 백엔드로 전달된다. Node 1 또는 Node 3의 Client Pod가 ClusterIP를 호출하면 Internal Local에서도 같은 노드의 백엔드로 전달된다. 네트워크 및 서비스 상태가 정상이고 별도 접근 제한이 없다는 가정이다.
+
+#### 자주 헷갈리는 질문
+
+- **External이 부모이고 Internal이 자식인가?** 아니다. 두 필드는 동일한 Service spec에 속한 독립적인 정책이다. 외부 요청이 Node에 도달했다고 해서 Internal 정책이 뒤이어 적용되는 것이 아니다.
+- **External Local / Internal Cluster와 Cluster / Cluster가 같은가?** 내부 ClusterIP 경로는 같지만 외부 경로는 다르다. 외부 Local은 수신 노드에 백엔드가 없어도 다른 노드로 넘겨주지 않는다.
+- **Local은 배치되는 Pod를 한 개만 선택하는가?** 아니다. 예를 들어 Node 1에 해당 Service의 Ready Pod 2개, Node 3에 3개가 있다면 Node 1의 Client Pod가 ClusterIP에 요청할 때 Internal Cluster는 5개 모두, Internal Local은 Node 1의 2개만 선택 후보로 사용한다. 외부 Local도 수신 노드의 여러 백엔드를 대상으로 분산할 수 있다.
+- **Local이 Pod를 생성하거나 배치해 주는가?** 아니다. Local은 Service의 트래픽 전달 정책이다. 운영에서는 필요에 따라 DaemonSet, Pod Anti-Affinity, Topology Spread Constraints 또는 외부 LoadBalancer의 노드 헬스체크를 함께 설계한다.
+- **Local은 보안상 접근을 막는 정책인가?** 아니다. Service의 Endpoint 선택 범위를 제한할 뿐이며 Pod IP 직접 통신을 막는 NetworkPolicy를 대체하지 않는다.
+
+#### 현업에서 선택할 때
+
+Cluster는 연결 가능한 백엔드의 범위가 넓어 운영하기 쉽지만 다른 Node로 추가 전달될 수 있다. External Local은 외부 Client 원본 IP 보존 및 노드 간 홉 감소에 유리하나, 외부 트래픽이 유효한 로컬 Endpoint를 가진 노드에 들어오도록 구성해야 한다. Internal Local은 같은 노드에 백엔드가 보장되는 서비스에서 노드 간 이동을 줄이는 데 유용하다. Local/Local은 노드별 백엔드 배치와 요청량 차이로 부하 불균형이나 실패가 발생할 수 있다.
+
+유의: Cluster의 '전체'는 해당 Service와 연결된 사용 가능한 Endpoint 전체이지 모든 Pod가 아니다. 실제 분산 비율은 kube-proxy 모드, sessionAffinity 등의 설정에 영향을 받는다. 위 그림은 클러스터 외부에서 NodePort로 접근하는 트래픽과 내부 Pod가 ClusterIP로 접근하는 대표 사례이다. 클러스터 내부 출발 트래픽이 ExternalIP/LoadBalancer IP로 향하는 경우 Cluster 의미가 적용되며, 내부에서 NodePort로 접속할 때는 별도 경로 및 정책을 고려한다.
+
+참고: [Service API](https://kubernetes.io/docs/reference/kubernetes-api/service-resources/service-v1/) · [Service Internal Traffic Policy](https://kubernetes.io/docs/concepts/services-networking/service-traffic-policy/) · [Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/)
+
 ## 핵심 정리
 
 - [x] NodePort 30010의 분기 체인 확인
